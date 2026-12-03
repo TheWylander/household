@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { build, isEventy, mergeArticles, mergeTrends, parseItems, articles, trends, traffic, geohash, tmUrl, tmEvents, tripMinutes, nextSaturday, stopUrl, tripUrl, FEEDS, TRENDS, TM, TP, CITY } from '../src/github/events.mjs';
+import { build, isEventy, mergeArticles, mergeTrends, parseItems, articles, trends, traffic, geohash, tmUrl, tmEvents, tripMinutes, nextSaturday, stopUrl, tripUrl, FEEDS, TRENDS, TM, TP, CITY, PLACES } from '../src/github/events.mjs';
 
 const dir = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const read = (f) => readFileSync(dir + f, 'utf8');
@@ -93,10 +93,11 @@ await t('a run with no secrets: the free feeds only, nothing asked of Ticketmast
 await t('a run with every secret: shows with travel times, and no key or home in the file', async () => {
   const s = site();
   const out = await build({ now: NOW, get: s.get, env: { TICKETMASTER_KEY: KEY, TFNSW_KEY: TKEY, HOME_PLACE: HOME }, wait: 0 });
-  assert.deepStrictEqual([out.sources.tm, out.sources.tfnsw], [{ ok: true, n: 2, of: 5 }, { ok: true, n: 2, of: 2 }]);
+  assert.deepStrictEqual([out.sources.tm, out.sources.tfnsw], [{ ok: true, n: 2, of: 5 }, { ok: true, n: 2, of: 2, places: PLACES.length }]);
   assert.deepStrictEqual(out.events.map((e) => [e.name, e.travel]), [['Messiah', 40], ['Powderfinger', 40]]);
+  assert.deepStrictEqual([out.travel.at, out.travel.places[0]], ['2026-12-03', { place: 'Circular Quay', mins: 40 }]);
   const tp = s.calls.filter((c) => c.u.startsWith(TP));
-  assert.ok(tp.length === 3 && tp.every((c) => c.h && c.h.Authorization === 'apikey ' + TKEY), 'Transport for NSW gets its key in the header');
+  assert.ok(tp.length === 3 + PLACES.length && tp.every((c) => c.h && c.h.Authorization === 'apikey ' + TKEY), 'Transport for NSW gets its key in the header');
   assert.ok(s.calls.filter((c) => c.u.startsWith(TM)).length === 1, 'one page is enough');
   const file = JSON.stringify(out);
   assert.ok(!file.includes(KEY) && !file.includes(TKEY) && !file.includes(HOME) && !file.includes('200060'), 'no key, home or home stop in events.json');
@@ -107,7 +108,7 @@ await t('sources that fail are noted and the rest still comes through', async ()
   const logs = [];
   const out = await build({ now: NOW, get: s.get, env: { TICKETMASTER_KEY: KEY, TFNSW_KEY: TKEY, HOME_PLACE: HOME }, wait: 0, log: (m) => logs.push(m) });
   assert.deepStrictEqual([out.sources.cp.ok, out.sources.ss, out.sources.trends, out.sources.tm, out.sources.tfnsw],
-    [true, { ok: false, tried: 403 }, { ok: false, tried: 0 }, { ok: false, tried: 401 }, { ok: true, n: 0 }]);
+    [true, { ok: false, tried: 403 }, { ok: false, tried: 0 }, { ok: false, tried: 401 }, { ok: true, n: 0, of: 0, places: PLACES.length }]);
   assert.ok(logs.length === 3 && !logs.join(' ').includes(KEY), 'logged without the key');
   const s2 = site({ stop: { status: 200, text: '{"locations":[]}' } });
   const out2 = await build({ now: NOW, get: s2.get, env: { TICKETMASTER_KEY: KEY, TFNSW_KEY: TKEY, HOME_PLACE: HOME }, wait: 0 });
@@ -147,6 +148,20 @@ await t('going-out searches: tours, shows and markets yes; lottery and sport no'
   assert.ok(!isEventy('spurs vs raptors', [{ title: 'Spurs win in overtime' }]));
   assert.deepStrictEqual(mergeTrends([], [{ title: '150 million powerball', last: '2026-12-03', searches: 100, news: [] }, { title: 'pitbull australia tour', last: '2026-12-03', searches: 10000, news: [] }], '2026-12-04').map((x) => x.title),
     ['pitbull australia tour'], 'noise kept by an earlier run is cleared');
+});
+
+await t('travel times with no Ticketmaster key: the usual spots, worked out once a week', async () => {
+  const s = site();
+  const out = await build({ now: NOW, get: s.get, env: { TFNSW_KEY: TKEY, HOME_PLACE: HOME }, wait: 0 });
+  assert.deepStrictEqual([out.sources.tm, out.sources.tfnsw, out.travel.places.length], [{ off: true }, { ok: true, n: 0, of: 0, places: PLACES.length }, PLACES.length]);
+  assert.ok(!JSON.stringify(out).includes(HOME), 'the home station stays out of the file');
+  const s2 = site();
+  const next = await build({ prev: out, now: new Date('2026-12-06T01:00:00Z'), get: s2.get, env: { TFNSW_KEY: TKEY, HOME_PLACE: HOME }, wait: 0 });
+  assert.strictEqual(s2.calls.filter((c) => c.u.startsWith(TP + 'trip')).length, 0, 'three days later, kept');
+  assert.strictEqual(next.travel.at, '2026-12-03');
+  const s3 = site();
+  await build({ prev: out, now: new Date('2026-12-10T01:00:00Z'), get: s3.get, env: { TFNSW_KEY: TKEY, HOME_PLACE: HOME }, wait: 0 });
+  assert.strictEqual(s3.calls.filter((c) => c.u.startsWith(TP + 'trip')).length, PLACES.length, 'a week on, worked out again');
 });
 
 console.log(passed + ' groups passed');

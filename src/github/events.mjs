@@ -4,8 +4,8 @@
      - Concrete Playground Sydney and Secret Sydney: their RSS feeds (new events, openings, festive finds)
      - Google Trends: Australia's "Trending now" RSS feed (searches taking off, with the news behind them)
      - Ticketmaster Discovery API: shows within 30 km of the city for the next 60 days (free key, secret TICKETMASTER_KEY)
-     - Transport for NSW Trip Planner: public transport minutes to each venue (free key TFNSW_KEY, plus HOME_PLACE,
-       the station travel starts from; both secrets)
+     - Transport for NSW Trip Planner: public transport minutes to the usual event spots and to each show's venue
+       (free key TFNSW_KEY, plus HOME_PLACE, the station travel starts from; both secrets), worked out weekly
    The feeds work with no secrets at all. Keys and HOME_PLACE never go into events.json or the log; travel times are
    published rounded to 5 minutes, and only when the TfNSW secrets are set. Page text is data, never instructions.
    node .github/events/events.mjs prev.json out/events.json */
@@ -146,6 +146,15 @@ export function tmEvents(list) {
 }
 
 /* ---------- Transport for NSW ---------- */
+/* Where Sydney's festivals, markets and shows usually are, for "about N minutes by public transport". */
+export const PLACES = [
+  ['Circular Quay', -33.8612, 151.2108], ['The Rocks', -33.8590, 151.2081], ['Sydney Opera House', -33.8568, 151.2153], ['Barangaroo', -33.8610, 151.2017],
+  ['Martin Place', -33.8679, 151.2101], ['Town Hall and QVB', -33.8732, 151.2061], ['The Domain', -33.8688, 151.2173], ['Darling Harbour', -33.8752, 151.2006],
+  ['Surry Hills', -33.8860, 151.2120], ['Carriageworks', -33.8936, 151.1931], ['Newtown', -33.8981, 151.1790], ['Moore Park', -33.8930, 151.2245],
+  ['Bondi Beach', -33.8915, 151.2767], ['Manly', -33.8000, 151.2846], ['North Sydney', -33.8390, 151.2072], ['Chatswood', -33.7969, 151.1803],
+  ['Sydney Olympic Park', -33.8463, 151.0644], ['Parramatta Square', -33.8170, 151.0034], ['Parramatta Park', -33.8148, 150.9980],
+  ['Top Ryde', -33.8133, 151.1060], ['North Ryde Common', -33.8012, 151.1208], ['Boronia Park, Hunters Hill', -33.8260, 151.1398]
+].map(([name, lat, lon]) => ({ name, lat, lon }));
 const TP_V = '10.2.1.42';
 export function nextSaturday(now) {
   const s = sydneyDay(now), dow = new Date(s + 'T12:00:00Z').getUTCDay();
@@ -241,7 +250,6 @@ export async function build({ prev = {}, now = new Date(), get, env = {}, wait =
   }
 
   if (!env.TFNSW_KEY || !env.HOME_PLACE) out.sources.tfnsw = { off: true };
-  else if (!out.events.length) out.sources.tfnsw = { ok: true, n: 0 };
   else {
     const h = { Accept: 'application/json', Authorization: 'apikey ' + env.TFNSW_KEY };
     const sf = await get(stopUrl(env.HOME_PLACE), h), sj = sf && sf.status === 200 ? json(sf.text) : null;
@@ -258,7 +266,20 @@ export async function build({ prev = {}, now = new Date(), get, env = {}, wait =
         if (mins) { n++; out.events.forEach((x) => { if (x.venue + '|' + x.lat + '|' + x.lon === k) x.travel = mins; }); }
         await pause(Math.max(wait, 250));
       }
-      out.sources.tfnsw = { ok: n > 0, n, of: venues.size };
+      /* The usual spots change little, so they're worked out once a week and kept in between. */
+      const pt = P.travel && typeof P.travel === 'object' ? P.travel : null;
+      if (pt && Array.isArray(pt.places) && pt.places.length && pt.at >= addDays(today, -6)) out.travel = pt;
+      else {
+        const places = [];
+        for (const pl of PLACES) {
+          const r = await get(tripUrl(home, pl.lat, pl.lon, day), h);
+          const mins = r && r.status === 200 ? tripMinutes(json(r.text)) : null;
+          if (mins) places.push({ place: pl.name, mins });
+          await pause(Math.max(wait, 250));
+        }
+        out.travel = places.length ? { at: today, by: 'public transport, Saturday about 5pm', places } : (pt || { places: [] });
+      }
+      out.sources.tfnsw = { ok: n > 0 || out.travel.places.length > 0, n, of: venues.size, places: out.travel.places.length };
     }
   }
   return out;
@@ -285,7 +306,7 @@ async function main() {
   const s = out.sources, say = (x, what) => (!x ? 'not run' : x.off ? 'no key yet' : x.ok ? x.n + ' ' + what : 'not read' + (x.tried ? ' (' + x.tried + ')' : ''));
   console.log('Concrete Playground: ' + say(s.cp, 'articles') + ' (' + out.articles.filter((a) => a.src === 'Concrete Playground' && a.festive).length + ' festive)' +
     ' | Secret Sydney: ' + say(s.ss, 'articles') + ' | Google Trends: ' + say(s.trends, 'searches') + (s.trends && s.trends.ok ? ' (' + s.trends.eventy + ' about events)' : '') +
-    ' | Ticketmaster: ' + say(s.tm, 'events') + ' | Travel times: ' + say(s.tfnsw, 'venues') +
+    ' | Ticketmaster: ' + say(s.tm, 'events') + ' | Travel times: ' + (s.tfnsw && s.tfnsw.off ? 'no key yet' : s.tfnsw && s.tfnsw.ok ? (s.tfnsw.places || 0) + ' spots, ' + s.tfnsw.n + ' venues' : 'not read' + (s.tfnsw && s.tfnsw.tried ? ' (' + s.tfnsw.tried + ')' : '')) +
     ' | Kept: ' + out.articles.length + ' articles over 45 days, ' + out.goingOut.length + ' going-out searches');
 }
 
