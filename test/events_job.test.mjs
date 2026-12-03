@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { build, parseItems, articles, trends, traffic, geohash, tmUrl, tmEvents, tripMinutes, nextSaturday, stopUrl, tripUrl, FEEDS, TRENDS, TM, TP, CITY } from '../src/github/events.mjs';
+import { build, mergeArticles, mergeTrends, parseItems, articles, trends, traffic, geohash, tmUrl, tmEvents, tripMinutes, nextSaturday, stopUrl, tripUrl, FEEDS, TRENDS, TM, TP, CITY } from '../src/github/events.mjs';
 
 const dir = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const read = (f) => readFileSync(dir + f, 'utf8');
@@ -120,6 +120,22 @@ await t('Ticketmaster pages: reads on while there are more, at most 5', async ()
   const get = async (u) => (u.startsWith(TM) ? page(n++, 9) : { status: 404, text: '' });
   const out = await build({ now: NOW, get, env: { TICKETMASTER_KEY: KEY }, wait: 0 });
   assert.deepStrictEqual([n, out.events.length, out.sources.tm.of], [5, 5, 9]);
+});
+
+await t('each run adds to what earlier runs found, for 45 days', async () => {
+  const first = await build({ now: NOW, get: site().get, env: {}, wait: 0 });
+  assert.deepStrictEqual(first.goingOut.map((x) => [x.title, x.first, x.last]), [['powderfinger tour dates', '2026-12-03', '2026-12-03'], ['carols in the domain', '2026-12-03', '2026-12-03']]);
+  const later = new Date('2026-12-10T01:00:00Z');
+  const fresh = '<rss><channel><item><title>New Year at the Quay</title><link>https://concreteplayground.com/sydney/nye</link><pubDate>Wed, 09 Dec 2026 01:00:00 +0000</pubDate></item></channel></rss>';
+  const trend = '<rss xmlns:ht="x"><channel><item><title>powderfinger tour dates</title><ht:approx_traffic>20K+</ht:approx_traffic><pubDate>Wed, 9 Dec 2026 20:00:00 -0800</pubDate></item></channel></rss>';
+  const s = site({ [FEEDS[0].url]: { status: 200, text: fresh }, [FEEDS[1].url]: { status: 500, text: '' }, [TRENDS]: { status: 200, text: trend } });
+  const next = await build({ prev: first, now: later, get: s.get, env: {}, wait: 0 });
+  assert.strictEqual(next.articles.length, 6, 'yesterday\'s 5 kept, today\'s 1 added, Secret Sydney down today');
+  assert.strictEqual(next.articles[0].title, 'New Year at the Quay');
+  assert.deepStrictEqual(next.goingOut.map((x) => [x.title, x.first, x.last, x.searches]), [['powderfinger tour dates', '2026-12-03', '2026-12-10', 20000], ['carols in the domain', '2026-12-03', '2026-12-03', 2000]]);
+  const old = mergeArticles([], [{ src: 'x', title: 'Gone', date: '2026-10-01' }, { src: 'x', title: 'Kept', date: '2026-11-01' }], '2026-12-10');
+  assert.deepStrictEqual(old.map((a) => a.title), ['Kept'], 'older than 45 days drops off');
+  assert.deepStrictEqual(mergeTrends([], [{ title: 'old', last: '2026-10-01', searches: 1 }], '2026-12-10'), []);
 });
 
 console.log(passed + ' groups passed');

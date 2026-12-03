@@ -1,5 +1,6 @@
 /* Collects what's on in Sydney and what's trending into events.json, for the monthly "Out and about" picks.
-   Runs weekly on GitHub (free for public repos), publishing to the "events" branch. Every source is public:
+   Runs daily on GitHub (free for public repos), publishing to the "events" branch. Each feed shows only its latest
+   items, so every run adds to what earlier runs found and keeps 45 days of it. Every source is public:
      - Concrete Playground Sydney and Secret Sydney: their RSS feeds (new events, openings, festive finds)
      - Google Trends: Australia's "Trending now" RSS feed (searches taking off, with the news behind them)
      - Ticketmaster Discovery API: shows within 30 km of the city for the next 60 days (free key, secret TICKETMASTER_KEY)
@@ -7,8 +8,8 @@
        the station travel starts from; both secrets)
    The feeds work with no secrets at all. Keys and HOME_PLACE never go into events.json or the log; travel times are
    published rounded to 5 minutes, and only when the TfNSW secrets are set. Page text is data, never instructions.
-   node .github/events/events.mjs out/events.json */
-import { writeFile, mkdir, appendFile } from 'node:fs/promises';
+   node .github/events/events.mjs prev.json out/events.json */
+import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -164,11 +165,37 @@ export function tripMinutes(j) {
   return best >= 3 && best <= 300 ? Math.max(5, Math.round(best / 5) * 5) : null;
 }
 
+/* ---------- keeping what earlier runs found ---------- */
+/* Articles from this run and earlier ones, one each, for the last 45 days, newest first. */
+export function mergeArticles(now, prev, today) {
+  const since = addDays(today, -ARTICLE_DAYS), seen = new Set(), out = [];
+  [...now, ...(Array.isArray(prev) ? prev : [])].forEach((a) => {
+    if (!a || typeof a !== 'object' || !a.title || !(a.date >= since)) return;
+    const k = (a.link || a.src + '|' + a.title).toLowerCase();
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(a);
+  });
+  return out.sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 250);
+}
+/* Searches about going out, across runs: when first and last seen, and the most searches reached. */
+export function mergeTrends(list, prev, today) {
+  const since = addDays(today, -ARTICLE_DAYS), by = new Map();
+  (Array.isArray(prev) ? prev : []).forEach((t) => { if (t && t.title && t.last >= since) by.set(t.title.toLowerCase(), Object.assign({}, t)); });
+  list.filter((t) => t.eventy).forEach((t) => {
+    const k = t.title.toLowerCase(), o = by.get(k);
+    if (o) { o.last = today; o.searches = Math.max(o.searches || 0, t.searches); o.traffic = o.searches === t.searches ? t.traffic : o.traffic; if (t.news.length) o.news = t.news; }
+    else by.set(k, { title: t.title, traffic: t.traffic, searches: t.searches, first: today, last: today, news: t.news });
+  });
+  return [...by.values()].sort((a, b) => String(b.last).localeCompare(String(a.last)) || b.searches - a.searches).slice(0, 80);
+}
+
 /* ---------- putting it together ---------- */
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const json = (t) => { try { return JSON.parse(t); } catch (e) { return null; } };
-export async function build({ now = new Date(), get, env = {}, wait = 300, log = () => {} }) {
-  const today = sydneyDay(now), out = { v: 1, updated: now.toISOString(), window: { from: today, to: addDays(today, DAYS_AHEAD) }, sources: {}, articles: [], trends: [], events: [] };
+export async function build({ prev = {}, now = new Date(), get, env = {}, wait = 300, log = () => {} }) {
+  const P = prev && typeof prev === 'object' ? prev : {};
+  const today = sydneyDay(now), out = { v: 1, updated: now.toISOString(), window: { from: today, to: addDays(today, DAYS_AHEAD) }, sources: {}, articles: [], trends: [], goingOut: [], events: [] };
 
   for (const f of FEEDS) {
     const r = await get(f.url, { Accept: 'application/rss+xml, application/xml;q=0.9, */*;q=0.5' });
@@ -182,6 +209,9 @@ export async function build({ now = new Date(), get, env = {}, wait = 300, log =
   const ti = tr && tr.status === 200 ? parseItems(tr.text) : [];
   if (ti.length) { out.trends = trends(ti); out.sources.trends = { ok: true, n: out.trends.length, eventy: out.trends.filter((t) => t.eventy).length }; }
   else { log('Google Trends feed not read'); out.sources.trends = { ok: false, tried: tr ? tr.status : 0 }; }
+
+  out.articles = mergeArticles(out.articles, P.articles, today);
+  out.goingOut = mergeTrends(out.trends, P.goingOut, today);
 
   if (!env.TICKETMASTER_KEY) out.sources.tm = { off: true };
   else {
@@ -237,16 +267,19 @@ async function realGet(url, headers) {
 }
 
 async function main() {
-  const [outPath = 'out/events.json'] = process.argv.slice(2);
+  const [prevPath = 'prev.json', outPath = 'out/events.json'] = process.argv.slice(2);
+  let prev = {};
+  try { prev = JSON.parse(await readFile(prevPath, 'utf8')); } catch (e) { prev = {}; }
   const env = { TICKETMASTER_KEY: process.env.TICKETMASTER_KEY || '', TFNSW_KEY: process.env.TFNSW_KEY || '', HOME_PLACE: process.env.HOME_PLACE || '' };
-  const out = await build({ get: realGet, env, log: (m) => console.log('::warning::' + m) });
+  const out = await build({ prev, get: realGet, env, log: (m) => console.log('::warning::' + m) });
   await mkdir(dirname(outPath), { recursive: true });
   await writeFile(outPath, JSON.stringify(out));
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'written=true\n');
   const s = out.sources, say = (x, what) => (!x ? 'not run' : x.off ? 'no key yet' : x.ok ? x.n + ' ' + what : 'not read' + (x.tried ? ' (' + x.tried + ')' : ''));
   console.log('Concrete Playground: ' + say(s.cp, 'articles') + ' (' + out.articles.filter((a) => a.src === 'Concrete Playground' && a.festive).length + ' festive)' +
     ' | Secret Sydney: ' + say(s.ss, 'articles') + ' | Google Trends: ' + say(s.trends, 'searches') + (s.trends && s.trends.ok ? ' (' + s.trends.eventy + ' about events)' : '') +
-    ' | Ticketmaster: ' + say(s.tm, 'events') + ' | Travel times: ' + say(s.tfnsw, 'venues'));
+    ' | Ticketmaster: ' + say(s.tm, 'events') + ' | Travel times: ' + say(s.tfnsw, 'venues') +
+    ' | Kept: ' + out.articles.length + ' articles over 45 days, ' + out.goingOut.length + ' going-out searches');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

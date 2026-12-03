@@ -1,5 +1,5 @@
 # Collects what's on in Sydney and what's trending into events.json on the "events" branch, for the monthly
-# "Out and about" picks. Runs every Monday morning. Free on GitHub for public repos.
+# "Out and about" picks. Runs every morning, adding to what earlier runs found (45 days). Free on GitHub for public repos.
 # The RSS feeds (Concrete Playground, Secret Sydney, Google Trends) need nothing. Three optional secrets add more
 # (Settings > Secrets and variables > Actions): TICKETMASTER_KEY (free, developer.ticketmaster.com) adds shows,
 # TFNSW_KEY (free, opendata.transport.nsw.gov.au) and HOME_PLACE (the station travel starts from) add travel times.
@@ -8,7 +8,7 @@ name: Events feed
 
 on:
   schedule:
-    - cron: '23 19 * * 0'   # Monday about 6am in Sydney (5am in winter)
+    - cron: '23 19 * * *'   # every morning about 6am in Sydney (5am in winter)
   workflow_dispatch:
   push:
     branches: [main]
@@ -32,12 +32,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Read the last events
+        run: |
+          if git fetch --depth 1 origin events 2>/dev/null; then git show FETCH_HEAD:events.json > prev.json || echo '{}' > prev.json; else echo '{}' > prev.json; fi
       - name: Collect events and trends
         env:
           TICKETMASTER_KEY: ${{ secrets.TICKETMASTER_KEY }}
           TFNSW_KEY: ${{ secrets.TFNSW_KEY }}
           HOME_PLACE: ${{ secrets.HOME_PLACE }}
-        run: node .github/events/events.mjs out/events.json
+        run: node .github/events/events.mjs prev.json out/events.json
       - name: Publish to the events branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
