@@ -48,8 +48,15 @@ const addDays = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d
 
 /* Seasonal words in a title or its categories, so the monthly scan can spot festive finds. */
 export const FESTIVE = /christmas|xmas|festive|carol|santa|noel|new year|\bnye\b|fireworks|hanukkah|lunar|chinese new year|valentine|mardi gras|easter|vivid|halloween|night market|light show|lights trail/i;
-/* A trending search that's about something to go to. */
-export const EVENTY = /\btours?\b|tour dates|tickets?|presale|festival|concert|\bshow\b|market|fireworks|carols?|christmas|new year|\bnye\b|exhibition|museum|opening|live nation|ticketek|ticketmaster|sydney/i;
+/* A trending search that's about something to go to: the search itself names it, or the news behind it is about
+   a tour, festival or show going on sale. Lottery tickets and sport news don't count. */
+export const EVENTY = /\btours?\b|tour dates|tickets|presale|festival|concert|\bgig\b|market|fireworks|carols?|christmas|new year|\bnye\b|exhibition|museum|musical|live nation|ticketek|ticketmaster/i;
+export const EVENTY_NEWS = /\b(?:australian|world|national) tour\b|tour dates|tickets (?:go )?on sale|presale|festival line-?up|\bline-?up (?:revealed|announced)|concert|carols|christmas market|night market|fireworks|exhibition opens/i;
+const NOT_EVENTY = /powerball|lotto|lottery|oz lotto|\bvs\b|\bv\b|afl|nrl|cricket|supercars/i;
+export function isEventy(title, news) {
+  if (NOT_EVENTY.test(title)) return false;
+  return EVENTY.test(title) || (Array.isArray(news) ? news : []).some((n) => n && EVENTY_NEWS.test(n.title || ''));
+}
 
 /* ---------- RSS ---------- */
 export function parseItems(xml) {
@@ -91,7 +98,7 @@ export function traffic(s) {
 export function trends(items) {
   return items.filter((i) => i.title).slice(0, 40).map((i) => ({
     title: clip(i.title, 120), traffic: clip(i.traffic, 20), searches: traffic(i.traffic), at: when(i.pub) ? new Date(when(i.pub)).toISOString() : '',
-    news: i.news.slice(0, 3), eventy: EVENTY.test(i.title + ' ' + i.news.map((n) => n.title).join(' '))
+    news: i.news.slice(0, 3), eventy: isEventy(i.title, i.news)
   }));
 }
 
@@ -181,7 +188,7 @@ export function mergeArticles(now, prev, today) {
 /* Searches about going out, across runs: when first and last seen, and the most searches reached. */
 export function mergeTrends(list, prev, today) {
   const since = addDays(today, -ARTICLE_DAYS), by = new Map();
-  (Array.isArray(prev) ? prev : []).forEach((t) => { if (t && t.title && t.last >= since) by.set(t.title.toLowerCase(), Object.assign({}, t)); });
+  (Array.isArray(prev) ? prev : []).forEach((t) => { if (t && t.title && t.last >= since && isEventy(t.title, t.news)) by.set(t.title.toLowerCase(), Object.assign({}, t)); });
   list.filter((t) => t.eventy).forEach((t) => {
     const k = t.title.toLowerCase(), o = by.get(k);
     if (o) { o.last = today; o.searches = Math.max(o.searches || 0, t.searches); o.traffic = o.searches === t.searches ? t.traffic : o.traffic; if (t.news.length) o.news = t.news; }

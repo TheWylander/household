@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { build, mergeArticles, mergeTrends, parseItems, articles, trends, traffic, geohash, tmUrl, tmEvents, tripMinutes, nextSaturday, stopUrl, tripUrl, FEEDS, TRENDS, TM, TP, CITY } from '../src/github/events.mjs';
+import { build, isEventy, mergeArticles, mergeTrends, parseItems, articles, trends, traffic, geohash, tmUrl, tmEvents, tripMinutes, nextSaturday, stopUrl, tripUrl, FEEDS, TRENDS, TM, TP, CITY } from '../src/github/events.mjs';
 
 const dir = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const read = (f) => readFileSync(dir + f, 'utf8');
@@ -136,6 +136,17 @@ await t('each run adds to what earlier runs found, for 45 days', async () => {
   const old = mergeArticles([], [{ src: 'x', title: 'Gone', date: '2026-10-01' }, { src: 'x', title: 'Kept', date: '2026-11-01' }], '2026-12-10');
   assert.deepStrictEqual(old.map((a) => a.title), ['Kept'], 'older than 45 days drops off');
   assert.deepStrictEqual(mergeTrends([], [{ title: 'old', last: '2026-10-01', searches: 1 }], '2026-12-10'), []);
+});
+
+await t('going-out searches: tours, shows and markets yes; lottery and sport no', () => {
+  assert.ok(isEventy('powderfinger tour dates', []));
+  assert.ok(isEventy('pitbull australia tour', []));
+  assert.ok(isEventy('ellie goulding', [{ title: 'Ellie Goulding announces Australian tour, tickets on sale Friday' }]));
+  assert.ok(!isEventy('150 million powerball', [{ title: "Whatever you do, don't buy this ticket" }]));
+  assert.ok(!isEventy('roland dane', [{ title: 'Dane declares youth in charge amid Supercars shift' }]));
+  assert.ok(!isEventy('spurs vs raptors', [{ title: 'Spurs win in overtime' }]));
+  assert.deepStrictEqual(mergeTrends([], [{ title: '150 million powerball', last: '2026-12-03', searches: 100, news: [] }, { title: 'pitbull australia tour', last: '2026-12-03', searches: 10000, news: [] }], '2026-12-04').map((x) => x.title),
+    ['pitbull australia tour'], 'noise kept by an earlier run is cleared');
 });
 
 console.log(passed + ' groups passed');
