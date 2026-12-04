@@ -47,14 +47,14 @@ jobs:
           PASSWORD: ${{ secrets.BOT_PASSWORD }}
         run: |
           if [ -n "$EMAIL" ] && [ -n "$PASSWORD" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Phone notifications aren't set up yet. Add the BOT_EMAIL and BOT_PASSWORD secrets."; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.key.outputs.ok == 'true'
         with:
           sparse-checkout: .github   # files at the top come too, including firebase-config.js (the app's public settings)
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.key.outputs.ok == 'true'
         with:
-          node-version: 22
+          node-version: 24
       - name: Get this week's deals
         if: steps.key.outputs.ok == 'true' && inputs.mode != 'spends'
         run: |

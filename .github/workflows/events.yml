@@ -26,12 +26,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       - name: Read the last events
         run: |
           if git fetch --depth 1 origin events 2>/dev/null; then git show FETCH_HEAD:events.json > prev.json || echo '{}' > prev.json; else echo '{}' > prev.json; fi

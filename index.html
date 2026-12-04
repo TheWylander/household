@@ -883,6 +883,92 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
 .fb-list li.new { border-color: var(--ink); background: var(--marigold-soft); }
 .fb-text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 
+/* ---------- out and about ---------- */
+/* Christmas dress from 1 December to Twelfth Night: a pine-green card with a string of lights, a calendar date in red. */
+.nav.six { display: grid; grid-template-columns: 3fr 3fr 72px 2fr 2fr 2fr; align-items: end; }
+.nav.six .nav-add { margin: -28px auto 4px; }
+.nav.six .nav-i { min-width: 0; font-size: 11.5px; }
+.nav.six .nav-i span { white-space: nowrap; }
+.nav.six .nav-i.on::before { width: 46px; }
+.out-hero { position: relative; overflow: hidden; background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 30px; padding: 20px 20px 18px; margin: 0 0 16px; box-shadow: 0 6px 0 var(--ink); }
+.out-hero.xmas { background: #1E5A3D; color: #FFF7EA; padding-top: 50px; }
+.out-hero > :not(.lights):not(.snow) { position: relative; }
+.out-hero .snow { position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image: radial-gradient(circle, #FFF7EA 1.1px, transparent 1.6px), radial-gradient(circle, #FFF7EA .9px, transparent 1.4px);
+  background-size: 44px 44px, 67px 67px; background-position: 6px 30px, 31px 52px; }
+.lights { position: absolute; top: 0; left: 0; width: 100%; height: 44px; }
+.lights .wire { fill: none; stroke: #0D2A1C; stroke-width: 2; }
+.lights .cap { fill: #0D2A1C; }
+.lights .b { stroke: #0D2A1C; stroke-width: 1.5; animation: twinkle 2.4s ease-in-out infinite; }
+.lights .b1 { fill: #F5B83D; } .lights .b2 { fill: #F07A5A; } .lights .b3 { fill: #FFF7EA; } .lights .b4 { fill: #8FD3A8; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+.out-count { font: 800 40px/1.02 var(--display); letter-spacing: -0.03em; }
+.out-lede { font-weight: 600; margin-top: 8px; }
+.out-hero.xmas .out-lede { color: #F3E6CF; }
+.out-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.out-stats span { padding: 4px 11px; border-radius: 999px; border: 2px solid var(--ink); background: var(--marigold-soft); font-size: 14px; font-weight: 800; color: var(--ink); }
+.out-hero.xmas .out-stats span { border-color: rgba(255, 247, 234, .55); background: rgba(255, 247, 234, .12); color: #FFF7EA; }
+.out-filters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 6px; padding: 2px 12px 6px; scrollbar-width: none; }
+.out-filters::-webkit-scrollbar { display: none; }
+.out-filters .chip { flex: none; }
+.out-sec { display: flex; align-items: center; gap: 8px; margin: 22px 4px 10px; font-size: 21px; }
+.out-sec .ic { color: var(--fern); }
+.out-list { list-style: none; margin: 0; padding: 0; }
+.out-card { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-lg); padding: 14px; margin: 0 0 14px; box-shadow: 0 4px 0 var(--line); }
+.out-card.is-top { border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.out-card.is-going { background: var(--coral-soft); border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.out-top { display: flex; gap: 14px; }
+.out-date { flex: none; align-self: flex-start; width: 56px; text-align: center; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--card); }
+.out-date .m { display: block; padding: 3px 0; background: #A8322A; color: #FFF7EA; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.out-date.span .m { background: #1E5A3D; text-transform: none; letter-spacing: 0; }
+.out-date .d { display: block; padding-top: 3px; font: 800 26px/1.1 var(--display); }
+.out-date .w { display: block; padding-bottom: 5px; font-size: 12px; font-weight: 700; color: var(--ink2); }
+.out-body { flex: 1; min-width: 0; }
+.out-body h3 { font-size: 19px; line-height: 1.15; margin: 2px 0 4px; }
+.out-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.out-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 1.5px solid var(--ink2); font-size: 12px; font-weight: 800; color: var(--ink); background: var(--card); }
+.out-tag .ic { width: 12px; height: 12px; }
+.out-tag.t-pick { background: var(--marigold); border-color: var(--ink); }
+.out-tag.t-free { background: var(--fern-soft); border-color: var(--fern); }
+.out-tag.t-near { background: var(--cobalt-soft); border-color: var(--cobalt); }
+.out-tag.t-tbc { background: var(--coral-soft); border-color: var(--coral-deep); color: var(--coral-deep); }
+.out-meta { display: flex; align-items: flex-start; gap: 4px; flex-wrap: wrap; font-size: 14px; font-weight: 600; color: var(--ink2); margin-top: 2px; }
+.out-meta .ic { width: 15px; height: 15px; margin-top: 2px; }
+.out-travel { padding-left: 19px; }
+.out-ends { padding: 0 7px; border-radius: 999px; background: var(--marigold-soft); border: 1.5px solid var(--ink); color: var(--ink); font-size: 12px; font-weight: 800; }
+.out-why { margin-top: 8px; font-size: 15px; }
+.out-tip { margin-top: 6px; font-size: 14px; color: var(--ink2); }
+.out-buzz { display: flex; gap: 6px; margin-top: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--marigold-soft); font-size: 14px; }
+.out-buzz .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.out-buzz a { color: inherit; font-weight: 800; }
+.out-who { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; font-weight: 800; }
+.out-who .av + .av { margin-left: -14px; }
+.out-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 14px; }
+.out-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 56px; padding: 6px 4px; border-radius: 16px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 800; text-decoration: none; }
+.out-act .ic { width: 20px; height: 20px; }
+.out-act:active { transform: translateY(1px); }
+.out-act.go[aria-pressed="true"] { background: #A8322A; border-color: var(--ink); color: #FFF7EA; }
+.out-plans ul, .out-notes ul, .out-finds ul { list-style: none; margin: 0; padding: 0; }
+.out-plans li { display: grid; gap: 2px; padding: 10px 0; border-top: 2px dashed var(--dash); }
+.out-plans li:first-child { border-top: 0; padding-top: 0; }
+.out-notes li { position: relative; padding: 0 0 10px 18px; }
+.out-notes li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--fern); }
+.out-finds li { border-top: 2px dashed var(--dash); }
+.out-finds li:first-child { border-top: 0; }
+.out-finds a { display: grid; gap: 2px; padding: 10px 0; color: inherit; text-decoration: none; }
+.out-finds a strong { font-size: 16px; }
+.out-finds .muted { font-size: 14px; }
+.out-foot { margin: 4px 4px 0; }
+.out-calopts { display: grid; gap: 10px; margin: 14px 0 4px; }
+.out-calopts .btn .ic { margin-right: 6px; }
+.out-day { list-style: none; margin: 0 0 12px; padding: 0; }
+.out-day .link { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--ink); text-align: left; }
+.out-day .ic { width: 18px; height: 18px; color: #A8322A; flex: none; }
+.dot.out { background: #A8322A; box-shadow: 0 0 0 1.5px var(--ink); }
+.out-home.xmas { background: #1E5A3D; color: #FFF7EA; border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.out-home.xmas .k { color: #F3E6CF; }
+@media (prefers-reduced-motion: reduce) { .lights .b { animation: none; } }
+
 </style>
 </head>
 <body>
@@ -1557,6 +1643,8 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    tree: '<path d="M12 2.8 16.6 9h-2.4l3.8 5h-2.6l3.4 4.6H5.2L8.6 14H6l3.8-5H7.4z"/><path d="M12 18.6v2.6"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
     sliders: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     left: '<path d="M15 5l-7 7 7 7"/>',
@@ -1584,7 +1672,13 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   /* Claude's draft note for each update, newest first. Whoever set the app up edits it on a page only they see and
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
-  const RELEASES = [
+  const RELEASES_ALL = [
+    { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Out and about', items: [
+      ['tree', 'Out and about.', 'A new tab for things to do around Sydney, dressed up for Christmas. Each month brings new picks, like twilight markets, carols and outdoor films, with the times, the price and how long it takes to get there.'],
+      ['heart', 'Let\'s go.', 'Tap Let\'s go on anything you like the look of. It shows on both our phones, and the night gets a dot in the Calendar.'],
+      ['cal', 'Into your calendar.', 'Add to calendar puts a pick in Apple or Google Calendar, and Map shows the way there.'],
+      ['star', 'Fresh from Sydney.', 'The newest finds from Sydney\'s what\'s-on sites, updated every day.']
+    ] },
     { id: '2026-11-23', date: '2026-11-23', title: 'Faces in focus', items: [
       ['duo', 'Faces in focus.', 'Profile photos now centre on the face. A new photo is framed around the face as you add it, and photos already in the app zoom in on the face by themselves. The loading screen shows the close-up too.'],
       ['camera', 'Sharper photos.', 'New profile photos are kept a little bigger, so they stay sharp on the loading screen.']
@@ -1628,6 +1722,8 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     ] }
   ];
 
+  /* A note about a pilot feature is only for the households that have it. */
+  const rel = () => RELEASES_ALL.filter((r) => !r.pilot || pilot(r.pilot));
   /* How often a regular bill comes round, in days, and how to say it. */
   const EVERY_DAYS = { week: 7, fortnight: 14, month: 30, quarter: 91, half: 182, year: 365 };
   const EVERY_LABEL = { week: 'every week', fortnight: 'every 2 weeks', month: 'every month', quarter: 'every 3 months', half: 'every 6 months', year: 'every year' };
@@ -1650,7 +1746,9 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     whoPick: false, welcomePreview: false, welcomeT: 0,
     /* Households: which one this login belongs to, its details, and the steps before you're in one. */
     root: null, hid: null, house: null, houseGone: false, gate: null, isAdmin: false, webDoc: null, legacyRules: false,
-    admin: null, invite: null, adminChecked: false, guideNew: false
+    admin: null, invite: null, adminChecked: false, guideNew: false,
+    /* Out and about: the picks, the latest finds, which filter's on. */
+    picks: null, finds: null, outLoad: { at: 0, busy: false, err: false }, outF: 'all', outFindsAll: false
   };
   const knownDocs = {};
   const queues = {};
@@ -1679,12 +1777,16 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   /* Pilot features are switched on for a household by whoever runs the app. Before households, everything is on.
      The last switches seen are kept on the phone so nothing flickers while the household loads. */
   const BANKS = ['Westpac', 'CommBank', 'ANZ', 'NAB', 'Amex', 'Macquarie', 'ING', 'St.George', 'Bankwest', 'Other'];
-  const PILOTS = { insights: 'Insights and budgets' };
+  const PILOTS = { insights: 'Insights and budgets', out: 'What\'s on in Sydney' };
+  /* On for the household we started with unless it's switched off: Out and about is made for us (our city, our
+     "near home"). Other households get it once it's switched on for them. */
+  const PILOT_OURS = { out: true };
+  const pilotOn = (p, ours, k) => !!(p && typeof p === 'object' && (p[k] === true || (PILOT_OURS[k] && ours === true && p[k] !== false)));
   function pilot(k) {
     if (!S.hid || !PILOTS[k]) return true;
-    let p = S.house && S.house.pilot;
-    if (!S.house) { try { p = JSON.parse(lsGet('hh.pilot') || 'null'); } catch (e) { p = null; } }
-    return !!(p && typeof p === 'object' && p[k] === true);
+    let p = S.house && S.house.pilot, ours = !!(S.house && S.house.legacy === true);
+    if (!S.house) { try { p = JSON.parse(lsGet('hh.pilot') || 'null'); } catch (e) { p = null; } ours = !!(p && p._ours === true); }
+    return pilotOn(p || {}, ours, k);
   }
   function cfg() {
     const d = defaults();
@@ -2029,10 +2131,11 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   function boot() {
     S.factN = (Number(lsGet('hh.factN')) || 0) + 1; lsSet('hh.factN', String(S.factN));
     try { S.feed = cleanFeed(JSON.parse(lsGet('hh.deals') || 'null')); } catch (e) { S.feed = null; }
+    try { S.picks = cleanPicks(JSON.parse(lsGet('hh.picks') || 'null')); S.finds = cleanFinds(JSON.parse(lsGet('hh.finds') || 'null')); } catch (e) { S.picks = null; S.finds = null; }
     /* A tapped notification opens Deals, or a sale day's pop-up the Calendar on that day. */
     const calHash = /^#cal=(\d{4}-\d{2}-\d{2})$/.exec(location.hash || '');
-    if (location.hash === '#deals' || location.hash === '#tcn' || calHash) {
-      S.view = calHash ? 'cal' : location.hash === '#tcn' ? 'tcn' : 'deals';
+    if (location.hash === '#deals' || location.hash === '#tcn' || location.hash === '#out' || calHash) {
+      S.view = calHash ? 'cal' : location.hash === '#tcn' ? 'tcn' : location.hash === '#out' ? 'out' : 'deals';
       if (calHash) initCal(calHash[1]);
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine either way */ }
     }
@@ -2122,7 +2225,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       if (snap.metadata && snap.metadata.fromCache && !snap.exists) return;
       if (!snap.exists) { S.house = null; S.houseGone = true; safeRender(); return; }
       S.house = snap.data() || {};
-      lsSet('hh.pilot', JSON.stringify(S.house.pilot && typeof S.house.pilot === 'object' ? S.house.pilot : {}));
+      lsSet('hh.pilot', JSON.stringify(Object.assign({}, S.house.pilot && typeof S.house.pilot === 'object' ? S.house.pilot : {}, S.house.legacy === true ? { _ours: true } : {})));
       syncLabel();
       const t = today();
       if (S.house.active !== t && !S.readOnly) S.db.doc(HOUSE(hid)).update({ active: t }).catch(noop);
@@ -2393,7 +2496,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       const due = newsDue();
       if (due) { S.newsShown = true; S.dialog = { type: 'news', id: due.id }; }
     }
-    const nav = ['home', 'cal', 'deals', 'tcn', 'insights', 'settings', 'upload', 'custom', 'profile', 'newsedit', 'recap', 'tab', 'help', 'admin', 'feedback'].indexOf(S.view) >= 0;
+    const nav = ['home', 'cal', 'deals', 'tcn', 'out', 'insights', 'settings', 'upload', 'custom', 'profile', 'newsedit', 'recap', 'tab', 'help', 'admin', 'feedback'].indexOf(S.view) >= 0;
     const sw = S.view === 'insights' || S.view === 'recap' ? (S.insMode === 'year' ? 'insyear' : 'recapmove') : S.view === 'cal' ? 'calmove' : '';
     return bn + '<main class="main' + (nav ? '' : ' no-nav') + '" style="' + meVars() + '"' + (sw ? ' data-swipe="' + sw + '"' : '') + '>' + viewFor(S.view) + '</main>' +
       (nav ? '<div data-live="nav">' + navBar() + '</div>' : '') + dialogHtml();
@@ -2508,6 +2611,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     switch (v) {
       case 'cal': return viewCal();
       case 'deals': return dealsView();
+      case 'out': return viewOut();
       case 'tcn': return viewTcn();
       case 'add': return S.add ? viewAdd() : viewHome();
       case 'tab': return viewTab();
@@ -2595,9 +2699,11 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     const on = (v) => S.view === v || (v === 'deals' && S.view === 'tcn');
     const item = (v, ic, label, extra) => '<button class="nav-i' + (on(v) ? ' on' : '') + '" data-act="go" data-arg="' + v + '"' + (on(v) ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span>' + (extra || '') + '</button>';
     const fresh = notices().some((x) => x.kind === 'sp');
-    return '<nav class="nav" aria-label="Main">' + item('home', 'home', 'Home') + item('cal', 'cal', 'Calendar') +
+    const out = pilot('out') ? item('out', festive() ? 'tree' : 'star', 'Out') : '';
+    /* With Out and about there are three tabs on the right, so they're narrower and the + stays in the middle. */
+    return '<nav class="nav' + (out && !S.readOnly ? ' six' : '') + '" aria-label="Main">' + item('home', 'home', 'Home') + item('cal', 'cal', 'Calendar') +
       (S.readOnly ? '' : snapReady() ? '<button class="nav-add" data-act="addpick" aria-label="Add a spend or capture a receipt">' + icon('plus') + '</button>'
-        : '<button class="nav-add" data-act="add" aria-label="Add a spend">' + icon('plus') + '</button>') +
+        : '<button class="nav-add" data-act="add" aria-label="Add a spend">' + icon('plus') + '</button>') + out +
       item('deals', 'tag', 'Deals', fresh ? '<span class="dot-badge" aria-hidden="true"></span><span class="sr">, new specials</span>' : '') +
       (pilot('insights') ? item('insights', 'chart', 'Insights') : item('settings', 'gear', 'Settings')) + '</nav>';
   }
@@ -2843,11 +2949,12 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       out += '<button class="card row-card attn" data-act="go" data-arg="upload"><span class="row-lead"><span class="count">' + n + '</span>' +
         '<span><span class="row-t">' + (n === 1 ? 'spend' : 'spends') + ' to check</span><span class="k">' + (hasCard() ? 'From ' + esc(poss(nm(holder()))) + ' card' : 'From card statements') + '</span></span></span>' + icon('arrow') + '</button>';
     }
-    const waiting = isEditor() && !S.readOnly && RELEASES.length ? noteFor(RELEASES[0].id) : null;
+    const waiting = isEditor() && !S.readOnly && rel().length ? noteFor(rel()[0].id) : null;
     if (waiting && waiting.status === 'draft') {
       out += '<button class="card row-card attn" data-act="go" data-arg="newsedit"><span><span class="k">Note for ' + esc(nm(other(S.me))) + '</span><span class="row-t">Claude\'s draft for ' + esc(dateY(waiting.date)) + ' is ready</span></span>' + icon('arrow') + '</button>';
     }
     out += balanceCard();
+    out += outHomeCard();
     out += giftSavedCard();
     if (C.home.sale !== false) out += nextSaleCard();
     if (C.home.fact !== false) out += factCard();
@@ -2924,14 +3031,17 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     const sby = {};
     saleDays(ym + '-01', ym + '-' + L.pad(L.daysInMonth(c.y, c.m))).forEach((o) => { (sby[o.date] = sby[o.date] || []).push(o); });
     const anySale = Object.keys(sby).length > 0;
+    /* And nights out one of us is going to. */
+    const gby = pilot('out') ? goingDays(ym + '-01', ym + '-' + L.pad(L.daysInMonth(c.y, c.m))) : {}, anyOut = Object.keys(gby).length > 0;
     const cells = L.monthGrid(c.y, c.m).map((d) => {
       if (!d) return '<span class="cal-day pad" aria-hidden="true"></span>';
-      const i = info[d] || {}, sl = sby[d] || [], keen = sl.some((o) => o.keen);
+      const i = info[d] || {}, sl = sby[d] || [], keen = sl.some((o) => o.keen), go = gby[d] || [];
       const cls = ['cal-day', i.total ? 'has' : '', sl.length ? 'sale' : '', keen && d >= t ? 'keen' : '', d === t ? 'today' : '', d === c.sel ? 'sel' : '', d > t ? 'future' : ''].filter(Boolean).join(' ');
-      const label = L.fmtDayLong(d) + (i.total ? ', ' + L.fmt(i.total) + ' shared' : '') + (i.chk ? ', some to check' : '') + sl.map((o) => ', ' + o.sale.store + ' sale' + (o.keen ? ', keen' : '')).join('');
+      const label = L.fmtDayLong(d) + (i.total ? ', ' + L.fmt(i.total) + ' shared' : '') + (i.chk ? ', some to check' : '') + sl.map((o) => ', ' + o.sale.store + ' sale' + (o.keen ? ', keen' : '')).join('') +
+        go.map((o) => ', going to ' + o.title).join('');
       return '<button class="' + cls + '" data-act="selday" data-arg="' + d + '" aria-label="' + esc(label) + '" aria-pressed="' + (d === c.sel) + '">' +
         '<span class="n">' + L.parseYmd(d).getDate() + '</span><span class="v">' + (i.total ? L.fmtShort(i.total) : '') + '</span>' +
-        '<span class="dots">' + (i.man ? '<i class="dot man"></i>' : '') + (i.imp ? '<i class="dot imp"></i>' : '') + (i.chk ? '<i class="dot chk"></i>' : '') + (sl.length ? '<i class="dot ' + (keen ? 'keen' : 'sale') + '"></i>' : '') + '</span></button>';
+        '<span class="dots">' + (i.man ? '<i class="dot man"></i>' : '') + (i.imp ? '<i class="dot imp"></i>' : '') + (i.chk ? '<i class="dot chk"></i>' : '') + (sl.length ? '<i class="dot ' + (keen ? 'keen' : 'sale') + '"></i>' : '') + (go.length ? '<i class="dot out"></i>' : '') + '</span></button>';
     }).join('');
     const isThisMonth = ym === t.slice(0, 7);
     return '<header class="top"><div><p class="eyebrow">Every spend, day by day</p><h1 class="title">Calendar</h1></div>' +
@@ -2941,7 +3051,8 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       '<div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>' +
       '<div class="cal-grid">' + cells + '</div>' +
       '<div class="legend"><span><i class="dot man"></i>Added by you two</span><span><i class="dot imp"></i>From ' + esc(poss(nm(H))) + ' card</span><span><i class="dot chk"></i>To check</span>' +
-        (anySale ? '<span><i class="dot keen"></i>Sale day we\'re keen on</span><span><i class="dot sale"></i>Sale day</span>' : '') + '</div>' +
+        (anySale ? '<span><i class="dot keen"></i>Sale day we\'re keen on</span><span><i class="dot sale"></i>Sale day</span>' : '') +
+        (anyOut ? '<span><i class="dot out"></i>Going out</span>' : '') + '</div>' +
       '<div class="cal-foot"><span>Shared spend in ' + L.MONTHS_FULL[c.m] + '</span><span class="amt">' + L.fmt(monthTotal) + '</span></div>' +
       (isThisMonth ? '' : '<p style="margin-top:6px"><button class="link sm" data-act="caltoday">Back to this month</button></p>') + '</section>' +
       (c.sel && c.sel.slice(0, 7) === ym ? dayCard(c.sel) : '') + saleMonthCard(c);
@@ -2949,11 +3060,12 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   function dayCard(d) {
     const order = { shared: 0, check: 1, dupe: 2, personal: 3 };
     const list = S.entries.filter((e) => e.date === d).sort((x, y) => (order[x.status] || 0) - (order[y.status] || 0) || (x.createdAt || 0) - (y.createdAt || 0));
-    const shared = sumAmt(list.filter(L.isSpend)), sales = saleDays(d, d), t = today();
+    const shared = sumAmt(list.filter(L.isSpend)), sales = saleDays(d, d), t = today(), go = pilot('out') ? goingDays(d, d)[d] || [] : [];
     return '<section class="card" id="dayCard"><div class="card-head"><h2>' + esc(L.fmtDayLong(d)) + '</h2><span class="amt">' + (shared ? L.fmt(shared) : '') + '</span></div>' +
       (sales.length ? '<ul class="sale-list day-sales">' + sales.map((o) => saleRow(o, t)).join('') + '</ul>' : '') +
+      (go.length ? '<ul class="out-day">' + go.map((o) => '<li><button class="link" data-act="go" data-arg="out">' + icon('heart') + '<span>' + (o.who.length === 2 ? 'You\'re both going to ' : (o.who[0] === S.me ? 'You\'re going to ' : esc(nm(o.who[0])) + '\'s going to ')) + esc(o.title) + '</span></button></li>').join('') + '</ul>' : '') +
       (L.parseYmd(d).getDay() === 3 && d >= t ? '<p class="hint">New Coles and Woolies specials start today.</p>' : '') +
-      (list.length ? '<ul class="list">' + list.map((e) => entryRow(e, 'day')).join('') + '</ul>' : '<p class="muted" style="margin-bottom:14px">' + (sales.length ? 'No spends on this day yet.' : 'Nothing on this day yet.') + '</p>') +
+      (list.length ? '<ul class="list">' + list.map((e) => entryRow(e, 'day')).join('') + '</ul>' : '<p class="muted" style="margin-bottom:14px">' + (sales.length || go.length ? 'No spends on this day yet.' : 'Nothing on this day yet.') + '</p>') +
       (S.readOnly ? '' : '<button class="btn btn-secondary btn-block" style="margin-top:12px" data-act="addon" data-arg="' + d + '">' + icon('plus') + 'Add a spend on this day</button>' +
         '<p class="dlg-extra"><button class="link sm" data-act="saleadd" data-arg="' + d + '">Add a sale day on this day</button></p>') + '</section>';
   }
@@ -4212,6 +4324,269 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       (d.error ? '<p class="err-text" role="alert">' + esc(d.error) + '</p>' : '') +
       '<button class="btn btn-secondary btn-block" data-act="billadd">' + icon('plus') + 'Add this bill</button></div>' +
       '<div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">Done</button></div>';
+  }
+
+  /* ---------- out and about ---------- */
+  /* Things to do around Sydney, for the households it's switched on for: a pilot, as the picks are Sydney's and "near
+     home" means near us. Two files from the repo, read like deals.json:
+     picks.json on the "out" branch: each month's picks from our Out and About scan, with nothing in it about where we
+       live. It holds this month and next, so the last of December's picks stay after January's arrive.
+     events.json on the "events" branch: what Concrete Playground and Secret Sydney have posted lately, from the daily
+       GitHub job.
+     Which ones we're going to is shared in settings.going (key month:id), so it shows on both phones and in the
+     Calendar. A key set to null is one nobody's going to any more. */
+  const OUT_KINDS = { market: 'Market', carols: 'Carols', lights: 'Lights', film: 'Film', nye: 'New Year\'s Eve', art: 'Art', food: 'Food', music: 'Music', festival: 'Festival', daytrip: 'Day trip' };
+  const OUT_FILTERS = [['all', 'All'], ['top', 'Top picks'], ['near', 'Near home'], ['free', 'Free'], ['going', 'Going']];
+  const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/, OUT_KEY = /^\d{4}-\d{2}:[a-z0-9-]{1,40}$/;
+  const URL_OK = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s"'<>\\`]*)?$/i;
+  const urlOk = (u) => (typeof u === 'string' && u.length <= 400 && URL_OK.test(u) ? u : '');
+  const FIND_OK = /^https:\/\/(www\.)?(concreteplayground\.com|secretsydney\.com)\/[^\s"'<>\\`]*$/;
+  const txt = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+  /* Christmas dress from 1 December to Twelfth Night. */
+  const festive = (t) => { const md = (t || today()).slice(5); return md >= '12-01' || md <= '01-06'; };
+  function repoUrl(branch, file) {
+    const m = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname || ''), repo = (location.pathname || '').split('/').filter(Boolean)[0];
+    return m && repo ? 'https://raw.githubusercontent.com/' + m[1] + '/' + repo + '/' + branch + '/' + file : '';
+  }
+  const picksUrl = () => (window.HH_PICKS_URL ? String(window.HH_PICKS_URL) : repoUrl('out', 'picks.json'));
+  const findsUrl = () => (window.HH_EVENTS_URL ? String(window.HH_EVENTS_URL) : repoUrl('events', 'events.json'));
+  function cleanPick(x, month) {
+    if (!x || typeof x !== 'object' || !/^[a-z0-9-]{1,40}$/.test(x.id || '') || !txt(x.title, 120)) return null;
+    const one = ISO_DAY.test(x.date || ''), span = ISO_DAY.test(x.from || '') && ISO_DAY.test(x.to || '') && x.from <= x.to;
+    if (!one && !span) return null;
+    const p = {
+      key: month + ':' + x.id, title: txt(x.title, 120), kind: OUT_KINDS[x.kind] ? x.kind : '', when: txt(x.when, 140), where: txt(x.where, 120), place: txt(x.place, 120),
+      cost: txt(x.cost, 60), travel: txt(x.travel, 100), why: txt(x.why, 300), tip: txt(x.tip, 240), buzz: txt(x.buzz, 300), buzzUrl: urlOk(x.buzzUrl), url: urlOk(x.url),
+      near: x.near === true, free: x.free === true, top: x.top === true, tbc: x.tbc === true
+    };
+    if (one) { p.date = x.date; p.start = HHMM.test(x.start || '') ? x.start : ''; p.end = HHMM.test(x.end || '') ? x.end : ''; } else { p.from = x.from; p.to = x.to; }
+    return p;
+  }
+  function cleanPicks(j) {
+    if (!j || typeof j !== 'object' || !Array.isArray(j.months)) return null;
+    const months = j.months.filter((m) => m && typeof m === 'object' && /^\d{4}-\d{2}$/.test(m.month || '')).slice(-3).map((m) => ({
+      month: m.month, lede: txt(m.lede, 240),
+      plans: (Array.isArray(m.plans) ? m.plans : []).map((x) => (x && typeof x === 'object' ? { title: txt(x.title, 100), text: txt(x.text, 300) } : null)).filter((x) => x && x.title && x.text).slice(0, 6),
+      notes: (Array.isArray(m.notes) ? m.notes : []).map((x) => txt(x, 300)).filter(Boolean).slice(0, 8),
+      items: (Array.isArray(m.items) ? m.items : []).slice(0, 40).map((x) => cleanPick(x, m.month)).filter(Boolean)
+    }));
+    return months.length ? { updated: ISO_DAY.test(j.updated || '') ? j.updated : '', next: ISO_DAY.test(j.next || '') ? j.next : '', months } : null;
+  }
+  function cleanFinds(j) {
+    if (!j || typeof j !== 'object' || !Array.isArray(j.articles)) return null;
+    return {
+      updated: typeof j.updated === 'string' ? j.updated.slice(0, 10) : '',
+      articles: j.articles.filter((a) => a && typeof a === 'object' && FIND_OK.test(a.link || '') && a.link.length <= 400 && txt(a.title, 160) && ISO_DAY.test(a.date || '')).slice(0, 80)
+        .map((a) => ({ src: txt(a.src, 40), title: txt(a.title, 160), link: a.link, date: a.date, festive: a.festive === true, blurb: txt(a.blurb, 220) }))
+    };
+  }
+  function loadOut(force) {
+    if (!pilot('out')) return;
+    const O = S.outLoad;
+    if (O.busy || (!force && O.at && Date.now() - O.at < 30 * 60000)) return;
+    const get = (url, clean, key, field) => (url ? fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j) => { const v = clean(j); if (!v) throw new Error('bad'); S[field] = v; lsSet(key, JSON.stringify(field === 'picks' ? j : v)); return true; }).catch(() => false) : Promise.resolve(false));
+    O.busy = true;
+    /* The picks are kept as they came (they're small); the finds as cleaned, which reads back the same way. */
+    Promise.all([get(picksUrl(), cleanPicks, 'hh.picks', 'picks'), get(findsUrl(), cleanFinds, 'hh.finds', 'finds')]).then((ok) => {
+      O.busy = false; O.at = Date.now(); O.err = !ok[0];
+      if (S.settings && S.me) safeRender();
+    });
+  }
+  /* Every pick that hasn't finished, newest month's copy first if both months list it. */
+  function outItems() {
+    const P = S.picks, t = today(), seen = {}, out = [];
+    if (!P) return out;
+    P.months.slice().reverse().forEach((m) => m.items.forEach((x) => {
+      const id = x.key.slice(8), name = x.title.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      if (seen['i' + id] || seen['n' + name] || (x.date ? x.date < t : x.to < t)) return;
+      seen['i' + id] = seen['n' + name] = true;
+      out.push(x);
+    }));
+    return out;
+  }
+  function goingMap() {
+    const g = S.settings && S.settings.going && typeof S.settings.going === 'object' ? S.settings.going : {}, out = {};
+    Object.keys(g).slice(0, 300).forEach((k) => {
+      const v = g[k];
+      if (!OUT_KEY.test(k) || !v || typeof v !== 'object' || !Array.isArray(v.who)) return;
+      const who = ['a', 'b'].filter((p) => v.who.indexOf(p) >= 0);
+      if (who.length) out[k] = { who, title: txt(v.title, 120), date: ISO_DAY.test(v.date || '') ? v.date : '', to: ISO_DAY.test(v.to || '') ? v.to : '' };
+    });
+    return out;
+  }
+  /* One-night picks one of us is going to, by day, for the Calendar. */
+  function goingDays(from, to) {
+    const g = goingMap(), by = {};
+    Object.keys(g).forEach((k) => { const v = g[k]; if (v.date && v.date >= from && v.date <= to) (by[v.date] = by[v.date] || []).push(Object.assign({ key: k }, v)); });
+    return by;
+  }
+  function outGo(key) {
+    if (S.readOnly || !S.me || !OUT_KEY.test(key)) return;
+    const x = outItems().filter((i) => i.key === key)[0], g = goingMap(), t = today(), patch = {};
+    /* Ones that finished over a week ago are cleared as we go. */
+    Object.keys(g).forEach((k) => { if (k !== key && g[k].to && g[k].to < L.addDays(t, -7)) patch[k] = null; });
+    const who = g[key] ? g[key].who.slice() : [], i = who.indexOf(S.me);
+    if (i >= 0) who.splice(i, 1); else who.push(S.me);
+    const base = x ? { title: x.title, date: x.date || '', to: x.date || x.to } : g[key] || { title: '', date: '', to: '' };
+    patch[key] = who.length ? Object.assign({}, base, { who }) : null;
+    const merged = Object.assign({}, S.settings && S.settings.going && typeof S.settings.going === 'object' ? S.settings.going : {}, patch);
+    S.settings = Object.assign({}, S.settings, { going: merged });
+    upsert('hh/settings', { going: patch }, defaults());
+    render();
+    if (i < 0 && x) toast(who.length === 2 ? 'You\'re both going to ' + x.title : 'Going. ' + nm(other(S.me)) + ' sees it too.');
+  }
+  /* Where a pick sits in the list: this week, next week, later, or on for a while. */
+  function outGroup(x, t) {
+    if (!x.date) return 'span';
+    const n = L.daysBetweenInclusive(t, x.date) - 1;
+    return n <= 6 ? 'week' : n <= 13 ? 'next' : 'later';
+  }
+  function hm(s) {
+    if (!s) return '';
+    const h = Number(s.slice(0, 2)), m = s.slice(3);
+    return (h % 12 || 12) + (m === '00' ? '' : ':' + m) + (h < 12 ? 'am' : 'pm');
+  }
+  const ymdCompact = (d) => d.replace(/-/g, '');
+  function gcalUrl(x) {
+    const dates = x.date ? (x.start ? ymdCompact(x.date) + 'T' + x.start.replace(':', '') + '00/' + ymdCompact(x.date) + 'T' + (x.end || x.start).replace(':', '') + '00' : ymdCompact(x.date) + '/' + ymdCompact(L.addDays(x.date, 1)))
+      : ymdCompact(x.from) + '/' + ymdCompact(L.addDays(x.to, 1));
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(x.title) + '&dates=' + dates + '&ctz=Australia%2FSydney' +
+      '&location=' + encodeURIComponent(x.place || x.where) + '&details=' + encodeURIComponent([x.when, x.cost, x.url].filter(Boolean).join('\n'));
+  }
+  const mapsUrl = (x) => 'https://maps.apple.com/?q=' + encodeURIComponent(x.place || x.where);
+  /* A calendar file for Apple Calendar, in local time (we're both in Sydney). */
+  function outIcs(x) {
+    const e = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const when = x.date ? (x.start ? ['DTSTART:' + ymdCompact(x.date) + 'T' + x.start.replace(':', '') + '00', 'DTEND:' + ymdCompact(x.date) + 'T' + (x.end || x.start).replace(':', '') + '00']
+      : ['DTSTART;VALUE=DATE:' + ymdCompact(x.date), 'DTEND;VALUE=DATE:' + ymdCompact(L.addDays(x.date, 1))])
+      : ['DTSTART;VALUE=DATE:' + ymdCompact(x.from), 'DTEND;VALUE=DATE:' + ymdCompact(L.addDays(x.to, 1))];
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Two of Us//Out and about//EN', 'BEGIN:VEVENT', 'UID:' + x.key.replace(':', '-') + '@two-of-us', 'DTSTAMP:' + stamp]
+      .concat(when, ['SUMMARY:' + e(x.title), 'LOCATION:' + e(x.where), 'DESCRIPTION:' + e([x.when, x.cost, x.why].filter(Boolean).join('\n')), x.url ? 'URL:' + x.url : '', 'END:VEVENT', 'END:VCALENDAR'])
+      .filter(Boolean).join('\r\n') + '\r\n';
+  }
+  function outIcsSave(key) {
+    const x = outItems().filter((i) => i.key === key)[0];
+    if (!x) return;
+    const text = outIcs(x), name = x.title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '.ics';
+    window.__lastIcs = text;
+    try {
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { toast('That didn\'t open. Try Google Calendar instead.'); return; }
+    S.dialog = null; render();
+  }
+  const LIGHTS = (() => {
+    let s = '<svg class="lights" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path class="wire" d="M-4 6 Q 50 30 100 8 T 200 8 T 300 8 T 404 6"/>';
+    const pts = [[18, 15], [50, 19], [82, 13], [118, 12], [150, 19], [182, 13], [218, 12], [250, 19], [282, 13], [318, 12], [350, 19], [382, 13]];
+    pts.forEach((p, i) => { s += '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><rect class="cap" x="-3" y="-2" width="6" height="5" rx="1"/><ellipse class="b b' + (i % 4 + 1) + '" cx="0" cy="10" rx="5.5" ry="8" style="animation-delay:' + (i * 0.37 % 2.4).toFixed(2) + 's"/></g>'; });
+    return s + '</svg>';
+  })();
+  function outCountdown(t) {
+    const y = Number(t.slice(0, 4)), md = t.slice(5);
+    if (md < '12-25' && md >= '12-01') { const n = L.daysBetweenInclusive(t, y + '-12-25') - 1; return n === 1 ? 'One sleep till Christmas' : n + ' sleeps till Christmas'; }
+    if (md === '12-25') return 'Merry Christmas';
+    if (md > '12-25') { const n = L.daysBetweenInclusive(t, (y + 1) + '-01-01') - 1; return n === 0 ? 'Happy New Year' : n === 1 ? 'New Year\'s Eve!' : n + ' days till New Year'; }
+    return md <= '01-06' ? 'Happy New Year' : '';
+  }
+  function outCard(x, t, G) {
+    const g = G[x.key], mine = !!(g && g.who.indexOf(S.me) >= 0), d = L.parseYmd(x.date || (x.from > t ? x.from : x.to));
+    const badge = x.date ? '<span class="m">' + L.MONTHS[d.getMonth()] + '</span><span class="d">' + d.getDate() + '</span><span class="w">' + L.DAYS[d.getDay()] + '</span>'
+      : '<span class="m">' + (x.from > t ? 'From' : 'Till') + '</span><span class="d">' + d.getDate() + '</span><span class="w">' + L.MONTHS[d.getMonth()] + '</span>';
+    const tags = (x.top ? '<span class="out-tag t-pick">' + icon('star') + 'Top pick</span>' : '') + (x.free ? '<span class="out-tag t-free">Free</span>' : '') +
+      (x.near ? '<span class="out-tag t-near">Near home</span>' : '') + (x.tbc ? '<span class="out-tag t-tbc">Date to be confirmed</span>' : '') +
+      (x.kind ? '<span class="out-tag">' + esc(OUT_KINDS[x.kind]) + '</span>' : '');
+    const ends = !x.date && x.from <= t ? L.daysBetweenInclusive(t, x.to) - 1 : -1;
+    const who = g ? '<span class="out-who">' + g.who.map((p) => av(p, true)).join('') + '<span>' + (g.who.length === 2 ? 'You\'re both going' : (g.who[0] === S.me ? 'You\'re going' : esc(nm(g.who[0])) + '\'s keen')) + '</span></span>' : '';
+    return '<li class="out-card' + (x.top ? ' is-top' : '') + (g ? ' is-going' : '') + '" id="out-' + esc(x.key.replace(':', '-')) + '" data-key="' + esc(x.key) + '"><div class="out-top">' +
+      '<div class="out-date' + (x.date ? '' : ' span') + '" aria-hidden="true">' + badge + '</div><div class="out-body">' +
+      (tags ? '<p class="out-tags">' + tags + '</p>' : '') + '<h3>' + esc(x.title) + '</h3>' +
+      '<p class="out-meta">' + esc(x.when || (x.date ? L.fmtDay(x.date) + (x.start ? ', ' + hm(x.start) + (x.end ? ' to ' + hm(x.end) : '') : '') : 'Till ' + L.fmtDay(x.to))) +
+        (ends >= 0 && ends <= 7 ? ' <span class="out-ends">' + (ends === 0 ? 'Last day today' : ends === 1 ? 'Ends tomorrow' : 'Ends in ' + ends + ' days') + '</span>' : '') + '</p>' +
+      '<p class="out-meta">' + icon('pin') + esc([x.where, x.free && /^free$/i.test(x.cost) ? '' : x.cost].filter(Boolean).join(' · ')) + '</p>' +
+      (x.travel ? '<p class="out-meta out-travel">' + esc(x.travel) + '</p>' : '') +
+      (x.why ? '<p class="out-why">' + esc(x.why) + '</p>' : '') +
+      (x.tip ? '<p class="out-tip"><strong>Tip:</strong> ' + esc(x.tip) + '</p>' : '') +
+      (x.buzz ? '<p class="out-buzz">' + icon('chart') + '<span>' + esc(x.buzz) + (x.buzzUrl ? ' <a href="' + esc(x.buzzUrl) + '" target="_blank" rel="noopener noreferrer">Source</a>' : '') + '</span></p>' : '') +
+      who + '</div></div>' +
+      '<div class="out-acts">' +
+        (S.readOnly ? '' : '<button class="out-act go" data-act="outgo" data-arg="' + esc(x.key) + '" aria-pressed="' + mine + '">' + icon(mine ? 'check' : 'heart') + '<span>' + (mine ? 'Going' : 'Let\'s go') + '</span></button>') +
+        '<button class="out-act" data-act="outcal" data-arg="' + esc(x.key) + '" aria-label="Add to calendar">' + icon('cal') + '<span>Calendar</span></button>' +
+        '<a class="out-act" href="' + esc(mapsUrl(x)) + '" target="_blank" rel="noopener noreferrer">' + icon('pin') + '<span>Map</span></a>' +
+        (x.url ? '<a class="out-act" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + icon('arrow') + '<span>Details</span></a>' : '') +
+      '</div></li>';
+  }
+  function viewOut() {
+    if (!pilot('out')) return viewHome();
+    loadOut();
+    const t = today(), xmas = festive(t), all = outItems(), G = goingMap(), f = S.outF || 'all', P = S.picks;
+    const nGoing = all.filter((x) => G[x.key]).length;
+    const match = (x) => f === 'top' ? x.top : f === 'near' ? x.near : f === 'free' ? x.free : f === 'going' ? !!G[x.key] : true;
+    const list = all.filter(match);
+    const month = P && P.months.filter((m) => m.month === t.slice(0, 7))[0] || (P && P.months[P.months.length - 1]);
+    let out = '<header class="top"><div><p class="eyebrow">' + (xmas ? 'Christmas in Sydney' : 'What\'s on in Sydney') + '</p><h1 class="title">Out and about</h1></div></header>';
+    const cd = xmas ? outCountdown(t) : '';
+    out += '<section class="out-hero' + (xmas ? ' xmas' : '') + '">' + (xmas ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') +
+      (cd ? '<p class="out-count">' + esc(cd) + '</p>' : '<p class="out-count">Plans for two</p>') +
+      '<p class="out-lede">' + esc(month && month.lede ? month.lede : 'Picks for the two of us, with how long it takes to get there.') + '</p>' +
+      (all.length ? '<p class="out-stats"><span>' + all.length + ' picks</span><span>' + all.filter((x) => x.near).length + ' near home</span><span>' + all.filter((x) => x.free).length + ' free</span>' +
+        (nGoing ? '<span>' + nGoing + ' going</span>' : '') + '</p>' : '') + '</section>';
+    if (!P) {
+      const busy = S.outLoad.busy || !S.outLoad.at;
+      return out + '<section class="card empty" id="outEmpty"><h2>' + (busy ? 'Getting the picks' : 'No picks to show yet') + '</h2><p class="muted">' +
+        (busy ? 'Just a moment.' : picksUrl() ? 'They couldn\'t be reached. Check you\'re online, then try again.' : 'The picks show in the app on your phones.') + '</p>' +
+        (!busy && picksUrl() ? '<button class="btn btn-secondary btn-block" style="margin-top:12px" data-act="outreload">Try again</button>' : '') + '</section>';
+    }
+    out += '<div class="chips out-filters" role="group" aria-label="Show">' + OUT_FILTERS.map((o) => {
+      const n = o[0] === 'all' ? all.length : o[0] === 'going' ? nGoing : all.filter((x) => x[o[0]]).length;
+      return '<button class="chip sm" data-act="outf" data-arg="' + o[0] + '" aria-pressed="' + (f === o[0]) + '">' + o[1] + ' <span class="n">' + n + '</span></button>';
+    }).join('') + '</div>';
+    if (!list.length) {
+      out += '<section class="card empty"><h2>' + (f === 'going' ? 'Nothing picked yet' : 'Nothing here right now') + '</h2><p class="muted">' +
+        (f === 'going' ? 'Tap Let\'s go on anything you like the look of. It shows on both phones and in the Calendar.' : 'Try All to see every pick.') + '</p></section>';
+    } else {
+      const groups = [['week', 'This week'], ['next', 'Next week'], ['later', 'Later'], ['span', 'On for a while']];
+      groups.forEach((gr) => {
+        const items = list.filter((x) => outGroup(x, t) === gr[0]).sort((a, b) => gr[0] === 'span' ? ((a.from <= t ? a.to : a.from) < (b.from <= t ? b.to : b.from) ? -1 : 1) : a.date < b.date ? -1 : a.date > b.date ? 1 : (a.start || '') < (b.start || '') ? -1 : 1);
+        if (items.length) out += '<h2 class="out-sec">' + icon(xmas ? 'tree' : 'star') + gr[1] + '</h2><ul class="out-list">' + items.map((x) => outCard(x, t, G)).join('') + '</ul>';
+      });
+    }
+    const plans = month ? month.plans : [], notes = month ? month.notes : [];
+    if (plans.length && f === 'all') out += '<section class="card out-plans"><div class="card-head"><h2>Make a night of it</h2></div><ul>' + plans.map((p) => '<li><strong>' + esc(p.title) + '</strong><span>' + esc(p.text) + '</span></li>').join('') + '</ul></section>';
+    if (notes.length && f === 'all') out += '<section class="card out-notes"><div class="card-head"><h2>Before you go</h2></div><ul>' + notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></section>';
+    const F = S.finds, since = L.addDays(t, -14);
+    const finds = F ? F.articles.filter((a) => a.date >= since).sort((a, b) => (b.festive - a.festive) || (a.date < b.date ? 1 : -1)) : [];
+    if (finds.length && f === 'all') {
+      const shown = S.outFindsAll ? finds.slice(0, 20) : finds.slice(0, 5);
+      out += '<section class="card out-finds" id="outFinds"><div class="card-head"><h2>Fresh from Sydney</h2><span class="k">Updated daily</span></div><ul>' + shown.map((a) => '<li><a href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer">' +
+        '<span class="k">' + esc(a.src) + ' · ' + esc(L.fmtDay(a.date)) + (a.festive && xmas ? ' · Festive' : '') + '</span><strong>' + esc(a.title) + '</strong>' + (a.blurb ? '<span class="muted">' + esc(a.blurb) + '</span>' : '') + '</a></li>').join('') + '</ul>' +
+        (finds.length > 5 ? '<button class="link sm" data-act="outfinds">' + (S.outFindsAll ? 'Fewer' : 'See ' + (Math.min(20, finds.length) - 5) + ' more') + '</button>' : '') + '</section>';
+    }
+    out += '<p class="hint out-foot">' + (P.updated ? 'Picks checked ' + esc(L.fmtDay(P.updated)) + '. ' : '') + (P.next && P.next >= t ? 'The next lot lands around ' + esc(L.fmtDay(P.next)) + '. ' : '') + 'Always check times on the organiser\'s page before you head out.</p>';
+    return out;
+  }
+  /* On Home: what we're going to this week, or else this week's top pick. */
+  function outHomeCard() {
+    if (!pilot('out')) return '';
+    loadOut();
+    const t = today(), G = goingMap(), wk = L.addDays(t, 6);
+    const go = Object.keys(G).map((k) => Object.assign({ key: k }, G[k])).filter((v) => v.date && v.date >= t && v.date <= wk).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+    const pick = go ? null : outItems().filter((x) => x.date && x.date <= wk && x.top).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+    const v = go || pick;
+    if (!v) return '';
+    const when = v.date === t ? 'Tonight' : v.date === L.addDays(t, 1) ? 'Tomorrow' : L.fmtDay(v.date);
+    return '<button class="card row-card out-home' + (festive(t) ? ' xmas' : '') + '" data-act="go" data-arg="out"><span><span class="k">' + (go ? (go.who.length === 2 ? 'You\'re both going' : 'Going out') : 'Out and about this week') + '</span>' +
+      '<span class="row-t">' + esc(v.title) + '</span><span class="k">' + esc(when) + '</span></span>' + icon('arrow') + '</button>';
+  }
+  function outCalDialog(d) {
+    const x = outItems().filter((i) => i.key === d.key)[0];
+    if (!x) return '';
+    return '<h2 id="dlgT">Add to calendar</h2><p class="muted">' + esc(x.title) + ', ' + esc(x.when || (x.date ? L.fmtDay(x.date) : 'till ' + L.fmtDay(x.to))) + '</p>' +
+      '<div class="out-calopts"><button class="btn btn-primary btn-block" data-act="outics" data-arg="' + esc(x.key) + '">' + icon('cal') + 'Apple Calendar</button>' +
+      '<button class="btn btn-secondary btn-block" data-act="outgcal" data-arg="' + esc(x.key) + '">' + icon('cal') + 'Google Calendar</button></div>' +
+      '<div class="dialog-actions"><button class="btn btn-secondary" data-act="dlgclose">Not now</button></div>';
   }
 
   /* ---------- deals ---------- */
@@ -5507,7 +5882,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   }
   const noteEdits = (id) => { const n = S.newsDoc && S.newsDoc.notes; return n && typeof n === 'object' && n[id] && typeof n[id] === 'object' ? n[id] : {}; };
   function noteFor(id) {
-    const R = RELEASES.filter((r) => r.id === id)[0];
+    const R = rel().filter((r) => r.id === id)[0];
     if (!R) return null;
     const E = noteEdits(id), items = Array.isArray(E.items) ? E.items : [];
     return {
@@ -5525,7 +5900,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   }
   /* The newest note that was shown to the other person. */
   function publishedNote() {
-    for (let i = 0; i < RELEASES.length; i++) { const n = noteFor(RELEASES[i].id); if (n && n.status === 'published') return n; }
+    for (let i = 0; i < rel().length; i++) { const n = noteFor(rel()[i].id); if (n && n.status === 'published') return n; }
     return null;
   }
   function newsDue() {
@@ -5553,7 +5928,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   function viewNewsEdit() {
     if (!isEditor()) { S.view = 'settings'; return viewSettings(); }
     const them = nm(other(S.me));
-    if (!S.newsId || !RELEASES.some((r) => r.id === S.newsId)) S.newsId = RELEASES.length ? RELEASES[0].id : null;
+    if (!S.newsId || !rel().some((r) => r.id === S.newsId)) S.newsId = rel().length ? rel()[0].id : null;
     if (!S.newsEdit || S.newsEdit.id !== S.newsId) S.newsEdit = S.newsId ? clone(noteFor(S.newsId)) : null;
     const n = S.newsEdit;
     let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">Just for you</p><h1 class="title">Notes for ' + esc(them) + '</h1></div></header>';
@@ -5572,7 +5947,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       (n.status === 'published' ? (seen ? '' : '<button class="btn btn-secondary" data-act="newsdraft">Take it back</button>') : '<button class="btn btn-primary" data-act="newspublish">Show it to ' + esc(them) + '</button>') + '</div>' +
       '<p class="nw-more">' + (n.status !== 'skipped' && n.status !== 'published' ? '<button class="link sm" data-act="newsskip">Don\'t show this one</button>' : '') +
       (n.edited ? '<button class="link sm" data-act="newsreset">Go back to Claude\'s draft</button>' : '') + '</p></section>';
-    const earlier = RELEASES.filter((r) => r.id !== n.id);
+    const earlier = rel().filter((r) => r.id !== n.id);
     if (earlier.length) {
       out += '<section class="card"><div class="card-head"><h2>Other notes</h2></div>' + earlier.map((r) => { const m = noteFor(r.id); return '<button class="row-btn" data-act="newspick" data-arg="' + esc(r.id) + '"><span>' + esc(m.title) + '</span><span class="k">' + esc(dateY(r.date)) + '</span></button>'; }).join('') + '</section>';
     }
@@ -5617,7 +5992,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       '<span><span class="row-t">Upload</span><span class="k">' + (hasCard() ? esc(poss(nm(holder()))) + ' ' + esc(cardBank() || 'card') + ' statement' : 'Card statements') + (pilot('splitwise') ? ' and Splitwise files' : '') + '</span></span></span>' + icon('arrow') + '</button>';
     out += '<button class="card row-card" data-act="go" data-arg="profile"><span class="row-lead"><span class="duo" aria-hidden="true">' + av('a') + av('b') + '</span><span><span class="row-t">Profiles</span><span class="k">Photos, names and colours</span></span></span>' + icon('arrow') + '</button>';
     out += '<button class="card row-card" data-act="go" data-arg="custom"><span><span class="row-t">Customise</span><span class="k">' + (pilot('insights') ? 'Look, budget, rent, card and categories' : 'Look, rent, card and categories') + '</span></span>' + icon('arrow') + '</button>';
-    if (isEditor() && RELEASES.length) {
+    if (isEditor() && rel().length) {
       out += '<button class="card row-card" data-act="go" data-arg="newsedit"><span><span class="row-t">Notes for ' + esc(nm(other(S.me))) + '</span><span class="k">Just for you: what ' + esc(nm(other(S.me))) + ' sees after an update</span></span>' + icon('arrow') + '</button>';
     } else if (publishedNote() && (ownNotes() || !S.house || publishedNote().date > isoOf(S.house.createdAt))) {
       out += '<button class="card row-card" data-act="newsopen"><span><span class="row-t">What\'s new</span><span class="k">' + esc(publishedNote().title) + '</span></span>' + icon('arrow') + '</button>';
@@ -5732,6 +6107,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       ['pencil', 'Tell us what you think', 'Settings has Send feedback. It goes to the person who runs Two of Us.']
     ];
     if (pilot('insights')) items.splice(5, 0, ['chart', 'Insights and budgets', 'Set a monthly budget in Customise. Insights then shows how each month is tracking and where the money goes.']);
+    if (pilot('out')) items.splice(5, 0, ['tree', 'Out and about', 'Things to do around Sydney each month, with times, prices and how long it takes to get there. Tap Let\'s go on one and it shows on both phones and in the Calendar.']);
     const off = Object.keys(PILOTS).filter((k) => !pilot(k));
     let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">How it works</p><h1 class="title">Using Two of Us</h1></div></header>';
     out += '<section class="card"><ol class="wl-tour help-list">' + items.map((it) => '<li><span class="wl-ic">' + icon(it[0]) + '</span><span><strong>' + esc(it[1]) + '</strong><span class="wl-t">' + esc(it[2]) + '</span></span></li>').join('') + '</ol></section>';
@@ -5810,7 +6186,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
         '<p class="k">Started ' + esc(L.fmtDay(isoOf(h.createdAt))) + ' · ' + (typeof h.active === 'string' && h.active ? 'last used ' + esc(L.fmtDay(h.active)) : 'not used yet') + ' · ' + (n >= 2 ? 'both in' : 'waiting for their partner') + '</p>' +
         (em.length ? '<p class="hint">' + esc(em.join(', ')) + '</p>' : '') +
         '<p class="lbl" style="margin-top:10px">Pilot features</p><div class="chips">' + Object.keys(PILOTS).map((k) => {
-          const on = !!(h.pilot && h.pilot[k] === true);
+          const on = pilotOn(h.pilot || {}, h.legacy === true, k);
           return '<button type="button" class="chip" data-act="adminpilot" data-arg="' + esc(h.hid + '|' + k) + '" aria-pressed="' + on + '">' + (on ? icon('check') : '') + esc(PILOTS[k]) + '</button>';
         }).join('') + '</div></section>';
     });
@@ -5820,7 +6196,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     const A = S.admin, i = String(arg).lastIndexOf('|'), hid = String(arg).slice(0, i), k = String(arg).slice(i + 1);
     const h = A && A.list && A.list.filter((x) => x.hid === hid)[0];
     if (!h || !PILOTS[k]) return;
-    const next = !(h.pilot && h.pilot[k] === true);
+    const next = !pilotOn(h.pilot || {}, h.legacy === true, k);
     h.pilot = Object.assign({}, h.pilot || {}, { [k]: next });
     render();
     S.root.doc(HOUSE(hid)).update({ pilot: { [k]: next } }).then(() => toast(PILOTS[k] + (next ? ' is on for ' : ' is off for ') + (h.label || 'them') + '.'), () => {
@@ -6109,7 +6485,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       : { name: U.cardName.trim(), holder: U.holder === 'a' ? 'a' : 'b', bank: BANKS.indexOf(U.bank) >= 0 ? U.bank : '', program: pr ? pr.program : other ? String(U.program || '').trim().slice(0, 40) : '',
         earns: pr ? U.earns : other ? 'other' : null, rates: pr ? Object.assign({}, pr.rates) : null, ratio: pr ? pr.ratio : 1, rate };
     s.rent.on = !!U.rentOn;
-    if (U.me === 'a' || U.me === 'b') { s.editor = U.me; if (RELEASES.length) s.news[U.me] = RELEASES[0].id; }
+    if (U.me === 'a' || U.me === 'b') { s.editor = U.me; if (rel().length) s.news[U.me] = rel()[0].id; }
     if (S.myId) s.members[U.me] = S.myId;
     lsSet('hh.me', U.me);
     S.me = U.me; S.settings = s; S.view = 'home';
@@ -6361,6 +6737,9 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       const desc = e.kind === 'settlement' ? nm(payerOf(e)) + ' paid ' + nm(other(payerOf(e))) : e.kind === 'rent' ? 'Rent from ' + nm(payerOf(e)) + ' to ' + nm(other(payerOf(e))) : e.title || 'Spend';
       body = '<h2 id="dlgT">' + (e.kind === 'rent' ? 'Remove this rent?' : 'Delete this ' + what + '?') + '</h2><p>' + esc(desc) + ', ' + L.fmt(e.amount) + ' on ' + esc(L.fmtDay(e.date)) + '. ' +
         (e.source === 'rent' ? 'It won\'t be added again for that week.' : 'This can\'t be undone.') + '</p>' + actions('Keep it', 'dlgdelete', e.kind === 'rent' ? 'Remove rent' : 'Delete ' + what, true);
+    } else if (d.type === 'outcal') {
+      body = outCalDialog(d);
+      if (!body) { S.dialog = null; return ''; }
     } else if (d.type === 'tabclose') {
       const items = tabItems(), C = cfg(), cats = C.categories.concat(C.categories.indexOf('Other') >= 0 ? [] : ['Other']);
       body = '<h2 id="dlgT">Close the tab</h2><p>' + items.length + (items.length === 1 ? ' spend' : ' spends') + ', ' + L.fmt(sumAmt(items)) + '. It saves as one spend on ' + esc(L.fmtDay((S.tab && S.tab.date) || today())) + '.</p>' +
@@ -6436,6 +6815,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     if (v === 'newsedit') { S.newsEdit = null; S.newsId = null; }
     if (v === 'cal' || v === 'deals') { if (!S.cal) initCal(); else if (v !== S.view) S.cal.picked = false; }
     if (v === 'deals' || v === 'tcn') loadFeed();
+    if (v === 'out') { S.outF = 'all'; loadOut(); }
     if (v === 'recap') { S.recapOffset = S.view === 'home' ? -1 : 0; S.insMode = 'month'; v = 'insights'; }
     else if (v === 'insights' && S.view !== 'insights') { S.recapOffset = 0; S.insYearOff = 0; S.insSel = null; S.insDay = null; }
     if (v !== 'add') S.add = null;
@@ -6445,6 +6825,13 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   /* ---------- actions ---------- */
   const ACT = {
     go: (v) => go(v),
+    outgo: (k) => outGo(k),
+    outf: (f) => { if (OUT_FILTERS.some((o) => o[0] === f)) { S.outF = f; render(); } },
+    outcal: (k) => openDialog({ type: 'outcal', key: k }),
+    outics: (k) => outIcsSave(k),
+    outgcal: (k) => { const x = outItems().filter((i) => i.key === k)[0]; if (x) window.open(gcalUrl(x), '_blank', 'noopener'); S.dialog = null; render(); },
+    outreload: () => { loadOut(true); render(); },
+    outfinds: () => { S.outFindsAll = !S.outFindsAll; render(); },
     add: () => openAdd({}),
     addpick: () => openDialog({ type: 'addpick' }),
     pickadd: () => { S.dialog = null; openAdd({}); },
