@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-03",
+ "updated": "2026-12-04",
  "next": "2026-12-20",
  "months": [
   {
@@ -9,11 +9,11 @@
    "plans": [
     {
      "title": "Tue 22 Dec: Hockney, then the twilight market",
-     "text": "David Hockney's Bigger & Closer at Carriageworks (from $39.90, open till 5pm on Tuesdays), then the Twilight Christmas Market from 4pm in the same precinct."
+     "text": "David Hockney's Bigger & Closer at Carriageworks (adults from $39.90; book a daytime session), then the Twilight Christmas Market from 4pm in the same precinct."
     },
     {
      "title": "A weeknight 16 to 18 Dec: Jolly, then the Cathedral",
-     "text": "Jolly's night market at Circular Quay from early evening, then a 20 minute walk to St Mary's for the 8.30pm light show. Both free."
+     "text": "Jolly's night market at Circular Quay from early evening, then a 20 minute walk to St Mary's for the light show after dark (check its start time). Both free."
     },
     {
      "title": "Sat 5 Dec: Christmas film on our doorstep",
@@ -32,7 +32,7 @@
      "date": "2026-12-05",
      "start": "18:00",
      "end": "21:30",
-     "when": "Sat 5 Dec, from 6pm, film at sundown (check)",
+     "when": "Sat 5 Dec, gates 6pm, film at sundown (about 8pm)",
      "where": "Fontenoy Park",
      "place": "Fontenoy Park NSW",
      "cost": "Free",
@@ -48,17 +48,17 @@
      "title": "Carols in the Park, Hunters Hill",
      "kind": "carols",
      "date": "2026-12-06",
-     "start": "17:00",
+     "start": "14:00",
      "end": "21:00",
-     "when": "Sun 6 Dec, 5pm to 9pm",
+     "when": "Sun 6 Dec, 2pm to 9pm",
      "where": "Boronia Park, Hunters Hill",
      "place": "Boronia Park, Ryde Road, Hunters Hill NSW",
-     "cost": "Community event",
+     "cost": "Free",
      "travel": "Close to home",
      "near": true,
      "free": false,
      "top": false,
-     "why": "Local carols that finish with fireworks.",
+     "why": "Local carols in Boronia Park that finish with fireworks.",
      "url": "https://www.huntershill.nsw.gov.au/Community/Events/Carols-in-the-Park"
     },
     {
@@ -68,17 +68,17 @@
      "date": "2026-12-13",
      "start": "17:00",
      "end": "21:30",
-     "tbc": true,
-     "when": "Usually a Sunday in mid-December, 5pm to 9.30pm. 2026 date not announced yet",
+     "when": "Sun 13 Dec, 5pm to 9.30pm",
      "where": "North Ryde Common, cnr Wicks and Twin Roads",
      "place": "North Ryde Common, North Ryde NSW",
-     "cost": "Free (last year)",
+     "cost": "Free entry, $5 parking",
      "travel": "Close to home",
      "near": true,
      "free": true,
      "top": false,
-     "why": "Sydney's second-largest carols night, rides from 5pm, carols and fireworks from 8pm.",
-     "url": "https://www.ryde.nsw.gov.au/Events/Listing/Community/Rotary-Carols-on-the-Common"
+     "why": "Rides, food trucks, Santa and local talent on North Ryde Common, finishing with fireworks.",
+     "url": "https://www.ryde.nsw.gov.au/Events/Listing/Community/2026-Rotary-Carols-on-the-Common",
+     "tip": "Parking is $5 a car, so walking or a short drive and an early arrival is easiest."
     },
     {
      "id": "domain",
@@ -87,7 +87,7 @@
      "date": "2026-12-19",
      "start": "13:00",
      "end": "23:00",
-     "when": "Sat 19 Dec, gates 1pm, main show in the evening",
+     "when": "Sat 19 Dec, gates 1pm, pre-show 4pm, carols 7.45pm to 11pm",
      "where": "The Domain, Sydney",
      "place": "The Domain, Art Gallery Road, Sydney NSW",
      "cost": "Free general admission, paid reserved seats",
@@ -97,7 +97,7 @@
      "top": true,
      "why": "Sydney's big Christmas singalong, with fireworks and stars on stage.",
      "tip": "Last year organisers planned for up to 30,000 people: arrive mid-afternoon with a picnic.",
-     "url": "https://carolsinthedomain.com/"
+     "url": "https://transportnsw.info/events/2026/12/carols-in-domain"
     },
     {
      "id": "carriageworks",
@@ -116,7 +116,7 @@
      "top": true,
      "why": "An evening edition of the Carriageworks Farmers Market: seasonal produce, food gifts and entertaining essentials, days before Christmas.",
      "tip": "Pair it with the Hockney exhibition in the same precinct.",
-     "url": "https://concreteplayground.com/sydney/event/carriageworks-summer"
+     "url": "https://carriageworks.com.au/events/twilight-christmas-market/"
     },
     {
      "id": "nyeparra",
@@ -125,7 +125,7 @@
      "date": "2026-12-31",
      "start": "15:30",
      "end": "21:00",
-     "when": "Thu 31 Dec, 3.30pm to 9pm, fireworks at 9pm",
+     "when": "Thu 31 Dec, gates 3.30pm, entertainment from 5pm, fireworks at 9pm",
      "where": "Parramatta Park",
      "place": "Parramatta Park, Parramatta NSW",
      "cost": "Free",
@@ -152,16 +152,16 @@
      "free": true,
      "top": false,
      "why": "A front-row harbour spot for the midnight fireworks.",
-     "tip": "Bookings open in December: sign up on the page to be told when.",
+     "tip": "Free bookings open at 10am on Sat 26 Dec, up to six tickets each, and they go fast.",
      "url": "https://www.sydneyoperahouse.com/experiences/new-years-eve-forecourt"
     },
     {
      "id": "martinplace",
      "title": "Martin Place Christmas Markets",
      "kind": "market",
-     "from": "2026-11-28",
+     "from": "2026-12-02",
      "to": "2026-12-24",
-     "when": "Wed to Sat 11am to 9.15pm, then daily in the run-up to Christmas Eve",
+     "when": "Market days from Wed 2 Dec to Christmas Eve; 2 to 5 Dec run 11am to 9.15pm. Check the organiser for later days and hours",
      "where": "Martin Place, Sydney",
      "place": "Martin Place, Sydney NSW",
      "cost": "Free entry",
@@ -196,7 +196,7 @@
      "kind": "lights",
      "from": "2026-12-16",
      "to": "2026-12-25",
-     "when": "Nightly 5.30pm to 10.30pm, light show from 8.30pm (check)",
+     "when": "Nightly 16 to 25 Dec, 5.30pm to 10.30pm; check the light show start time",
      "where": "St Mary's Cathedral, Sydney",
      "place": "St Mary's Cathedral, Sydney NSW",
      "cost": "Free",
@@ -205,7 +205,7 @@
      "free": true,
      "top": false,
      "why": "A light show projected on the cathedral's front, with food and gift stalls on the forecourt.",
-     "url": "https://whatson.cityofsydney.nsw.gov.au/events/christmas-at-the-cathedral"
+     "url": "https://www.nsw.gov.au/visiting-and-exploring-nsw/nsw-events/christmas-at-cathedral"
     },
     {
      "id": "tree",
@@ -213,7 +213,7 @@
      "kind": "lights",
      "from": "2026-11-20",
      "to": "2026-12-26",
-     "when": "Every day",
+     "when": "Every day, 20 Nov to 26 Dec; fireworks on Sat 5, 12 and 19 Dec at 9pm",
      "where": "Cockle Bay, Darling Harbour",
      "place": "Cockle Bay Wharf, Darling Harbour NSW",
      "cost": "Free",
@@ -222,7 +222,8 @@
      "free": true,
      "top": false,
      "why": "A 15 metre tree floating on Cockle Bay.",
-     "url": "https://www.darlingharbour.com/whats-on/campaigns/christmas"
+     "url": "https://www.darlingharbour.com/whats-on/campaigns/christmas",
+     "tip": "Go on Sat 19 Dec for the free Christmas festival and 9pm fireworks."
     },
     {
      "id": "powerhouse",
@@ -230,10 +231,10 @@
      "kind": "art",
      "from": "2026-11-07",
      "to": "2026-12-31",
-     "when": "Open seven days, Mon to Wed 10am to 5pm (check later days and holiday hours)",
+     "when": "Open daily 10am to 5pm, until 9pm on Fridays",
      "where": "34 Phillip Street, Parramatta",
      "place": "Powerhouse Parramatta, 34 Phillip Street, Parramatta NSW",
-     "cost": "Free entry; Task Eternal $30",
+     "cost": "Free general entry",
      "travel": "About 25 min drive",
      "near": true,
      "free": true,
@@ -241,7 +242,7 @@
      "why": "Western Sydney's new $915 million museum, opened 7 November, with four of its five opening exhibitions free.",
      "buzz": "Its opening was one of the Sydney events in a TikTok and Instagram trend Virlo flagged on 31 Oct, and 26,000 people came on opening weekend.",
      "buzzUrl": "https://virlo.ai/trending/sydneys-november-is-officially-packed-and-creators-are-racing-to-map-i",
-     "url": "https://www.timeout.com/sydney/news/powerhouse-parramatta-sydneys-spectacular-new-915-million-museum-is-officially-open-110926"
+     "url": "https://powerhouse.com.au/"
     },
     {
      "id": "hockney",
@@ -249,23 +250,23 @@
      "kind": "art",
      "from": "2026-10-22",
      "to": "2027-01-24",
-     "when": "Mon to Thu 10am to 5pm, Fri and Sat 9am to 7.30pm, Sun 9am to 4pm",
+     "when": "Daily sessions from 9am or 10am; check session times when booking",
      "where": "Bay 17, Carriageworks, Eveleigh",
      "place": "Carriageworks, 245 Wilson Street, Eveleigh NSW",
-     "cost": "$39.90 to $62.90",
+     "cost": "Adults from $39.90, kids from $29.90",
      "travel": "About 40 min by public transport",
      "near": false,
      "free": false,
      "top": false,
      "why": "The Australian premiere of an immersive Hockney exhibition.",
-     "url": "https://www.broadsheet.com.au/sydney/event/david-hockney-bigger-closer-carriageworks"
+     "url": "https://lightroomatcarriageworks.au/"
     }
    ],
    "notes": [
     "Crowds: Jolly expects about 300,000 visitors over 11 nights, roughly 27,000 a night. Weeknights are the better bet.",
     "The counter case: each CBD outing costs about an hour of return travel. The near-home nights (The Grinch, Hunters Hill, Carols on the Common) give the most Christmas for the least time.",
     "Late December is typically 25 to 30°C, which is why most of these picks are evenings.",
-    "Carols on the Common hasn't announced its 2026 date. The next scan checks it, or look at City of Ryde's page early in the month.",
+    "Darling Harbour has free fireworks at 9pm on Sat 5, 12 and 19 Dec, and a free Christmas festival on the 19th.",
     "Social check, 3 Dec: no Sydney festive event has broken out as a TikTok or Instagram trend in Virlo's public reports yet. Powerhouse Parramatta is the one local pick with real social buzz."
    ]
   }
