@@ -1,8 +1,11 @@
-"""Out and about: the month's picks from picks.json and the latest finds from events.json, grouped by when they're on,
-with filters, We're going shared between the two phones and shown in the Calendar, Add to calendar (Apple and
-Google), maps, the Home card, the Christmas dress in December, the copy kept for offline, and nothing from the files
-run as code."""
+"""Out and about: the picks from picks.json and the latest finds from events.json. A slim strip, a month switch, a
+strip of days and the filters, then one row per pick grouped by day, with the ones on for a while after. A row opens the
+pick in a bottom sheet with Let's go (shared between the two phones and shown in the Calendar), Add to calendar (Apple
+and Google), Map, Details, and Previous and Next through the list. Also the Home card, the Christmas dress in December,
+the copy kept for offline, and nothing from the files run as code."""
+import calendar
 import json
+import re
 import pathlib
 import subprocess
 import sys
@@ -75,6 +78,82 @@ def countdown(t):
     return ''
 
 
+def hm(s):
+    h, m = int(s[:2]), s[3:]
+    return f"{h % 12 or 12}{'' if m == '00' else ':' + m}{'am' if h < 12 else 'pm'}"
+
+
+def short_day(d):
+    d = date.fromisoformat(d)
+    return f"{d.day} {d.strftime('%b')}"
+
+
+def month_name(m):
+    return date(int(m[:4]), int(m[5:]), 1).strftime('%B')
+
+
+def month_last(m):
+    return f"{m}-{calendar.monthrange(int(m[:4]), int(m[5:]))[1]:02d}"
+
+
+def live():
+    """What the app keeps from the file: next month's copy first, one of each, nothing finished or malformed."""
+    t, seen, out = TODAY.isoformat(), set(), []
+    for m, items in [(M2, NEXT_ITEMS), (M, ITEMS)]:
+        for x in items:
+            if not re.match(r'^[a-z0-9-]{1,40}$', x['id']) or not (x.get('date') or (x.get('from') and x.get('to'))):
+                continue
+            name = re.sub('[^a-z0-9]+', '', x['title'].lower())
+            if 'i' + x['id'] in seen or 'n' + name in seen or (x.get('date') or x['to']) < t:
+                continue
+            seen |= {'i' + x['id'], 'n' + name}
+            out.append(dict(x, key=f"{m}:{x['id']}"))
+    return out
+
+
+def months():
+    t = TODAY.isoformat()
+    return sorted({(x.get('date') or (x['from'] if x['from'] > t else t))[:7] for x in live()})
+
+
+def scope(month, day_='all', f='all', going=()):
+    """The picks the page shows for a month, a day and a filter: (all for the day, nights in order, spans in order)."""
+    t = TODAY.isoformat()
+    first, last = (t if month == M else month + '-01'), month_last(month)
+    in_month = lambda x: first <= x['date'] <= last if x.get('date') else x['from'] <= last and x['to'] >= first
+    on_day = lambda x: day_ == 'all' or (x['date'] == day_ if x.get('date') else x['from'] <= day_ <= x['to'])
+    match = lambda x: f == 'all' or (x['key'] in going if f == 'going' else bool(x.get(f)))
+    sc = [x for x in live() if in_month(x) and on_day(x)]
+    ls = [x for x in sc if match(x)]
+    nights = sorted([x for x in ls if x.get('date')], key=lambda x: (x['date'], x.get('start') or '', x['title']))
+    spans = sorted([x for x in ls if not x.get('date')], key=lambda x: (x['from'] > t, x['to'] if x['from'] <= t else x['from']))
+    return sc, nights, spans
+
+
+def heads(nights, spans):
+    t, tm, out = TODAY.isoformat(), day(1), []
+    for x in nights:
+        h = ('Today · ' if x['date'] == t else 'Tomorrow · ' if x['date'] == tm else '') + fmt(x['date'])
+        if h not in out:
+            out.append(h)
+    return out + (['On for a while'] if spans else [])
+
+
+def titles(page):
+    return page.locator('.out-row .out-t').all_inner_texts()
+
+
+def close(page, wait=200):
+    page.locator('.dialog [data-act="dlgclose"]').first.click()
+    page.wait_for_timeout(wait)
+
+
+def sheet(page, key, wait=300):
+    page.locator(f'.out-row[data-arg="{key}"]').click()
+    page.wait_for_timeout(wait)
+    return page.locator('.dialog')
+
+
 M = TODAY.strftime('%Y-%m')
 M2 = (TODAY.replace(day=1) + timedelta(days=32)).strftime('%Y-%m')
 ITEMS = [
@@ -102,6 +181,8 @@ NEXT_ITEMS = [
      'why': 'Newer copy from next month.', 'url': 'https://example.org/lights'},
     {'id': 'newyear', 'title': 'Fireworks night', 'kind': 'nye', 'date': day(27), 'start': '21:00', 'end': '23:59', 'where': 'The Point', 'cost': 'Free', 'free': True,
      'top': True, 'url': 'https://example.org/nye'},
+    {'id': 'jazz', 'title': 'Summer jazz', 'kind': 'music', 'date': M2 + '-06', 'start': '19:00', 'where': 'The Lawn, Somewhere', 'cost': '$25, cash only',
+     'travel': 'About 30 min drive', 'url': 'https://example.org/jazz'},
 ]
 PICKS = {'v': 1, 'updated': day(-1), 'next': day(16), 'months': [
     {'month': M, 'lede': 'Festive picks for the two of us, with travel times from home.', 'items': ITEMS,
@@ -161,77 +242,183 @@ try:
         mid = a.evaluate("() => { const n = document.querySelector('.nav').getBoundingClientRect(), p = document.querySelector('.nav-add').getBoundingClientRect(); return [p.left + p.width / 2, n.left + n.width / 2]; }")
         check(abs(mid[0] - mid[1]) <= 2, 'the + sits in the middle of the bar: ' + str(mid))
         act(a, 'go', 'out', wait=700)
-        hero = a.locator('.out-hero')
         cd = countdown(TODAY)
         xmas = TODAY.month == 12
-        check(hero.count() == 1 and ('xmas' in (hero.get_attribute('class') or '')) == xmas and (not cd or cd in hero.inner_text())
-              and 'Festive picks for the two of us' not in hero.inner_text(), 'the hero: in December a string of lights and the countdown (' + (cd or 'none') + '), and the counts')
-        check(a.locator('.lights .b').count() == (12 if xmas else 0), 'twelve lights on the string in the festive season')
-        stats = a.locator('.out-stats').inner_text()
-        check('8 picks' in stats and '1 near home' in stats and '3 free' in stats, 'counts in the hero: ' + stats.replace('\n', ' '))
-        secs = a.locator('.out-sec').all_inner_texts()
-        check(secs == ['This week', 'Next week', 'Later', 'On for a while'], 'grouped by when: ' + str(secs))
-        cards = a.locator('.out-card h3').all_inner_texts()
-        check(cards[:3] == ['Carols by the river', 'Twilight market', '<img src=x onerror="window.__xss=1">Bad title'] and 'Market that already happened' not in cards
-              and 'Dropped' not in cards and 'No date' not in cards, 'this week in date order, without what already happened or anything malformed: ' + str(cards))
-        check(cards.count('Lights in the park') == 1 and 'Newer copy from next month.' in a.locator('.out-card[data-key="%s:expo"]' % M2).inner_text(),
-              'a pick in both months shows once, as next month has it')
-        check('Fireworks night' in cards, "next month's picks join the list")
-        first = a.locator('.out-card').first
-        ft = first.inner_text()
-        check('Top pick' in ft and 'Free' in ft and 'Near home' in ft and 'Carols' in ft and 'Tonight, 6pm to 9.30pm' in ft and 'Riverside Park · Close to home' in ft and 'Riverside Park · Free' not in ft
-              and 'Close to home' in ft and 'Tip: Bring a rug.' in ft, 'a card: tags, when, where, price, travel and tip: ' + ft.replace('\n', ' | ')[:240])
-        badge = first.locator('.out-date').inner_text().split()
-        check(badge == [TODAY.strftime('%b').upper() if False else TODAY.strftime('%b'), str(TODAY.day), TODAY.strftime('%a')] or [b.lower() for b in badge] == [TODAY.strftime('%b').lower(), str(TODAY.day), TODAY.strftime('%a').lower()],
-              'a calendar date on the left: ' + str(badge))
-        lights = a.locator('.out-card[data-key="%s:expo"]' % M2).inner_text()
-        check('Ends in 2 days' in lights and 'Till' in lights, 'something on for a while says when it ends: ' + lights.replace('\n', ' | ')[:160])
-        show = a.locator('.out-card[data-key="%s:show"] .out-date' % M).inner_text().split()
-        check(show[0] == 'From', 'one that starts later says From: ' + str(show))
-        mk = a.locator('.out-card[data-key="%s:market"]' % M)
-        check(fmt(day(3)) + ', 4pm to 9pm · $5 entry' in mk.inner_text() and 'The Works, Eveleigh · About 40 min by public transport' in mk.inner_text(),
-              'the price rides on the when line, and the place and travel share one line: ' + mk.inner_text().replace('\n', ' | ')[:200])
-        check('Secret Sydney called it' in mk.inner_text() and mk.locator('.out-buzz a').get_attribute('href') == 'https://secretsydney.com/twilight-market', 'the buzz and its source')
-        check('Date to be confirmed' in a.locator('.out-card[data-key="%s:gala"]' % M).inner_text(), 'an unconfirmed date says so')
-        bad = a.locator('.out-card[data-key="%s:xss"]' % M)
-        check(a.evaluate('window.__xss') is None and bad.locator('img').count() == 0 and bad.locator('a[href^="javascript"]').count() == 0
-              and bad.locator('[data-arg]').count() > 0 and bad.locator('a', has_text='Details').count() == 0 and '<b>Where</b>' in bad.inner_text(),
-              'nothing from the file runs: tags show as text, a bad link is dropped')
-        maps = first.locator('a', has_text='Map').get_attribute('href')
+        eb = a.locator('.top .eyebrow').inner_text().strip()
+        check((cd in eb and a.locator('.top .eyebrow .ic').count() == 1) if xmas else eb == "What's on in Sydney", 'the eyebrow: a star and the countdown in December, else what\'s on: ' + eb)
+        strip = a.locator('.out-strip')
+        sc, nights, spans = scope(M)
+        st = strip.inner_text().strip()
+        check(strip.count() == 1 and ('xmas' in (strip.get_attribute('class') or '')) == xmas and st == f'{len(sc)} picks in {month_name(M)}'
+              and 'Festive picks' not in st and strip.bounding_box()['height'] < 90, 'a slim strip with one line, no lede: ' + st + ' ' + str(round(strip.bounding_box()['height'])))
+        check(a.locator('.out-strip .lights .b').count() == (12 if xmas else 0) and a.locator('.lights').count() == (1 if xmas else 0), 'fairy lights on the strip in December, one string only')
+        segs = a.locator('.out-months button')
+        check(segs.all_inner_texts() == [month_name(m) for m in months()] and segs.first.get_attribute('aria-pressed') == 'true', 'a month switch with only months that have picks: ' + str(segs.all_inner_texts()))
+        chips = a.locator('.out-dchip')
+        last = date.fromisoformat(month_last(M))
+        check(chips.count() == (last - TODAY).days + 2 and chips.first.inner_text().strip() == 'All' and chips.first.get_attribute('aria-pressed') == 'true',
+              'the day strip: All, then every day from today to the end of the month: ' + str(chips.count()))
+        tchip = a.locator(f'.out-dchip[data-arg="{day(0)}"]')
+        check('today' in tchip.get_attribute('class') and tchip.inner_text().split() == [TODAY.strftime('%a'), str(TODAY.day)] and tchip.locator('.dots i').count() == 1
+              and (tchip.get_attribute('aria-label') or '').startswith('Today, '), 'today is ringed, with its weekday, date and a dot per pick')
+        dots = {d: n for d, n in [(x['date'], 0) for x in nights]}
+        for x in nights:
+            dots[x['date']] += 1
+        empty_ok = a.evaluate("() => [...document.querySelectorAll('.out-dchip:not(.all)')].every((c) => c.disabled === (c.querySelectorAll('.dots i').length === 0))")
+        check(empty_ok and all(a.locator(f'.out-dchip[data-arg="{d}"] .dots i').count() == min(3, n) for d, n in dots.items()), 'days with nothing on are dimmed and can\'t be tapped')
+        sizes = a.evaluate("() => [...document.querySelectorAll('.out-dchip, .out-filters .chip, .out-months button')].map((c) => { const r = c.getBoundingClientRect(); return Math.min(r.width, r.height); })")
+        check(min(sizes) >= 44, 'every chip is at least 44px to tap: ' + str(min(sizes)))
+        check(a.evaluate("getComputedStyle(document.querySelector('.out-days')).scrollbarWidth") == 'none', 'no scrollbar showing on the day strip')
+        fl = {o: a.locator(f'[data-act="outf"][data-arg="{o}"] .n').inner_text() for o in ['all', 'top', 'near', 'free', 'going']}
+        check(fl == {'all': str(len(sc)), 'top': str(sum(1 for x in sc if x.get('top'))), 'near': str(sum(1 for x in sc if x.get('near'))),
+                     'free': str(sum(1 for x in sc if x.get('free'))), 'going': '0'}, 'the filters count what this month has: ' + str(fl))
+        hs = a.locator('.out-dh').all_inner_texts()
+        check(hs == heads(nights, spans) and hs[0] == 'Today · ' + fmt(day(0)), 'grouped by day, then on for a while: ' + str(hs))
+        tt = titles(a)
+        check(tt == [x['title'] for x in nights + spans] and 'Market that already happened' not in tt and 'Dropped' not in tt and 'No date' not in tt,
+              'in date and time order, without what already happened or anything malformed: ' + str(tt))
+        check(tt.count('Lights in the park') == 1 and a.locator(f'.out-row[data-arg="{M2}:expo"]').count() == 1, 'a pick in both months shows once, as next month has it')
+        if day(27)[:7] == M:
+            check('Fireworks night' in tt, "next month's picks join the list when they fall in this month")
+        r0 = a.locator(f'.out-row[data-arg="{M}:tonight"]')
+        rt = r0.inner_text().split('\n')
+        box = r0.bounding_box()
+        check(r0.evaluate('(e) => e.tagName') == 'BUTTON' and box['height'] >= 64 and box['width'] > 330 and rt[:3] == ['6pm', 'Carols by the river', 'Riverside Park · Free · Close to home']
+              and r0.locator('.out-star .ic').count() == 1 and r0.locator('.out-chev').count() == 1 and r0.locator('.out-going').count() == 0,
+              'a row: the time, the title, one line of place, price and travel, a star for a top pick and a chevron: ' + str(rt) + ' ' + str(round(box['height'])))
+        mk = a.locator(f'.out-row[data-arg="{M}:market"]').inner_text().split('\n')
+        check(mk[:3] == ['4pm', 'Twilight market', 'The Works · $5 entry · 40 min by public transport'], 'the place is cut to its first part: ' + str(mk))
+        ex = a.locator(f'.out-row[data-arg="{M2}:expo"] .out-time').inner_text().split()
+        check(ex == ['Till'] + short_day(day(2)).split(), 'on for a while says when it ends: ' + str(ex))
+        if day(5)[:7] == M:
+            sh = a.locator(f'.out-row[data-arg="{M}:show"] .out-time').inner_text().split()
+            check(sh == ['From'] + short_day(day(5)).split(), 'one that starts later says From: ' + str(sh))
+        if day(20)[:7] == M:
+            check('Time TBC' in a.locator(f'.out-row[data-arg="{M}:gala"] .out-time').inner_text(), 'no start time and not confirmed says Time TBC')
+        bad = a.locator(f'.out-row[data-arg="{M}:xss"]')
+        check(a.evaluate('window.__xss') is None and bad.locator('img').count() == 0 and '<img src=x' in bad.inner_text() and '<b>Where</b>' in bad.inner_text(),
+              'nothing from the file runs: tags show as text')
+        more = a.locator('.out-more-h')
+        check(more.all_inner_texts() and [m.split('\n')[0] for m in more.all_inner_texts()] == ['Make a night of it', 'Before you go', 'Fresh from Sydney']
+              and all(m.get_attribute('aria-expanded') == 'false' for m in more.all()) and a.locator('.out-more-b:not([hidden])').count() == 0,
+              'Make a night of it, Before you go and Fresh from Sydney start closed')
+        foot = a.locator('.out-foot').inner_text()
+        check('Picks checked ' + fmt(day(-1)) in foot and 'around ' + fmt(day(16)) in foot, 'it says when the picks were checked and when the next lot comes: ' + foot)
+        check(a.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"), 'nothing pokes out sideways')
+        a.evaluate("() => document.querySelectorAll('.toast').forEach((t) => t.remove())")
+        a.screenshot(path=str(SHOTS / 'out2-all.png'))
+        a.screenshot(path=str(SHOTS / 'out2-all-full.png'), full_page=True)
+
+        # ---------- the sheet ----------
+        dlg = sheet(a, M + ':tonight')
+        order = [x['key'] for x in nights + spans]
+        dt = dlg.inner_text()
+        check(dlg.count() == 1 and dlg.get_attribute('role') == 'dialog' and dlg.locator('h2#dlgT').inner_text() == 'Carols by the river'
+              and dlg.locator('.op-when').inner_text() == 'Today · ' + fmt(day(0)) and dlg.locator('.op-sub').inner_text() == 'Tonight, 6pm to 9.30pm',
+              'a row opens the pick in a sheet, the date and time big at the top: ' + dlg.locator('.op-when').inner_text())
+        check(dlg.locator('.op-tag').all_inner_texts() == ['Top pick', 'Free', 'Near home', 'Carols'] and 'Riverside Park' in dt and 'Close to home' in dt
+              and 'Carols, a sausage sizzle' in dt and 'Tip: Bring a rug.' in dt, 'the sheet has the tags, where, travel, why and tip')
+        check(a.evaluate("document.activeElement && document.activeElement.closest('.dialog') !== null && document.activeElement.getAttribute('data-act') === 'outgo'"),
+              "focus moves into the sheet, on Let's go")
+        maps = dlg.locator('a', has_text='Map').get_attribute('href')
         check(maps == 'https://maps.apple.com/?q=Riverside%20Park%20NSW', 'Map opens Apple Maps: ' + str(maps))
-        check(first.locator('a', has_text='Details').get_attribute('href') == 'https://example.org/carols', "Details opens the organiser's page")
-        plans = a.locator('.out-plans').inner_text()
-        check('Market then film' in plans and '<script>x</script>' in plans, 'plans for a night out, as text')
-        check('The counter case' in a.locator('.out-notes').inner_text(), 'notes before you go')
+        check(dlg.locator('a', has_text='Details').get_attribute('href') == 'https://example.org/carols', "Details opens the organiser's page")
+        check(dlg.locator('.op-pos').inner_text() == f'1 of {len(order)}' and dlg.locator('[data-act="outstep"][data-arg="-1"]').is_disabled(), 'it says where you are in the list: 1 of ' + str(len(order)))
+        a.screenshot(path=str(SHOTS / 'out2-sheet.png'))
+        act(a, 'outstep', '1', wait=250)
+        dlg = a.locator('.dialog')
+        nk = order[1]
+        check(dlg.locator('h2').inner_text() == next(x['title'] for x in live() if x['key'] == nk) and dlg.locator('.op-pos').inner_text() == f'2 of {len(order)}'
+              and a.evaluate("document.activeElement && document.activeElement.getAttribute('data-act') === 'outstep'"), 'Next steps to the next pick in the list, focus stays on Next')
+        while dlg.locator('h2').inner_text() != 'Twilight market':
+            act(a, 'outstep', '1', wait=150)
+        mt = dlg.inner_text()
+        check(dlg.locator('.op-when').inner_text() == fmt(day(3)) and dlg.locator('.op-sub').inner_text() == '4pm to 9pm' and '$5 entry' in mt and 'About 40 min by public transport' in mt
+              and 'Secret Sydney called it' in mt and dlg.locator('.op-buzz a').get_attribute('href') == 'https://secretsydney.com/twilight-market', 'the buzz and its source, the price and travel')
+        act(a, 'outstep', '-1', wait=200)
+        check(dlg.locator('h2').inner_text() != 'Twilight market', 'Previous steps back')
+        a.keyboard.press('Escape'); a.wait_for_timeout(200)
+        check(a.locator('.dialog').count() == 0, 'Escape closes the sheet')
+        dlg = sheet(a, M2 + ':expo')
+        check('Newer copy from next month.' in dlg.inner_text() and dlg.locator('.op-when').inner_text() == 'Till ' + fmt(day(2))
+              and dlg.locator('.op-sub').inner_text() == fmt(day(-10)) + ' to ' + fmt(day(2)), "the sheet has next month's copy, and says when it ends")
+        close(a)
+        dlg = sheet(a, M + ':xss')
+        check(a.evaluate('window.__xss') is None and dlg.locator('img').count() == 0 and dlg.locator('a[href^="javascript"]').count() == 0
+              and dlg.locator('a', has_text='Details').count() == 0 and '<b>Where</b>' in dlg.inner_text() and dlg.locator('.op-tag').count() == 0,
+              'nothing from the file runs in the sheet: a bad link is dropped, an unknown kind left off')
+        close(a)
+        if day(20)[:7] == M:
+            dlg = sheet(a, M + ':gala')
+            check('Date to be confirmed' in dlg.inner_text(), 'an unconfirmed date says so')
+            close(a)
+
+        # ---------- the closed sections ----------
+        act(a, 'outmore', 'plans')
+        plans = a.locator('#outMoreB-plans').inner_text()
+        check(a.locator('[data-act="outmore"][data-arg="plans"]').get_attribute('aria-expanded') == 'true' and 'Market then film' in plans and '<script>x</script>' in plans, 'plans for a night out open, as text')
+        act(a, 'outmore', 'notes')
+        check('The counter case' in a.locator('#outMoreB-notes').inner_text(), 'notes before you go')
+        act(a, 'outmore', 'finds')
         finds = a.locator('#outFinds li').all_inner_texts()
         check(len(finds) == 5 and 'Christmas markets to visit' in finds[0] and not any('Not from the two sites' in f or 'Too old' in f for f in finds),
               'fresh finds: five, the festive one first, only from the two sites, only the last fortnight: ' + str([f.split('\n')[1] if '\n' in f else f for f in finds]))
         act(a, 'outfinds')
         check(a.locator('#outFinds li').count() == 8, 'and the rest on request')
-        foot = a.locator('.out-foot').inner_text()
-        check('Picks checked ' + fmt(day(-1)) in foot and 'around ' + fmt(day(16)) in foot, 'it says when the picks were checked and when the next lot comes: ' + foot)
-        check(a.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"), 'nothing pokes out sideways')
-        a.screenshot(path=str(SHOTS / 'out-01-tab.png'), full_page=True)
-        a.screenshot(path=str(SHOTS / 'out-01-top.png'))
+        act(a, 'outmore', 'plans'); act(a, 'outmore', 'notes'); act(a, 'outmore', 'finds')
+        check(a.locator('.out-more-b:not([hidden])').count() == 0, 'and they close again')
 
-        # ---------- filters ----------
-        act(a, 'outf', 'top')
-        check(a.locator('.out-card h3').all_inner_texts() == ['Carols by the river', 'Twilight market', 'Fireworks night'] and a.locator('.out-plans').count() == 0, 'Top picks')
-        act(a, 'outf', 'free')
-        check(len(a.locator('.out-card').all()) == 3, 'Free')
-        act(a, 'outf', 'near')
-        check(a.locator('.out-card h3').all_inner_texts() == ['Carols by the river'], 'Near home')
+        # ---------- filters and days ----------
+        for f in ['top', 'free', 'near']:
+            act(a, 'outf', f)
+            _, n2, s2 = scope(M, f=f)
+            check(titles(a) == [x['title'] for x in n2 + s2], f'filter {f}: ' + str(titles(a)))
         act(a, 'outf', 'going')
         check('Nothing picked yet' in a.locator('#app').inner_text(), 'Going, before anyone has picked')
         act(a, 'outf', 'all')
+        act(a, 'outday', day(3), wait=300)
+        sc3, n3, s3 = scope(M, day(3))
+        check(titles(a) == [x['title'] for x in n3 + s3] and a.locator('.out-dh').all_inner_texts() == heads(n3, s3)
+              and a.locator(f'.out-dchip[data-arg="{day(3)}"]').get_attribute('aria-pressed') == 'true'
+              and a.locator('[data-act="outf"][data-arg="all"] .n').inner_text() == str(len(sc3)), 'tapping a day shows just that day: ' + str(titles(a)))
+        check(a.evaluate(f"() => {{ const s = document.querySelector('.out-days'), c = s.querySelector('[data-arg=\"{day(3)}\"]'); return c.offsetLeft >= s.scrollLeft && c.offsetLeft + c.offsetWidth <= s.scrollLeft + s.clientWidth; }}"),
+              'the chosen day stays in view')
+        a.screenshot(path=str(SHOTS / 'out2-day.png'))
+        dlg = sheet(a, M + ':market')
+        check(dlg.locator('.op-pos').inner_text() == f'1 of {len(n3) + len(s3)}', 'the sheet steps through the day as it shows')
+        close(a)
+        act(a, 'outf', 'near')
+        check('Nothing on ' + fmt(day(3)) + ' in near home' in a.locator('.out-none').inner_text() and a.locator('.out-none [data-act="outday"][data-arg="all"]').count() == 1
+              and a.locator('.out-none [data-act="outf"][data-arg="all"]').count() == 1, 'a day and a filter together, with a way back when there\'s nothing')
+        act(a, 'outf', 'all')
+        last_chip = a.locator('.out-dchip').last
+        last_chip.scroll_into_view_if_needed()
+        act(a, 'outday', 'all', wait=300)
+        check(len(titles(a)) == len(nights + spans), 'All shows every day again')
+        act(a, 'outmonth', M2, wait=300)
+        scj, nj, sj = scope(M2)
+        first_day = a.locator('.out-dchip').nth(1)
+        check(a.locator('.out-strip').inner_text().strip() == f'{len(scj)} picks in {month_name(M2)}' and first_day.get_attribute('data-arg') == M2 + '-01'
+              and 'Summer jazz' in titles(a) and titles(a) == [x['title'] for x in nj + sj], 'next month starts from the 1st, with its own picks: ' + str(titles(a)))
+        jz = a.locator(f'.out-row[data-arg="{M2}:jazz"]').inner_text().split('\n')
+        check(jz[:3] == ['7pm', 'Summer jazz', 'The Lawn · $25 · 30 min drive'], 'a priced pick shows its price: ' + str(jz))
+        act(a, 'go', 'home', wait=200); act(a, 'go', 'out', wait=400)
+        check(a.locator(f'.out-months [data-arg="{M2}"]').get_attribute('aria-pressed') == 'true', 'the month you picked is remembered')
+        act(a, 'outmonth', M, wait=300)
 
-        # ---------- going, shared ----------
+        # ---------- going, shared, from the sheet ----------
+        dlg = sheet(a, M + ':tonight')
         act(a, 'outgo', M + ':tonight', wait=400)
         g = json.loads(a.evaluate("localStorage.getItem('__fbdb')"))['hh/settings'].get('going') or {}
         check(g.get(M + ':tonight', {}).get('who') == ['a'] and g[M + ':tonight'].get('date') == day(0) and g[M + ':tonight'].get('title') == 'Carols by the river',
-              'We\'re going saves who, the night and the title: ' + json.dumps(g)[:200])
-        card = a.locator('.out-card[data-key="%s:tonight"]' % M)
-        check('is-going' in card.get_attribute('class') and card.locator('[data-act="outgo"]').get_attribute('aria-pressed') == 'true' and "You're going" in card.inner_text(), 'it shows on the card')
+              'Let\'s go saves who, the night and the title: ' + json.dumps(g)[:200])
+        go_btn = dlg.locator('[data-act="outgo"]')
+        check(go_btn.get_attribute('aria-pressed') == 'true' and go_btn.inner_text().strip() == 'Going' and "You're going" in dlg.inner_text()
+              and a.evaluate("document.activeElement && document.activeElement.getAttribute('data-act') === 'outgo'"), 'the sheet says Going, and keeps focus on the button')
+        close(a)
+        row = a.locator(f'.out-row[data-arg="{M}:tonight"]')
+        check('is-going' in row.get_attribute('class') and row.locator('.out-going .ic').count() == 1 and row.locator('.out-going .av').count() == 1
+              and a.locator('.out-strip').inner_text().strip().endswith('· 1 going'), 'the row gets a heart and your face, the strip counts it')
 
         b = watch(ctx.new_page(), 'jules')
         b.goto(BASE); b.wait_for_timeout(600)
@@ -243,13 +430,17 @@ try:
               "Jules's Home shows it: " + (home.inner_text().replace('\n', ' | ') if home.count() else 'none'))
         b.screenshot(path=str(SHOTS / 'out-04-home.png'))
         act(b, 'go', 'out', wait=600)
-        bc = b.locator('.out-card[data-key="%s:tonight"]' % M)
-        check("Robin's keen" in bc.inner_text() and bc.locator('[data-act="outgo"]').get_attribute('aria-pressed') == 'false', "and Jules sees Robin's keen")
         check('1' in b.locator('[data-act="outf"][data-arg="going"]').inner_text(), 'Going counts it')
+        bd = sheet(b, M + ':tonight')
+        check("Robin's keen" in bd.inner_text() and bd.locator('[data-act="outgo"]').get_attribute('aria-pressed') == 'false', "and Jules sees Robin's keen")
         act(b, 'outgo', M + ':tonight', wait=500)
-        check("You're both going" in bc.inner_text(), 'Jules is going too')
+        check("You're both going" in bd.inner_text(), 'Jules is going too')
+        close(b)
+        check(b.locator(f'.out-row[data-arg="{M}:tonight"] .out-going .av').count() == 2, 'two faces on the row')
         a.wait_for_timeout(500)
-        check("You're both going" in a.locator('.out-card[data-key="%s:tonight"]' % M).inner_text(), "and Robin's phone shows you're both going")
+        ad = sheet(a, M + ':tonight')
+        check("You're both going" in ad.inner_text(), "and Robin's phone shows you're both going")
+        close(a)
         b.screenshot(path=str(SHOTS / 'out-02-going.png'))
 
         # in the Calendar
@@ -264,18 +455,26 @@ try:
 
         # Robin changes their mind
         act(a, 'go', 'out', wait=300)
+        sheet(a, M + ':tonight')
         act(a, 'outgo', M + ':tonight', wait=400)
+        close(a)
         g = json.loads(a.evaluate("localStorage.getItem('__fbdb')"))['hh/settings']['going']
         check(g[M + ':tonight']['who'] == ['b'], 'tapping again takes you off: ' + json.dumps(g[M + ':tonight']))
         b.wait_for_timeout(500)
+        sheet(b, M + ':tonight')
         act(b, 'outgo', M + ':tonight', wait=500)
+        close(b)
         g = json.loads(b.evaluate("localStorage.getItem('__fbdb')"))['hh/settings']['going']
         check(g[M + ':tonight'] is None, 'with neither going, it is cleared')
-        check(b.locator('.out-card.is-going').count() == 0, 'and the card is back to normal')
+        check(b.locator('.out-row.is-going').count() == 0, 'and the row is back to normal')
 
-        # ---------- add to calendar ----------
+        # ---------- add to calendar, from the sheet ----------
+        sheet(a, M + ':tonight')
         act(a, 'outcal', M + ':tonight', wait=300)
-        check('Add to calendar' in a.locator('.dialog').inner_text() and 'Carols by the river' in a.locator('.dialog').inner_text(), 'Add to calendar asks which calendar')
+        check('Add to calendar' in a.locator('.dialog').inner_text() and 'Carols by the river' in a.locator('.dialog').inner_text(), 'Calendar in the sheet asks which calendar')
+        close(a, wait=250)
+        check(a.locator('.dialog .op h2').inner_text() == 'Carols by the river', 'Not now goes back to the sheet')
+        act(a, 'outcal', M + ':tonight', wait=300)
         with a.expect_download() as dl:
             act(a, 'outics', M + ':tonight', wait=300)
         ics = a.evaluate('window.__lastIcs')
@@ -283,34 +482,43 @@ try:
         check(dl.value.suggested_filename == 'Carols-by-the-river.ics' and 'DTSTART:%sT180000' % ymd in ics and 'DTEND:%sT213000' % ymd in ics
               and 'SUMMARY:Carols by the river' in ics and 'LOCATION:Riverside Park' in ics and 'URL:https://example.org/carols' in ics and ics.count('\r\n') > 8,
               'Apple Calendar gets a calendar file for the night, 6pm to 9.30pm: ' + dl.value.suggested_filename)
-        check(a.locator('.dialog').count() == 0, 'and the dialog closes')
+        check(a.locator('.dialog .op h2').count() == 1, 'and you\'re back on the pick')
+        close(a)
+        check(a.locator('.dialog').count() == 0, 'Close closes it')
+        sheet(a, M2 + ':expo')
         act(a, 'outcal', M2 + ':expo', wait=300)
         with a.expect_download():
             act(a, 'outics', M2 + ':expo', wait=300)
         ics = a.evaluate('window.__lastIcs')
         check('DTSTART;VALUE=DATE:%s' % day(-10).replace('-', '') in ics and 'DTEND;VALUE=DATE:%s' % day(3).replace('-', '') in ics, 'something on for weeks is all-day, to the day after it ends')
+        close(a)
+        sheet(a, M + ':market')
         act(a, 'outcal', M + ':market', wait=300)
         act(a, 'outgcal', M + ':market', wait=300)
         opened = a.evaluate('window.__opened || []')
         d3 = day(3).replace('-', '')
         check(len(opened) == 1 and opened[0].startswith('https://calendar.google.com/calendar/render?action=TEMPLATE&text=Twilight%20market')
               and ('dates=%sT160000/%sT210000' % (d3, d3)) in opened[0] and 'ctz=Australia%2FSydney' in opened[0], 'Google Calendar opens with the time: ' + (opened[0][:140] if opened else 'none'))
+        close(a)
 
         # ---------- offline: the last copy ----------
+        n_all = len(nights + spans)
         state['picks'] = 0
         a.reload(); a.wait_for_timeout(800)
         act(a, 'go', 'out', wait=600)
-        check(a.locator('.out-card').count() == 8, "offline, it shows the last picks it had")
+        check(a.locator('.out-row').count() == n_all, "offline, it shows the last picks it had")
         a.evaluate("() => { localStorage.removeItem('hh.picks'); }")
         a.reload(); a.wait_for_timeout(800)
         act(a, 'go', 'out', wait=900)
         check('couldn' in a.locator('#outEmpty').inner_text() and a.locator('[data-act="outreload"]').count() == 1, 'with nothing kept and no connection, it says so with Try again')
         state['picks'] = 200
         act(a, 'outreload', wait=900)
-        check(a.locator('.out-card').count() == 8, 'Try again brings them in')
+        check(a.locator('.out-row').count() == n_all, 'Try again brings them in')
 
-        # ---------- read-only logins can look ----------
-        check(a.locator('.out-card [data-act="outgo"]').count() == 8, "We're going on every card for a member")
+        # ---------- members get Let's go ----------
+        sheet(a, M + ':film' if day(9)[:7] == M else M + ':tonight')
+        check(a.locator('.dialog [data-act="outgo"]').count() == 1, "Let's go in the sheet for a member")
+        close(a)
 
         # ---------- the Christmas look, December only ----------
         act(a, 'go', 'home', wait=400)

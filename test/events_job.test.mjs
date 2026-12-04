@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { build, isEventy, mergeArticles, mergeTrends, parseItems, articles, trends, traffic, geohash, tmUrl, tmEvents, tripMinutes, nextSaturday, stopUrl, tripUrl, FEEDS, TRENDS, TM, TP, CITY, PLACES } from '../src/github/events.mjs';
+import { build, isEventy, mergeArticles, mergeTrends, parseItems, articles, trends, traffic, geohash, tmUrl, tmEvents, tripMinutes, nextSaturday, stopUrl, tripUrl, efUrl, efListings, mergeListings, FEEDS, TRENDS, TM, TP, EF, CITY, PLACES } from '../src/github/events.mjs';
 
 const dir = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const read = (f) => readFileSync(dir + f, 'utf8');
@@ -12,6 +12,8 @@ async function t(name, fn) {
 }
 const NOW = new Date('2026-12-03T01:00:00Z'); // Thu 3 Dec 2026, noon in Sydney
 const KEY = 'tm-key-that-must-not-leak', TKEY = 'tfnsw-key-that-must-not-leak', HOME = 'Central Station';
+const EFU = 'ef-user-that-must-not-leak', EFP = 'ef-pass-that-must-not-leak', EFB = Buffer.from(EFU + ':' + EFP).toString('base64');
+const EFENV = { EVENTFINDA_USER: EFU, EVENTFINDA_PASS: EFP };
 function site(over) {
   const calls = [];
   const pages = Object.assign({
@@ -23,6 +25,7 @@ function site(over) {
     calls.push({ u, h });
     if (pages[u]) return pages[u];
     if (u.startsWith(TM)) return pages.tm || { status: 200, text: read('tm-events.json') };
+    if (u.startsWith(EF)) return pages.ef || { status: 200, text: read('ef-events.json') };
     if (u.startsWith(TP + 'stop_finder')) return pages.stop || { status: 200, text: read('tfnsw-stop.json') };
     if (u.startsWith(TP + 'trip')) return pages.trip || { status: 200, text: read('tfnsw-trip.json') };
     return { status: 404, text: '' };
@@ -162,6 +165,76 @@ await t('travel times with no Ticketmaster key: the usual spots, worked out once
   const s3 = site();
   await build({ prev: out, now: new Date('2026-12-10T01:00:00Z'), get: s3.get, env: { TFNSW_KEY: TKEY, HOME_PLACE: HOME }, wait: 0 });
   assert.strictEqual(s3.calls.filter((c) => c.u.startsWith(TP + 'trip')).length, PLACES.length, 'a week on, worked out again');
+});
+
+await t('Eventfinda: dormant until both secrets are set, and nothing asked of it', async () => {
+  for (const env of [{}, { EVENTFINDA_USER: EFU }, { EVENTFINDA_PASS: EFP }]) {
+    const s = site();
+    const out = await build({ now: NOW, get: s.get, env, wait: 0, efWait: 0 });
+    assert.deepStrictEqual([out.sources.ef, out.listings], [{ off: true }, []]);
+    assert.ok(!s.calls.some((c) => c.u.startsWith(EF)));
+  }
+});
+
+await t('Eventfinda: 30 km around the city for 45 days, one row a listing, links back to eventfinda.com.au', () => {
+  const u = new URL(efUrl(NOW, 40));
+  assert.deepStrictEqual(['point', 'radius', 'order', 'rows', 'offset', 'start_date', 'end_date'].map((k) => u.searchParams.get(k)),
+    [CITY.lat + ',' + CITY.lon, '30', 'date', '20', '40', '2026-12-03', '2027-01-17']);
+  const list = efListings(JSON.parse(read('ef-events.json')).events);
+  assert.deepStrictEqual(list, [
+    { src: 'Eventfinda', id: '912002', title: 'Summer Light: Photographs & Film', link: 'https://www.eventfinda.com.au/2026/summer-light-exhibition/sydney',
+      date: '2026-11-20', start: '10:00', end: '2027-01-26', where: 'Art Gallery of NSW', suburb: 'Sydney CBD', festive: false, lat: -33.8688, lon: 151.2173 },
+    { src: 'Eventfinda', id: '912003', title: 'Parramatta Makers Market', link: 'https://www.eventfinda.com.au/2026/makers-market/parramatta',
+      date: '2026-12-12', start: '09:00', where: 'Parramatta Square', free: true, festive: true },
+    { src: 'Eventfinda', id: '912001', title: 'Carols in the Domain', link: 'https://www.eventfinda.com.au/2026/carols-in-the-domain/sydney',
+      date: '2026-12-19', start: '19:30', where: 'The Domain', suburb: 'Sydney CBD', free: true, festive: true, lat: -33.8696, lon: 151.2156 }
+  ], 'cancelled, off-site, duplicate, parking and undated listings are dropped; http links become https');
+});
+
+await t('Eventfinda: the secrets go in a Basic header only, never in the file or the log', async () => {
+  const s = site(), logs = [];
+  const out = await build({ now: NOW, get: s.get, env: EFENV, wait: 0, efWait: 0, log: (m) => logs.push(m) });
+  const ef = s.calls.filter((c) => c.u.startsWith(EF));
+  assert.ok(ef.length === 1 && ef[0].h.Authorization === 'Basic ' + EFB, 'one page, Basic auth');
+  assert.ok(!ef[0].u.includes(EFU) && !ef[0].u.includes(EFP), 'not in the address');
+  assert.deepStrictEqual([out.sources.ef, out.listings.map((x) => x.id)], [{ ok: true, n: 3, of: 7 }, ['912002', '912003', '912001']]);
+  const bad = site({ ef: { status: 401, text: '{"error":"bad credentials"}' } });
+  await build({ now: NOW, get: bad.get, env: EFENV, wait: 0, efWait: 0, log: (m) => logs.push(m) });
+  const seen = JSON.stringify(out) + logs.join(' ');
+  assert.ok(logs.length === 1 && [EFU, EFP, EFB].every((k) => !seen.includes(k)), 'logged once, without the secrets');
+});
+
+await t('Eventfinda: pages of 20 a second apart, at most 8, capped at 150 soonest first', async () => {
+  let n = 0;
+  const page = (off) => ({ status: 200, text: JSON.stringify({ '@attributes': { count: 400 }, events: Array.from({ length: 20 }, (_, i) => {
+    const k = off + i, day = '2026-12-' + String(4 + (k % 27)).padStart(2, '0');
+    return { id: 7000 + k, name: 'Listing ' + k, url: 'https://www.eventfinda.com.au/2026/l' + k + '/sydney', datetime_start: day + ' 18:00:00' };
+  }) }) });
+  const get = async (u) => { if (!u.startsWith(EF)) return { status: 404, text: '' }; n++; return page(Number(new URL(u).searchParams.get('offset'))); };
+  const out = await build({ now: NOW, get, env: EFENV, wait: 0, efWait: 0 });
+  assert.deepStrictEqual([n, out.sources.ef, out.listings.length], [8, { ok: true, n: 160, of: 400 }, 150]);
+  assert.ok(out.listings.every((x, i, a) => !i || a[i - 1].date <= x.date), 'sorted by date');
+  let m = 0;
+  const short = async (u) => (u.startsWith(EF) ? (m++, { status: 200, text: read('ef-events.json') }) : { status: 404, text: '' });
+  await build({ now: NOW, get: short, env: EFENV, wait: 0, efWait: 0 });
+  assert.strictEqual(m, 1, 'a short page is the last');
+});
+
+await t('Eventfinda: each run adds to the last by id, finished listings drop off, a failed run keeps what was found', async () => {
+  const first = await build({ now: NOW, get: site().get, env: EFENV, wait: 0, efWait: 0 });
+  const later = new Date('2026-12-14T01:00:00Z');
+  const fresh = JSON.stringify({ '@attributes': { count: 2 }, events: [
+    { id: 912001, name: 'Carols in the Domain (sold out)', url: 'https://www.eventfinda.com.au/2026/carols-in-the-domain/sydney', datetime_start: '2026-12-19 19:30:00' },
+    { id: 912099, name: 'New Year Picnic', url: 'https://www.eventfinda.com.au/2026/nye-picnic/sydney', datetime_start: '2026-12-31 17:00:00' }] });
+  const next = await build({ prev: first, now: later, get: site({ ef: { status: 200, text: fresh } }).get, env: EFENV, wait: 0, efWait: 0 });
+  assert.deepStrictEqual(next.listings.map((x) => [x.id, x.title, x.festive]), [
+    ['912002', 'Summer Light: Photographs & Film', false], ['912001', 'Carols in the Domain (sold out)', true], ['912099', 'New Year Picnic', true]
+  ], 'the 12 December market is over; carols updated; the exhibition runs to January');
+  const down = await build({ prev: next, now: later, get: site({ ef: { status: 500, text: '' } }).get, env: EFENV, wait: 0, efWait: 0 });
+  assert.deepStrictEqual([down.sources.ef, down.listings.length], [{ ok: false, tried: 500 }, 3]);
+  const many = Array.from({ length: 200 }, (_, i) => ({ src: 'Eventfinda', id: 'x' + i, title: 't', link: '', date: '2026-12-' + String(10 + (i % 20)), festive: false }));
+  assert.strictEqual(mergeListings([], many, '2026-12-03').length, 150);
+  assert.deepStrictEqual(mergeListings([], [{ src: 'Other', id: 'a', date: '2026-12-20' }, { src: 'Eventfinda', id: 'b', date: 'soon' }], '2026-12-03'), [], 'only well-formed Eventfinda rows');
 });
 
 console.log(passed + ' groups passed');

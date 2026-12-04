@@ -110,7 +110,10 @@ try:
         XMAS = TODAY.month == 12
         # ---------- Calendar ----------
         act(a, 'go', 'out', wait=600)
+        act(a, 'outpick', TODAY.strftime('%Y-%m') + ':carols', wait=300)
         act(a, 'outgo', TODAY.strftime('%Y-%m') + ':carols', wait=400)
+        a.locator('.dialog .op-close').click()
+        a.wait_for_timeout(200)
         act(a, 'go', 'cal', wait=400)
         h2 = a.locator('.cal-head h2')
         check(h2.inner_text().strip() == TODAY.strftime('%B %Y') and (h2.locator('.cal-star').count() == 1) == XMAS, 'the month, with a star in December')

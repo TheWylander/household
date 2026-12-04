@@ -83,6 +83,11 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'Out and about, easier to pick', items: [
+      ['pin', 'One line each.', 'Out and about now lists one pick per line, grouped by day, with the time and price up front. Long-running things like markets and light shows sit together under On for a while.'],
+      ['cal', 'Pick a day.', 'Tap a day along the top to see only that night, or use All, Top picks, Near home, Free and Going to narrow it down. December and January each have their own tab.'],
+      ['heart', 'Open a pick.', 'Tap a pick to see it on its own card with Let\'s go, Add to calendar and Map. The arrows take you to the next one, so it\'s easy to go through them one by one.']
+    ] },
     { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Christmas in Two of Us', items: [
       ['tree', 'Christmas in Two of Us.', 'For December the app dresses up in pine green, cranberry and gold, with fairy lights on Home and a countdown to Christmas. It goes back to our usual colours on 1 January, or switch it off any time in Customise.'],
       ['chart', 'Insights on Home.', 'The bar is back to two each side of the +, with Out and Deals on the right. Insights now sits on Home as a short summary, and Settings opens the full page.'],
@@ -161,7 +166,7 @@
     root: null, hid: null, house: null, houseGone: false, gate: null, isAdmin: false, webDoc: null, legacyRules: false,
     admin: null, invite: null, adminChecked: false, guideNew: false,
     /* Out and about: the picks, the latest finds, which filter's on. */
-    picks: null, finds: null, outLoad: { at: 0, busy: false, err: false }, outF: 'all', outFindsAll: false
+    picks: null, finds: null, outLoad: { at: 0, busy: false, err: false }, outF: 'all', outFindsAll: false, outM: '', outDay: 'all', outDaysX: 0, outOpen: {}
   };
   const knownDocs = {};
   const queues = {};
@@ -983,9 +988,10 @@
     root.style.setProperty('--enter', (entering ? -Math.round(since) : 0) + 'ms');
     root.innerHTML = html;
     runCounts();
+    outStripKeep();
     if (S.dialog && !S.dialog.focused) {
       S.dialog.focused = true;
-      const f = root.querySelector('.dialog input:not([type="file"]), .dialog textarea') || root.querySelector('.dialog .btn-primary, .dialog .btn-danger');
+      const f = root.querySelector('.dialog input:not([type="file"]), .dialog textarea') || root.querySelector('.dialog .btn-primary, .dialog .btn-danger, .dialog .op-close');
       if (f) f.focus();
     } else if (key) {
       /* Not a drop-down: on iPhone, focusing one opens its picker again straight after you've picked. */
@@ -2944,12 +2950,6 @@
     render();
     if (i < 0 && x) toast(who.length === 2 ? 'You\'re both going to ' + x.title : 'Going. ' + nm(other(S.me)) + ' sees it too.');
   }
-  /* Where a pick sits in the list: this week, next week, later, or on for a while. */
-  function outGroup(x, t) {
-    if (!x.date) return 'span';
-    const n = L.daysBetweenInclusive(t, x.date) - 1;
-    return n <= 6 ? 'week' : n <= 13 ? 'next' : 'later';
-  }
   function hm(s) {
     if (!s) return '';
     const h = Number(s.slice(0, 2)), m = s.slice(3);
@@ -2984,7 +2984,7 @@
       a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) { toast('That didn\'t open. Try Google Calendar instead.'); return; }
-    S.dialog = null; render();
+    outBack(); render();
   }
   const LIGHTS = (() => {
     let s = '<svg class="lights" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path class="wire" d="M-4 6 Q 50 30 100 8 T 200 8 T 300 8 T 404 6"/>';
@@ -2999,80 +2999,151 @@
     if (md > '12-25') { const n = L.daysBetweenInclusive(t, (y + 1) + '-01-01') - 1; return n === 0 ? 'Happy New Year' : n === 1 ? 'New Year\'s Eve!' : n + ' days till New Year'; }
     return '';
   }
-  function outCard(x, t, G) {
-    const g = G[x.key], mine = !!(g && g.who.indexOf(S.me) >= 0), d = L.parseYmd(x.date || (x.from > t ? x.from : x.to));
-    const badge = x.date ? '<span class="m">' + L.MONTHS[d.getMonth()] + '</span><span class="d">' + d.getDate() + '</span><span class="w">' + L.DAYS[d.getDay()] + '</span>'
-      : '<span class="m">' + (x.from > t ? 'From' : 'Till') + '</span><span class="d">' + d.getDate() + '</span><span class="w">' + L.MONTHS[d.getMonth()] + '</span>';
-    const tags = (x.top ? '<span class="out-tag t-pick">' + icon('star') + 'Top pick</span>' : '') + (x.free ? '<span class="out-tag t-free">Free</span>' : '') +
-      (x.near ? '<span class="out-tag t-near">Near home</span>' : '') + (x.tbc ? '<span class="out-tag t-tbc">Date to be confirmed</span>' : '') +
-      (x.kind ? '<span class="out-tag">' + esc(OUT_KINDS[x.kind]) + '</span>' : '');
-    const ends = !x.date && x.from <= t ? L.daysBetweenInclusive(t, x.to) - 1 : -1;
-    const who = g ? '<span class="out-who">' + g.who.map((p) => av(p, true)).join('') + '<span>' + (g.who.length === 2 ? 'You\'re both going' : (g.who[0] === S.me ? 'You\'re going' : esc(nm(g.who[0])) + '\'s keen')) + '</span></span>' : '';
-    return '<li class="out-card' + (x.top ? ' is-top' : '') + (g ? ' is-going' : '') + '" id="out-' + esc(x.key.replace(':', '-')) + '" data-key="' + esc(x.key) + '"><div class="out-top">' +
-      '<div class="out-date' + (x.date ? '' : ' span') + '" aria-hidden="true">' + badge + '</div><div class="out-body">' +
-      (tags ? '<p class="out-tags">' + tags + '</p>' : '') + '<h3>' + esc(x.title) + '</h3>' +
-      '<p class="out-meta">' + esc((x.when || (x.date ? L.fmtDay(x.date) + (x.start ? ', ' + hm(x.start) + (x.end ? ' to ' + hm(x.end) : '') : '') : 'Till ' + L.fmtDay(x.to))) +
-        (x.cost && !(x.free && /^free$/i.test(x.cost)) ? ' · ' + x.cost : '')) +
-        (ends >= 0 && ends <= 7 ? ' <span class="out-ends">' + (ends === 0 ? 'Last day today' : ends === 1 ? 'Ends tomorrow' : 'Ends in ' + ends + ' days') + '</span>' : '') + '</p>' +
-      '<p class="out-meta out-where">' + icon('pin') + '<span>' + esc([x.where, x.travel].filter(Boolean).join(' · ')) + '</span></p>' +
-      (x.why ? '<p class="out-why">' + esc(x.why) + '</p>' : '') +
-      (x.tip ? '<p class="out-tip"><strong>Tip:</strong> ' + esc(x.tip) + '</p>' : '') +
-      (x.buzz ? '<p class="out-buzz">' + icon('chart') + '<span>' + esc(x.buzz) + (x.buzzUrl ? ' <a href="' + esc(x.buzzUrl) + '" target="_blank" rel="noopener noreferrer">Source</a>' : '') + '</span></p>' : '') +
-      who + '</div></div>' +
-      '<div class="out-acts">' +
-        (S.readOnly ? '' : '<button class="out-act go" data-act="outgo" data-arg="' + esc(x.key) + '" aria-pressed="' + mine + '">' + icon(mine ? 'check' : 'heart') + '<span>' + (mine ? 'Going' : 'Let\'s go') + '</span></button>') +
-        '<button class="out-act" data-act="outcal" data-arg="' + esc(x.key) + '" aria-label="Add to calendar">' + icon('cal') + '<span>Calendar</span></button>' +
-        '<a class="out-act" href="' + esc(mapsUrl(x)) + '" target="_blank" rel="noopener noreferrer">' + icon('pin') + '<span>Map</span></a>' +
-        (x.url ? '<a class="out-act" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + icon('arrow') + '<span>Details</span></a>' : '') +
-      '</div></li>';
+  /* Which months have picks, and what's on in the one you're looking at: one-night picks by day, then the ones on for a while.
+     The day strip, the filter counts, the list and the sheet's Previous and Next all come from here, so they always agree. */
+  function outScope() {
+    const t = today(), all = outItems(), G = goingMap(), f = S.outF || 'all', months = [];
+    all.forEach((x) => { const m = (x.date || (x.from > t ? x.from : t)).slice(0, 7); if (months.indexOf(m) < 0) months.push(m); });
+    months.sort();
+    const month = months.indexOf(S.outM) >= 0 ? S.outM : months.indexOf(t.slice(0, 7)) >= 0 ? t.slice(0, 7) : months[0] || t.slice(0, 7);
+    const y = Number(month.slice(0, 4)), mo = Number(month.slice(5));
+    const first = month === t.slice(0, 7) ? t : month + '-01', last = month + '-' + ('0' + new Date(y, mo, 0).getDate()).slice(-2);
+    const day = S.outDay && S.outDay !== 'all' && S.outDay >= first && S.outDay <= last ? S.outDay : 'all';
+    const match = (x) => f === 'top' ? x.top : f === 'near' ? x.near : f === 'free' ? x.free : f === 'going' ? !!G[x.key] : true;
+    const inMonth = (x) => x.date ? x.date >= first && x.date <= last : x.from <= last && x.to >= first;
+    const onDay = (x) => day === 'all' || (x.date ? x.date === day : x.from <= day && x.to >= day);
+    const monthAll = all.filter(inMonth), scope = monthAll.filter(onDay), list = scope.filter(match);
+    const nights = list.filter((x) => x.date).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.start || '') < (b.start || '') ? -1 : (a.start || '') > (b.start || '') ? 1 : a.title < b.title ? -1 : 1);
+    const spans = list.filter((x) => !x.date).sort((a, b) => ((a.from > t) - (b.from > t)) || ((a.from <= t ? a.to : a.from) < (b.from <= t ? b.to : b.from) ? -1 : 1));
+    const dayN = {};
+    monthAll.forEach((x) => { if (x.date && match(x)) dayN[x.date] = (dayN[x.date] || 0) + 1; });
+    return { t, all, G, f, months, month, first, last, day, monthAll, scope, list, nights, spans, dayN, order: nights.concat(spans).map((x) => x.key) };
+  }
+  const outWho = (g) => g.who.length === 2 ? 'You\'re both going' : g.who[0] === S.me ? 'You\'re going' : nm(g.who[0]) + '\'s keen';
+  const outShort = (s) => String(s || '').split(/[,;(]/)[0].trim();
+  /* The start time, or All day, or Time TBC when the organisers haven't said. */
+  function outTime(x, t) {
+    if (!x.date) { const d = L.parseYmd(x.from > t ? x.from : x.to); return '<span class="out-k">' + (x.from > t ? 'From' : 'Till') + '</span><span class="out-h sm">' + d.getDate() + ' ' + L.MONTHS[d.getMonth()] + '</span>'; }
+    if (x.start) return '<span class="out-h' + (x.start.slice(3) === '00' ? '' : ' mm') + '">' + hm(x.start) + '</span>';
+    return '<span class="out-h sm">' + (x.tbc || /confirm|not announced|not listed/i.test(x.when || '') ? 'Time TBC' : 'All day') + '</span>';
+  }
+  function outRow(x, t, G) {
+    const g = G[x.key];
+    const meta = [outShort(x.where), x.free ? 'Free' : outShort(x.cost), String(x.travel || '').replace(/^About /, '')].filter(Boolean).join(' · ');
+    return '<button type="button" class="out-row' + (g ? ' is-going' : '') + '" data-act="outpick" data-arg="' + esc(x.key) + '">' +
+      '<span class="out-time">' + outTime(x, t) + '</span>' +
+      '<span class="out-mid"><span class="out-t">' + esc(x.title) + '</span><span class="out-m">' + esc(meta) + '</span></span>' +
+      '<span class="out-end"><span class="out-badges">' + (x.top ? '<span class="out-star">' + icon('star') + '<span class="out-vh">Top pick.</span></span>' : '') +
+        (g ? '<span class="out-going">' + icon('heart') + '<span class="out-avs">' + g.who.map((p) => av(p, true)).join('') + '</span><span class="out-vh">' + esc(outWho(g)) + '.</span></span>' : '') +
+        '</span><span class="out-chev">' + icon('right') + '</span></span></button>';
+  }
+  /* Make a night of it, Before you go and Fresh from Sydney: closed until you open them, and they stay how you left them. */
+  function outMore(id, title, extra, body) {
+    const open = !!(S.outOpen && S.outOpen[id]);
+    return '<section class="card out-more" id="out' + id[0].toUpperCase() + id.slice(1) + '"><h2><button type="button" class="out-more-h" data-act="outmore" data-arg="' + id + '" aria-expanded="' + open + '" aria-controls="outMoreB-' + id + '">' +
+      '<span>' + title + '</span>' + (extra ? '<span class="k">' + extra + '</span>' : '') + icon('right') + '</button></h2>' +
+      '<div class="out-more-b" id="outMoreB-' + id + '"' + (open ? '' : ' hidden') + '>' + (open ? body : '') + '</div></section>';
   }
   function viewOut() {
     if (!pilot('out')) return viewHome();
     loadOut();
-    const t = today(), xmas = festive(t), all = outItems(), G = goingMap(), f = S.outF || 'all', P = S.picks;
-    const nGoing = all.filter((x) => G[x.key]).length;
-    const match = (x) => f === 'top' ? x.top : f === 'near' ? x.near : f === 'free' ? x.free : f === 'going' ? !!G[x.key] : true;
-    const list = all.filter(match);
-    const month = P && P.months.filter((m) => m.month === t.slice(0, 7))[0] || (P && P.months[P.months.length - 1]);
-    let out = '<header class="top"><div><p class="eyebrow">' + (xmas ? 'Christmas in Sydney' : 'What\'s on in Sydney') + '</p><h1 class="title">Out and about</h1></div></header>';
-    const cd = xmas ? outCountdown(t) : '';
-    out += '<section class="out-hero' + (xmas ? ' xmas' : '') + '">' + (xmas ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') +
-      (cd ? '<p class="out-count">' + esc(cd) + '</p>' : '<p class="out-count">Plans for two</p>') +
-      (all.length ? '<p class="out-stats"><span>' + all.length + ' picks</span><span>' + all.filter((x) => x.near).length + ' near home</span><span>' + all.filter((x) => x.free).length + ' free</span>' +
-        (nGoing ? '<span>' + nGoing + ' going</span>' : '') + '</p>' : '') + '</section>';
+    const P = S.picks, xm = xmasOn(), sc = outScope(), t = sc.t, G = sc.G, f = sc.f, day = sc.day, cd = xm ? outCountdown(t) : '';
+    let out = '<header class="top"><div><p class="eyebrow">' + (cd ? '<span class="xmas-cd">' + icon('star') + esc(cd) + '</span>' : 'What\'s on in Sydney') + '</p><h1 class="title">Out and about</h1></div></header>';
+    const mName = L.MONTHS_FULL[Number(sc.month.slice(5)) - 1], nGo = sc.monthAll.filter((x) => G[x.key]).length;
+    const line = P ? sc.monthAll.length + (sc.monthAll.length === 1 ? ' pick in ' : ' picks in ') + mName + (nGo ? ' · ' + nGo + ' going' : '') : 'Plans for two';
+    out += '<section class="out-strip' + (xm ? ' xmas' : '') + '">' + (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') + '<p class="out-strip-t">' + esc(line) + '</p></section>';
     if (!P) {
       const busy = S.outLoad.busy || !S.outLoad.at;
       return out + '<section class="card empty" id="outEmpty"><h2>' + (busy ? 'Getting the picks' : 'No picks to show yet') + '</h2><p class="muted">' +
         (busy ? 'Just a moment.' : picksUrl() ? 'They couldn\'t be reached. Check you\'re online, then try again.' : 'The picks show in the app on your phones.') + '</p>' +
         (!busy && picksUrl() ? '<button class="btn btn-secondary btn-block" style="margin-top:12px" data-act="outreload">Try again</button>' : '') + '</section>';
     }
+    if (sc.months.length > 1) out += '<div class="seg out-months" role="group" aria-label="Month">' + sc.months.map((m) => '<button type="button" data-act="outmonth" data-arg="' + m + '" aria-pressed="' + (m === sc.month) + '">' + L.MONTHS_FULL[Number(m.slice(5)) - 1] + '</button>').join('') + '</div>';
+    let strip = '<button type="button" class="out-dchip all" data-act="outday" data-arg="all" aria-pressed="' + (day === 'all') + '" aria-label="Every day in ' + mName + '"><span class="d">All</span></button>';
+    for (let d = sc.first; d <= sc.last; d = L.addDays(d, 1)) {
+      const n = sc.dayN[d] || 0, dt = L.parseYmd(d), sel = d === day;
+      strip += '<button type="button" class="out-dchip' + (d === t ? ' today' : '') + (n ? '' : ' none') + '" data-act="outday" data-arg="' + d + '" aria-pressed="' + sel + '"' + (n || sel ? '' : ' disabled') +
+        ' aria-label="' + esc((d === t ? 'Today, ' : '') + L.fmtDayLong(d) + ', ' + (n ? n + (n === 1 ? ' pick' : ' picks') : 'nothing on')) + '"><span class="w">' + L.DAYS[dt.getDay()] + '</span><span class="d">' + dt.getDate() + '</span>' +
+        '<span class="dots" aria-hidden="true">' + '<i></i>'.repeat(Math.min(3, n)) + '</span></button>';
+    }
+    out += '<div class="out-days" role="group" aria-label="Day">' + strip + '</div>';
     out += '<div class="chips out-filters hscroll" role="group" aria-label="Show">' + OUT_FILTERS.map((o) => {
-      const n = o[0] === 'all' ? all.length : o[0] === 'going' ? nGoing : all.filter((x) => x[o[0]]).length;
+      const n = o[0] === 'all' ? sc.scope.length : o[0] === 'going' ? sc.scope.filter((x) => G[x.key]).length : sc.scope.filter((x) => x[o[0]]).length;
       return '<button class="chip sm" data-act="outf" data-arg="' + o[0] + '" aria-pressed="' + (f === o[0]) + '">' + o[1] + ' <span class="n">' + n + '</span></button>';
     }).join('') + '</div>';
-    if (!list.length) {
-      out += '<section class="card empty"><h2>' + (f === 'going' ? 'Nothing picked yet' : 'Nothing here right now') + '</h2><p class="muted">' +
-        (f === 'going' ? 'Tap Let\'s go on anything you like the look of. It shows on both phones and in the Calendar.' : 'Try All to see every pick.') + '</p></section>';
+    if (!sc.list.length) {
+      const fl = (OUT_FILTERS.filter((o) => o[0] === f)[0] || ['', ''])[1].toLowerCase();
+      out += '<section class="card empty out-none"><h2>' + (f === 'going' ? 'Nothing picked yet' : 'Nothing on ' + (day !== 'all' ? esc(L.fmtDay(day)) : 'in ' + mName) + (f !== 'all' ? ' in ' + fl : '')) + '</h2><p class="muted">' +
+        (f === 'going' ? 'Tap a pick, then Let\'s go. It shows on both phones and in the Calendar.' : 'Try another day, or show everything.') + '</p>' +
+        '<div class="out-none-acts">' + (f !== 'all' ? '<button class="btn btn-secondary" data-act="outf" data-arg="all">Show all picks</button>' : '') +
+        (day !== 'all' ? '<button class="btn btn-secondary" data-act="outday" data-arg="all">Every day</button>' : '') + '</div></section>';
     } else {
-      const groups = [['week', 'This week'], ['next', 'Next week'], ['later', 'Later'], ['span', 'On for a while']];
-      groups.forEach((gr) => {
-        const items = list.filter((x) => outGroup(x, t) === gr[0]).sort((a, b) => gr[0] === 'span' ? ((a.from <= t ? a.to : a.from) < (b.from <= t ? b.to : b.from) ? -1 : 1) : a.date < b.date ? -1 : a.date > b.date ? 1 : (a.start || '') < (b.start || '') ? -1 : 1);
-        if (items.length) out += '<h2 class="out-sec">' + icon(xmas ? 'tree' : 'star') + gr[1] + '</h2><ul class="out-list">' + items.map((x) => outCard(x, t, G)).join('') + '</ul>';
+      const byDay = {}, days = [];
+      sc.nights.forEach((x) => { if (!byDay[x.date]) { byDay[x.date] = []; days.push(x.date); } byDay[x.date].push(x); });
+      const tmr = L.addDays(t, 1);
+      days.forEach((d) => {
+        out += '<section class="out-group"><h2 class="out-dh">' + (d === t ? 'Today · ' : d === tmr ? 'Tomorrow · ' : '') + esc(L.fmtDay(d)) + '</h2><div class="card out-rows">' + byDay[d].map((x) => outRow(x, t, G)).join('') + '</div></section>';
       });
+      if (sc.spans.length) out += '<section class="out-group"><h2 class="out-dh">On for a while</h2><div class="card out-rows">' + sc.spans.map((x) => outRow(x, t, G)).join('') + '</div></section>';
     }
-    const plans = month ? month.plans : [], notes = month ? month.notes : [];
-    if (plans.length && f === 'all') out += '<section class="card out-plans"><div class="card-head"><h2>Make a night of it</h2></div><ul>' + plans.map((p) => '<li><strong>' + esc(p.title) + '</strong><span>' + esc(p.text) + '</span></li>').join('') + '</ul></section>';
-    if (notes.length && f === 'all') out += '<section class="card out-notes"><div class="card-head"><h2>Before you go</h2></div><ul>' + notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></section>';
+    const month = P.months.filter((m) => m.month === sc.month)[0], plans = month ? month.plans : [], notes = month ? month.notes : [];
+    if (plans.length) out += outMore('plans', 'Make a night of it', plans.length, '<ul class="out-plans">' + plans.map((p) => '<li><strong>' + esc(p.title) + '</strong><span>' + esc(p.text) + '</span></li>').join('') + '</ul>');
+    if (notes.length) out += outMore('notes', 'Before you go', notes.length, '<ul class="out-notes">' + notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>');
     const F = S.finds, since = L.addDays(t, -14);
     const finds = F ? F.articles.filter((a) => a.date >= since).sort((a, b) => (b.festive - a.festive) || (a.date < b.date ? 1 : -1)) : [];
-    if (finds.length && f === 'all') {
+    if (finds.length) {
       const shown = S.outFindsAll ? finds.slice(0, 20) : finds.slice(0, 5);
-      out += '<section class="card out-finds" id="outFinds"><div class="card-head"><h2>Fresh from Sydney</h2><span class="k">Updated daily</span></div><ul>' + shown.map((a) => '<li><a href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer">' +
-        '<span class="k">' + esc(a.src) + ' · ' + esc(L.fmtDay(a.date)) + (a.festive && xmas ? ' · Festive' : '') + '</span><strong>' + esc(a.title) + '</strong>' + (a.blurb ? '<span class="muted">' + esc(a.blurb) + '</span>' : '') + '</a></li>').join('') + '</ul>' +
-        (finds.length > 5 ? '<button class="link sm" data-act="outfinds">' + (S.outFindsAll ? 'Fewer' : 'See ' + (Math.min(20, finds.length) - 5) + ' more') + '</button>' : '') + '</section>';
+      out += outMore('finds', 'Fresh from Sydney', 'Updated daily', '<ul class="out-finds">' + shown.map((a) => '<li><a href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer">' +
+        '<span class="k">' + esc(a.src) + ' · ' + esc(L.fmtDay(a.date)) + (a.festive && xm ? ' · Festive' : '') + '</span><strong>' + esc(a.title) + '</strong>' + (a.blurb ? '<span class="muted">' + esc(a.blurb) + '</span>' : '') + '</a></li>').join('') + '</ul>' +
+        (finds.length > 5 ? '<button class="link sm" data-act="outfinds">' + (S.outFindsAll ? 'Fewer' : 'See ' + (Math.min(20, finds.length) - 5) + ' more') + '</button>' : ''));
     }
     out += '<p class="hint out-foot">' + (P.updated ? 'Picks checked ' + esc(L.fmtDay(P.updated)) + '. ' : '') + (P.next && P.next >= t ? 'The next lot lands around ' + esc(L.fmtDay(P.next)) + '. ' : '') + 'Always check times on the organiser\'s page before you head out.</p>';
     return out;
+  }
+  /* One pick, full size, in a bottom sheet: everything about it, Let's go, Calendar, Map and Details, and Previous and
+     Next through the list as it's showing now. */
+  function outPickDialog(d) {
+    const sc = outScope(), x = sc.all.filter((i) => i.key === d.key)[0];
+    if (!x) return '';
+    const t = sc.t, g = sc.G[x.key], mine = !!(g && g.who.indexOf(S.me) >= 0), i = sc.order.indexOf(x.key), n = sc.order.length;
+    const rel = (s) => s === t ? 'Today · ' : s === L.addDays(t, 1) ? 'Tomorrow · ' : '';
+    /* The date big, then the times: the picks' own words, without the date again, or else the start and end. */
+    const big = x.date ? rel(x.date) + L.fmtDay(x.date) : (x.from > t ? 'From ' + L.fmtDay(x.from) : 'Till ' + L.fmtDay(x.to));
+    let sub = x.when || '';
+    if (x.date && sub.indexOf(L.fmtDay(x.date) + ', ') === 0) sub = sub.slice(L.fmtDay(x.date).length + 2);
+    sub = sub.charAt(0).toUpperCase() + sub.slice(1);
+    if (!sub) sub = x.date ? (x.start ? hm(x.start) + (x.end ? ' to ' + hm(x.end) : '') : '') : L.fmtDay(x.from) + ' to ' + L.fmtDay(x.to);
+    const tags = (x.top ? '<span class="op-tag t-pick">' + icon('star') + 'Top pick</span>' : '') + (x.free ? '<span class="op-tag t-free">Free</span>' : '') +
+      (x.near ? '<span class="op-tag t-near">Near home</span>' : '') + (x.kind ? '<span class="op-tag">' + esc(OUT_KINDS[x.kind]) + '</span>' : '') +
+      (x.tbc ? '<span class="op-tag t-tbc">Date to be confirmed</span>' : '');
+    const cost = x.cost && !(x.free && /^free$/i.test(x.cost)) ? x.cost : x.free ? 'Free' : '';
+    return '<div class="op"><p class="op-when">' + esc(big) + '</p>' + (sub ? '<p class="op-sub">' + esc(sub) + '</p>' : '') +
+      '<h2 id="dlgT">' + esc(x.title) + '</h2>' + (tags ? '<p class="op-tags">' + tags + '</p>' : '') +
+      '<dl class="op-facts"><div><dt>' + icon('pin') + '<span class="out-vh">Where</span></dt><dd>' + esc(x.where) + (x.travel ? '<span>' + esc(x.travel) + '</span>' : '') + '</dd></div>' +
+        (cost ? '<div><dt><span class="op-dollar" aria-hidden="true">$</span><span class="out-vh">Cost</span></dt><dd>' + esc(cost) + '</dd></div>' : '') + '</dl>' +
+      (x.why ? '<p class="op-why">' + esc(x.why) + '</p>' : '') +
+      (x.tip ? '<p class="op-tip"><strong>Tip:</strong> ' + esc(x.tip) + '</p>' : '') +
+      (x.buzz ? '<p class="op-buzz">' + icon('chart') + '<span>' + esc(x.buzz) + (x.buzzUrl ? ' <a href="' + esc(x.buzzUrl) + '" target="_blank" rel="noopener noreferrer">Source</a>' : '') + '</span></p>' : '') +
+      (g ? '<p class="op-who">' + g.who.map((p) => av(p, true)).join('') + '<span>' + esc(outWho(g)) + '</span></p>' : '') +
+      (S.readOnly ? '' : '<button type="button" class="btn btn-primary btn-block op-go" data-act="outgo" data-arg="' + esc(x.key) + '" aria-pressed="' + mine + '">' + icon(mine ? 'check' : 'heart') + '<span>' + (mine ? 'Going' : 'Let\'s go') + '</span></button>') +
+      '<div class="op-acts"><button type="button" class="op-act" data-act="outcal" data-arg="' + esc(x.key) + '">' + icon('cal') + '<span>Calendar</span></button>' +
+        '<a class="op-act" href="' + esc(mapsUrl(x)) + '" target="_blank" rel="noopener noreferrer">' + icon('pin') + '<span>Map</span></a>' +
+        (x.url ? '<a class="op-act" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + icon('arrow') + '<span>Details</span></a>' : '') + '</div>' +
+      '<div class="op-nav"><button type="button" class="op-step" data-act="outstep" data-arg="-1" aria-label="Previous pick"' + (i > 0 ? '' : ' disabled') + '>' + icon('left') + '<span>Previous</span></button>' +
+        '<span class="op-pos" aria-live="polite">' + (i >= 0 ? (i + 1) + ' of ' + n : '') + '</span>' +
+        '<button type="button" class="op-step" data-act="outstep" data-arg="1" aria-label="Next pick"' + (i >= 0 && i < n - 1 ? '' : ' disabled') + '><span>Next</span>' + icon('right') + '</button></div>' +
+      '<button type="button" class="btn btn-secondary btn-block op-close" data-act="dlgclose">Close</button></div>';
+  }
+  /* Back to the pick's sheet after the calendar choice, if that's where you came from. */
+  function outBack() { const b = S.dialog && S.dialog.back; S.dialog = b && typeof b === 'object' ? { type: b.type, key: b.key } : null; }
+  /* The day strip keeps its place when the page redraws, and the chosen day stays in view. */
+  function outStripKeep() {
+    const s = root.querySelector('.out-days');
+    if (!s) return;
+    s.scrollLeft = S.outDaysX || 0;
+    const c = s.querySelector('[aria-pressed="true"]');
+    if (c && (c.offsetLeft < s.scrollLeft || c.offsetLeft + c.offsetWidth > s.scrollLeft + s.clientWidth)) s.scrollLeft = Math.max(0, c.offsetLeft - 16);
+    S.outDaysX = s.scrollLeft;
   }
   /* On Home: what we're going to this week, or else this week's top pick. */
   function outHomeCard() {
@@ -5255,7 +5326,7 @@
   function openDialog(d) { S.dialog = d; render(); }
   function closeDialog() {
     if (S.dialog && S.dialog.type === 'news' && !S.dialog.preview) markNewsSeen(S.dialog.id);
-    S.dialog = S.dialog && S.dialog.back ? { type: S.dialog.back } : null;
+    S.dialog = S.dialog && S.dialog.back ? (typeof S.dialog.back === 'object' ? { type: S.dialog.back.type, key: S.dialog.back.key } : { type: S.dialog.back }) : null;
     render();
   }
   function markNewsSeen(id) {
@@ -5280,6 +5351,9 @@
       const desc = e.kind === 'settlement' ? nm(payerOf(e)) + ' paid ' + nm(other(payerOf(e))) : e.kind === 'rent' ? 'Rent from ' + nm(payerOf(e)) + ' to ' + nm(other(payerOf(e))) : e.title || 'Spend';
       body = '<h2 id="dlgT">' + (e.kind === 'rent' ? 'Remove this rent?' : 'Delete this ' + what + '?') + '</h2><p>' + esc(desc) + ', ' + L.fmt(e.amount) + ' on ' + esc(L.fmtDay(e.date)) + '. ' +
         (e.source === 'rent' ? 'It won\'t be added again for that week.' : 'This can\'t be undone.') + '</p>' + actions('Keep it', 'dlgdelete', e.kind === 'rent' ? 'Remove rent' : 'Delete ' + what, true);
+    } else if (d.type === 'outpick') {
+      body = outPickDialog(d);
+      if (!body) { S.dialog = null; return ''; }
     } else if (d.type === 'outcal') {
       body = outCalDialog(d);
       if (!body) { S.dialog = null; return ''; }
@@ -5358,7 +5432,7 @@
     if (v === 'newsedit') { S.newsEdit = null; S.newsId = null; }
     if (v === 'cal' || v === 'deals') { if (!S.cal) initCal(); else if (v !== S.view) S.cal.picked = false; }
     if (v === 'deals' || v === 'tcn') loadFeed();
-    if (v === 'out') { S.outF = 'all'; loadOut(); }
+    if (v === 'out') { S.outF = 'all'; S.outDay = 'all'; S.outDaysX = 0; loadOut(); }
     if (v === 'recap') { S.recapOffset = S.view === 'home' ? -1 : 0; S.insMode = 'month'; v = 'insights'; }
     else if (v === 'insights' && S.view !== 'insights') { S.recapOffset = 0; S.insYearOff = 0; S.insSel = null; S.insDay = null; }
     if (v !== 'add') S.add = null;
@@ -5370,9 +5444,17 @@
     go: (v) => go(v),
     outgo: (k) => outGo(k),
     outf: (f) => { if (OUT_FILTERS.some((o) => o[0] === f)) { S.outF = f; render(); } },
-    outcal: (k) => openDialog({ type: 'outcal', key: k }),
+    outmonth: (m) => { if (/^\d{4}-\d{2}$/.test(m || '')) { S.outM = m; S.outDay = 'all'; S.outDaysX = 0; render(); } },
+    outday: (d) => { if (d === 'all' || ISO_DAY.test(d || '')) { S.outDay = d; render(); } },
+    outpick: (k) => { if (OUT_KEY.test(k || '')) openDialog({ type: 'outpick', key: k }); },
+    outstep: (n) => {
+      const d = S.dialog, o = outScope().order, i = d && d.type === 'outpick' ? o.indexOf(d.key) : -1, j = i + (Number(n) > 0 ? 1 : -1);
+      if (i >= 0 && j >= 0 && j < o.length) { d.key = o[j]; render(); }
+    },
+    outmore: (id) => { if (['plans', 'notes', 'finds'].indexOf(id) >= 0) { S.outOpen = Object.assign({}, S.outOpen, { [id]: !(S.outOpen && S.outOpen[id]) }); render(); } },
+    outcal: (k) => openDialog({ type: 'outcal', key: k, back: S.dialog && S.dialog.type === 'outpick' ? { type: 'outpick', key: S.dialog.key } : null }),
     outics: (k) => outIcsSave(k),
-    outgcal: (k) => { const x = outItems().filter((i) => i.key === k)[0]; if (x) window.open(gcalUrl(x), '_blank', 'noopener'); S.dialog = null; render(); },
+    outgcal: (k) => { const x = outItems().filter((i) => i.key === k)[0]; if (x) window.open(gcalUrl(x), '_blank', 'noopener'); outBack(); render(); },
     outreload: () => { loadOut(true); render(); },
     outfinds: () => { S.outFindsAll = !S.outFindsAll; render(); },
     add: () => openAdd({}),
@@ -6009,6 +6091,7 @@
   /* ---------- events ---------- */
   /* A shop photo that won't load steps aside, leaving its space. */
   document.addEventListener('error', (ev) => { const el = ev.target; if (el && el.classList && el.classList.contains('sp-img')) el.classList.add('gone'); }, true);
+  document.addEventListener('scroll', (ev) => { const el = ev.target; if (el && el.classList && el.classList.contains('out-days')) S.outDaysX = el.scrollLeft; }, true);
   document.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-act]');
     if (!el || !root.contains(el) || el.disabled) return;

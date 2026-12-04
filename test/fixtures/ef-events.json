@@ -1,0 +1,44 @@
+{
+  "@attributes": { "count": 7 },
+  "events": [
+    {
+      "id": 912001, "url": "https://www.eventfinda.com.au/2026/carols-in-the-domain/sydney", "url_slug": "carols-in-the-domain",
+      "name": "Carols in the Domain", "datetime_start": "2026-12-19 19:30:00", "datetime_end": "2026-12-19 22:00:00",
+      "datetime_summary": "Sat 19 Dec 7:30pm", "location_summary": "The Domain, Sydney CBD, Sydney",
+      "point": { "lat": -33.8696, "lng": 151.2156 }, "is_free": 1, "is_cancelled": 0,
+      "location": { "id": 1, "name": "The Domain" }, "category": { "id": 2, "name": "Concerts & Gig Guide" }
+    },
+    {
+      "id": 912002, "url": "http://www.eventfinda.com.au/2026/summer-light-exhibition/sydney", "url_slug": "summer-light-exhibition",
+      "name": "Summer Light: Photographs &amp; Film", "datetime_start": "2026-11-20 10:00:00", "datetime_end": "2027-01-26 17:00:00",
+      "location_summary": "Art Gallery of NSW, Sydney CBD, Sydney", "point": { "lat": -33.8688, "lng": 151.2173 }, "is_free": 0,
+      "location": { "id": 3, "name": "Art Gallery of NSW" }, "category": { "id": 4, "name": "Exhibitions" }
+    },
+    {
+      "id": 912003, "url": "https://www.eventfinda.com.au/2026/makers-market/parramatta",
+      "name": "Parramatta Makers Market", "datetime_start": "2026-12-12 09:00:00", "datetime_end": "2026-12-12 15:00:00",
+      "location_summary": "Parramatta Square, Parramatta", "is_free": "1",
+      "category": { "id": 5, "name": "Christmas Markets" }
+    },
+    {
+      "id": 912004, "url": "https://www.eventfinda.com.au/2026/cancelled-show/sydney",
+      "name": "A Show That Was Called Off", "datetime_start": "2026-12-15 20:00:00", "is_cancelled": 1,
+      "location_summary": "Enmore Theatre, Newtown, Sydney"
+    },
+    {
+      "id": 912005, "url": "https://tickets.example.com/elsewhere",
+      "name": "Somewhere Else Entirely", "datetime_start": "2026-12-16 20:00:00", "location_summary": "Somewhere, Sydney"
+    },
+    {
+      "id": 912001, "url": "https://www.eventfinda.com.au/2026/carols-in-the-domain/sydney",
+      "name": "Carols in the Domain", "datetime_start": "2026-12-19 19:30:00", "location_summary": "The Domain, Sydney CBD, Sydney"
+    },
+    {
+      "id": 912006, "url": "https://www.eventfinda.com.au/2026/car-park-pass/sydney",
+      "name": "Event Car Park Pass", "datetime_start": "2026-12-19 17:00:00", "location_summary": "Moore Park, Sydney"
+    },
+    {
+      "id": 912007, "url": "https://www.eventfinda.com.au/2026/no-date/sydney", "name": "No Date Yet", "location_summary": "Sydney"
+    }
+  ]
+}

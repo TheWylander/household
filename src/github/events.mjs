@@ -4,6 +4,8 @@
      - Concrete Playground Sydney and Secret Sydney: their RSS feeds (new events, openings, festive finds)
      - Google Trends: Australia's "Trending now" RSS feed (searches taking off, with the news behind them)
      - Ticketmaster Discovery API: shows within 30 km of the city for the next 60 days (free key, secret TICKETMASTER_KEY)
+     - Eventfinda API: local listings within 30 km for the next 45 days, each linking back to eventfinda.com.au
+       (free developer access; secrets EVENTFINDA_USER and EVENTFINDA_PASS, the API username and password)
      - Transport for NSW Trip Planner: public transport minutes to the usual event spots and to each show's venue
        (free key TFNSW_KEY, plus HOME_PLACE, the station travel starts from; both secrets), worked out weekly
    The feeds work with no secrets at all. Keys and HOME_PLACE never go into events.json or the log; travel times are
@@ -22,9 +24,10 @@ export const FEEDS = [
 export const TRENDS = 'https://trends.google.com/trending/rss?geo=AU';
 export const TM = 'https://app.ticketmaster.com/discovery/v2/events.json';
 export const TP = 'https://api.transport.nsw.gov.au/v1/tp/';
+export const EF = 'https://api.eventfinda.com.au/v2/events.json';
 /* The middle of the city (Town Hall), for "within 30 km". */
 export const CITY = { lat: -33.8732, lon: 151.2061 };
-const DAYS_AHEAD = 60, ARTICLE_DAYS = 45, RADIUS_KM = 30;
+const DAYS_AHEAD = 60, ARTICLE_DAYS = 45, RADIUS_KM = 30, LISTING_DAYS = 45, LISTING_CAP = 150, EF_ROWS = 20;
 
 /* ---------- text ---------- */
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '...' };
@@ -145,6 +148,52 @@ export function tmEvents(list) {
   return out.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
 
+/* ---------- Eventfinda ---------- */
+/* Listings within 30 km of the city for the next 45 days, soonest first. The API allows 20 a page and one request a
+   second; the username and password go in a Basic header and nowhere else. */
+export function efUrl(now, offset) {
+  const today = sydneyDay(now);
+  const q = new URLSearchParams({ point: CITY.lat + ',' + CITY.lon, radius: String(RADIUS_KM), order: 'date', rows: String(EF_ROWS),
+    offset: String(offset), start_date: today, end_date: addDays(today, LISTING_DAYS) });
+  return EF + '?' + q.toString();
+}
+const efAuth = (user, pass) => 'Basic ' + Buffer.from(user + ':' + pass).toString('base64');
+const EF_LINK = /^https:\/\/(www\.)?eventfinda\.com\.au\/[^\s"'<>]*$/i;
+const efWhen = (s) => { const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(String(s || '')); return m ? { day: m[1], time: m[2] ? m[2] + ':' + m[3] : '' } : null; };
+/* One row a listing: date is its first day, start its start time, end its last day when it runs over several. */
+export function efListings(list) {
+  const seen = new Set(), out = [];
+  (Array.isArray(list) ? list : []).forEach((e) => {
+    if (!e || typeof e !== 'object' || e.id == null || !e.name || SKIP.test(e.name)) return;
+    if (e.is_cancelled === true || e.is_cancelled === 1 || e.is_cancelled === '1') return;
+    const id = clip(e.id, 40), a = efWhen(e.datetime_start), b = efWhen(e.datetime_end);
+    const link = String(e.url || '').replace(/^http:\/\/(www\.)?eventfinda\.com\.au\//i, 'https://www.eventfinda.com.au/');
+    if (seen.has(id) || !a || !EF_LINK.test(link)) return;
+    seen.add(id);
+    const loc = e.location && typeof e.location === 'object' ? e.location : {}, cat = e.category && typeof e.category === 'object' ? e.category : {};
+    const parts = text(e.location_summary).split(/\s*,\s*/).filter(Boolean), title = clip(text(e.name), 160);
+    const row = { src: 'Eventfinda', id, title, link: clip(link, 400), date: a.day };
+    if (a.time && a.time !== '00:00') row.start = a.time;
+    if (b && b.day > a.day) row.end = b.day;
+    row.where = clip(text(loc.name) || parts[0] || '', 120);
+    if (parts.length >= 3) row.suburb = clip(parts[parts.length - 2], 60);
+    if (e.is_free === true || e.is_free === 1 || e.is_free === '1') row.free = true;
+    row.festive = FESTIVE.test(title + ' ' + text(cat.name));
+    const p = e.point || {}, lat = Number(p.lat), lon = Number(p.lng != null ? p.lng : p.lon);
+    if (isFinite(lat) && isFinite(lon) && lat && lon) { row.lat = +lat.toFixed(5); row.lon = +lon.toFixed(5); }
+    out.push(row);
+  });
+  return out.sort((x, y) => (x.date + (x.start || '')).localeCompare(y.date + (y.start || '')));
+}
+/* Today's listings replace earlier copies; earlier ones stay until they've finished; at most 150, soonest first. */
+export function mergeListings(fresh, prev, today) {
+  const by = new Map();
+  [...(Array.isArray(fresh) ? fresh : []), ...(Array.isArray(prev) ? prev : [])].forEach((x) => {
+    if (x && x.src === 'Eventfinda' && x.id && /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') && (x.end || x.date) >= today && !by.has(x.id)) by.set(x.id, x);
+  });
+  return [...by.values()].sort((x, y) => (x.date + (x.start || '')).localeCompare(y.date + (y.start || ''))).slice(0, LISTING_CAP);
+}
+
 /* ---------- Transport for NSW ---------- */
 /* Where Sydney's festivals, markets and shows usually are, for "about N minutes by public transport". */
 export const PLACES = [
@@ -209,9 +258,9 @@ export function mergeTrends(list, prev, today) {
 /* ---------- putting it together ---------- */
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const json = (t) => { try { return JSON.parse(t); } catch (e) { return null; } };
-export async function build({ prev = {}, now = new Date(), get, env = {}, wait = 300, log = () => {} }) {
+export async function build({ prev = {}, now = new Date(), get, env = {}, wait = 300, efWait = 1100, log = () => {} }) {
   const P = prev && typeof prev === 'object' ? prev : {};
-  const today = sydneyDay(now), out = { v: 1, updated: now.toISOString(), window: { from: today, to: addDays(today, DAYS_AHEAD) }, sources: {}, articles: [], trends: [], goingOut: [], events: [] };
+  const today = sydneyDay(now), out = { v: 1, updated: now.toISOString(), window: { from: today, to: addDays(today, DAYS_AHEAD) }, sources: {}, articles: [], trends: [], goingOut: [], events: [], listings: [] };
 
   for (const f of FEEDS) {
     const r = await get(f.url, { Accept: 'application/rss+xml, application/xml;q=0.9, */*;q=0.5' });
@@ -247,6 +296,34 @@ export async function build({ prev = {}, now = new Date(), get, env = {}, wait =
     }
     if (all.length || status === 200) { out.events = tmEvents(all); out.sources.tm = { ok: true, n: out.events.length, of: total }; }
     else { log('Ticketmaster not read (status ' + status + ')'); out.sources.tm = { ok: false, tried: status }; }
+  }
+
+  if (!env.EVENTFINDA_USER || !env.EVENTFINDA_PASS) out.sources.ef = { off: true };
+  else {
+    const h = { Accept: 'application/json', Authorization: efAuth(env.EVENTFINDA_USER, env.EVENTFINDA_PASS) }, all = [];
+    let offset = 0, count = Infinity, status = 0;
+    while (offset < count && offset < Math.ceil(LISTING_CAP / EF_ROWS) * EF_ROWS) {
+      if (offset) await pause(efWait);
+      const r = await get(efUrl(now, offset), h);
+      status = r ? r.status : 0;
+      const j = status === 200 ? json(r.text) : null;
+      if (!j) break;
+      const list = Array.isArray(j.events) ? j.events : j.events && Array.isArray(j.events.event) ? j.events.event : [];
+      all.push(...list);
+      const c = Number(j['@attributes'] && j['@attributes'].count);
+      count = isFinite(c) && c >= 0 ? c : all.length;
+      if (list.length < EF_ROWS) break;
+      offset += EF_ROWS;
+    }
+    if (all.length || status === 200) {
+      const fresh = efListings(all);
+      out.listings = mergeListings(fresh, P.listings, today);
+      out.sources.ef = { ok: true, n: fresh.length, of: isFinite(count) ? count : all.length };
+    } else {
+      log('Eventfinda not read (status ' + status + ')');
+      out.listings = mergeListings([], P.listings, today);
+      out.sources.ef = { ok: false, tried: status };
+    }
   }
 
   if (!env.TFNSW_KEY || !env.HOME_PLACE) out.sources.tfnsw = { off: true };
@@ -298,7 +375,8 @@ async function main() {
   const [prevPath = 'prev.json', outPath = 'out/events.json'] = process.argv.slice(2);
   let prev = {};
   try { prev = JSON.parse(await readFile(prevPath, 'utf8')); } catch (e) { prev = {}; }
-  const env = { TICKETMASTER_KEY: process.env.TICKETMASTER_KEY || '', TFNSW_KEY: process.env.TFNSW_KEY || '', HOME_PLACE: process.env.HOME_PLACE || '' };
+  const env = { TICKETMASTER_KEY: process.env.TICKETMASTER_KEY || '', TFNSW_KEY: process.env.TFNSW_KEY || '', HOME_PLACE: process.env.HOME_PLACE || '',
+    EVENTFINDA_USER: process.env.EVENTFINDA_USER || '', EVENTFINDA_PASS: process.env.EVENTFINDA_PASS || '' };
   const out = await build({ prev, get: realGet, env, log: (m) => console.log('::warning::' + m) });
   await mkdir(dirname(outPath), { recursive: true });
   await writeFile(outPath, JSON.stringify(out));
@@ -306,8 +384,8 @@ async function main() {
   const s = out.sources, say = (x, what) => (!x ? 'not run' : x.off ? 'no key yet' : x.ok ? x.n + ' ' + what : 'not read' + (x.tried ? ' (' + x.tried + ')' : ''));
   console.log('Concrete Playground: ' + say(s.cp, 'articles') + ' (' + out.articles.filter((a) => a.src === 'Concrete Playground' && a.festive).length + ' festive)' +
     ' | Secret Sydney: ' + say(s.ss, 'articles') + ' | Google Trends: ' + say(s.trends, 'searches') + (s.trends && s.trends.ok ? ' (' + s.trends.eventy + ' about events)' : '') +
-    ' | Ticketmaster: ' + say(s.tm, 'events') + ' | Travel times: ' + (s.tfnsw && s.tfnsw.off ? 'no key yet' : s.tfnsw && s.tfnsw.ok ? (s.tfnsw.places || 0) + ' spots, ' + s.tfnsw.n + ' venues' : 'not read' + (s.tfnsw && s.tfnsw.tried ? ' (' + s.tfnsw.tried + ')' : '')) +
-    ' | Kept: ' + out.articles.length + ' articles over 45 days, ' + out.goingOut.length + ' going-out searches');
+    ' | Ticketmaster: ' + say(s.tm, 'events') + ' | Eventfinda: ' + say(s.ef, 'listings') + ' | Travel times: ' + (s.tfnsw && s.tfnsw.off ? 'no key yet' : s.tfnsw && s.tfnsw.ok ? (s.tfnsw.places || 0) + ' spots, ' + s.tfnsw.n + ' venues' : 'not read' + (s.tfnsw && s.tfnsw.tried ? ' (' + s.tfnsw.tried + ')' : '')) +
+    ' | Kept: ' + out.articles.length + ' articles over 45 days, ' + out.goingOut.length + ' going-out searches, ' + out.listings.length + ' listings');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

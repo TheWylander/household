@@ -1,7 +1,8 @@
 # Collects what's on in Sydney and what's trending into events.json on the "events" branch, for the monthly
 # "Out and about" picks. Runs every morning, adding to what earlier runs found (45 days). Free on GitHub for public repos.
-# The RSS feeds (Concrete Playground, Secret Sydney, Google Trends) need nothing. Three optional secrets add more
+# The RSS feeds (Concrete Playground, Secret Sydney, Google Trends) need nothing. Optional secrets add more
 # (Settings > Secrets and variables > Actions): TICKETMASTER_KEY (free, developer.ticketmaster.com) adds shows,
+# EVENTFINDA_USER and EVENTFINDA_PASS (free, eventfinda.com.au/api/v2/index) add local listings,
 # TFNSW_KEY (free, opendata.transport.nsw.gov.au) and HOME_PLACE (the station travel starts from) add travel times.
 # Secrets never appear in events.json or the log.
 name: Events feed
@@ -40,6 +41,8 @@ jobs:
           TICKETMASTER_KEY: ${{ secrets.TICKETMASTER_KEY }}
           TFNSW_KEY: ${{ secrets.TFNSW_KEY }}
           HOME_PLACE: ${{ secrets.HOME_PLACE }}
+          EVENTFINDA_USER: ${{ secrets.EVENTFINDA_USER }}
+          EVENTFINDA_PASS: ${{ secrets.EVENTFINDA_PASS }}
         run: node .github/events/events.mjs prev.json out/events.json
       - name: Publish to the events branch
         env:

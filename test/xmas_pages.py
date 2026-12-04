@@ -67,7 +67,7 @@ def dressed(page):
     """How this screen wears Christmas: lights under its heading, or lights in its green card."""
     return page.evaluate("""() => ({
       garland: document.querySelectorAll('#app .garland .lights .b').length,
-      hero: document.querySelectorAll('#app .hero.xmas .lights .b, #app .out-hero.xmas .lights .b').length,
+      hero: document.querySelectorAll('#app .hero.xmas .lights .b, #app .out-strip.xmas .lights .b').length,
       dialog: document.querySelectorAll('#app .dialog .dlg-garland .lights .b').length,
       wide: document.documentElement.scrollWidth > window.innerWidth })""")
 
