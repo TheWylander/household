@@ -37,7 +37,7 @@
   },
   "xmas": {
     "label": "Christmas",
-    "vars": {"page": "#5C1322", "ground": "#FBF5EA", "card": "#FFFCF6", "ink": "#1C2A20", "ink2": "#4F5E52", "line": "#E6DCC8", "dash": "#DCCFB5", "input": "#7A8577", "track": "#EFE6D3",
+    "vars": {"page": "#5C1322", "ground": "#FBF5EA", "card": "#FFFCF6", "ink": "#1C2A20", "ink2": "#3F4C42", "line": "#E6DCC8", "dash": "#DCCFB5", "input": "#7A8577", "track": "#EFE6D3",
              "hi": "#F2C14E", "hiSoft": "#F8EACB", "add": "#D2473A", "errSoft": "#F7DAD4", "danger": "#A8322A", "ok": "#1E5A3D", "okSoft": "#DCEBDD", "focus": "#2F57A4"},
     "people": {"cobalt": {"main": "#2F57A4", "soft": "#DCE6F7", "on": "#FFFFFF", "label": "Blue"}, "coral": {"main": "#CC4234", "soft": "#F7DAD4", "on": "#FFFFFF", "label": "Cranberry"},
                "marigold": {"main": "#F2C14E", "soft": "#F8EACB", "on": "#1C2A20", "label": "Gold"}, "fern": {"main": "#1E5A3D", "soft": "#DCEBDD", "on": "#FFFFFF", "label": "Pine"}}

@@ -84,7 +84,7 @@
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
     { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home, and more Christmas', items: [
-      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, bills coming up, Out and about and Insights in short. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone, and the bar at the bottom now floats with round corners.'],
+      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, Out and about, and This month, which puts Insights and the bills coming up in one card, with the bills still to come on the same chart as what we\'ve spent. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone, and the bar at the bottom now floats with round corners.'],
       ['tree', 'More Christmas.', 'All December the app goes Christmas maroon, with snow falling behind everything and fairy lights that glow and twinkle. It all goes back to normal in January.'],
       ['pin', 'One line each.', 'Out and about now lists one pick per line, grouped by day, with the time and price up front. Long-running things like markets and light shows sit together under On for a while.'],
       ['cal', 'Pick a day.', 'Tap a day along the top to see only that night, or use All, Top picks, Near home, Free and Going to narrow it down. December and January each have their own tab.'],
@@ -1425,8 +1425,8 @@
        Sale days and specials live in Deals, and gift card savings in Insights. */
     out += balanceCard();
     out += outHomeCard();
-    if (C.home.recap !== false && pilot('insights')) out += homeInsights(p, t);
-    if (C.home.soon !== false) out += comingUpCard();
+    if (C.home.recap !== false && pilot('insights')) out += homeInsights(p, t, C.home.soon !== false);
+    else if (C.home.soon !== false) out += comingUpCard();
     if (!S.entries.length) {
       out += '<section class="card note-card"><h2>Start with one spend</h2><p>Tap the plus to add what you spent today, or bring in ' + (hasCard() ? esc(poss(nm(holder()))) + ' card statement' : 'a card statement') + ' from Settings, under Upload.</p></section>';
     }
@@ -1434,22 +1434,32 @@
   }
   /* Insights in short, on Home: this month so far against the same stretch of last month, the top three categories,
      and the way into the full page. */
-  function homeInsights(p, t) {
+  /* This month on Home, in one card: how it's going against last month, one chart of where it's gone (the top three
+     categories) with the bills still to come before the month ends hatched on the same scale, then what's coming up. */
+  function homeInsights(p, t, soon) {
     const list = spendsIn(p), total = sumAmt(list);
     const elapsed = Math.min(L.daysBetweenInclusive(p.start, p.end), L.daysBetweenInclusive(p.start, t));
     const prevP = L.shiftPeriod(p, -1), cutEnd = L.addDays(prevP.start, elapsed - 1);
     const prevTotal = sumAmt(spendsIn({ start: prevP.start, end: cutEnd < prevP.end ? cutEnd : prevP.end })), diff = total - prevTotal;
     const prevName = esc(L.periodLabel(prevP, t));
     const line = !total ? 'Nothing shared yet this month.'
-      : 'This month so far ' + L.fmtRound(total) + ' · ' + (!prevTotal ? 'nothing by this time in ' + prevName : Math.abs(diff) < 100 ? 'about the same as this time in ' + prevName
+      : L.fmtRound(total) + ' so far · ' + (!prevTotal ? 'nothing by this time in ' + prevName : Math.abs(diff) < 100 ? 'about the same as this time in ' + prevName
         : '<strong class="' + (diff < 0 ? 'less' : 'more') + '">' + L.fmtRound(Math.abs(diff)) + (diff < 0 ? ' less' : ' more') + '</strong> than this time in ' + prevName);
-    const cats = byCat(list), top = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).slice(0, 3), max = top.length ? cats[top[0]] : 1;
-    return '<section class="card bold home-ins" id="homeIns" aria-labelledby="homeInsH"><div class="card-head"><h2 id="homeInsH">Insights</h2>' +
+    const cats = byCat(list), top = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).slice(0, 3);
+    const rows = soon ? comingUpRows() : [];
+    const toCome = rows.filter((r) => !r.rent && r.when <= p.end).reduce((a, r) => a + r.amount, 0);
+    const approx = rows.some((r) => !r.rent && r.when <= p.end && r.approx);
+    const bars = top.map((c, i) => ({ n: esc(c), v: cats[c], cls: 'c' + i })).concat(toCome ? [{ n: 'Bills to come', v: toCome, cls: 'tocome', approx }] : []);
+    const max = bars.length ? Math.max(...bars.map((b) => b.v)) : 1;
+    const add = S.readOnly || !soon ? '' : '<button class="link sm" data-act="billsopen">Add a bill</button>';
+    return '<section class="card bold home-ins' + (soon ? ' soon' : '') + '" id="homeIns" aria-labelledby="homeInsH"><div class="card-head"><h2 id="homeInsH">This month</h2>' +
       '<button class="link sm" data-act="go" data-arg="insights">See all insights</button></div>' +
       '<p class="home-ins-line">' + line + '</p>' +
-      (top.length ? '<ul class="home-ins-cats">' + top.map((c, i) => '<li><span class="hi-n">' + esc(c) + '</span><span class="hi-bar" aria-hidden="true"><i class="c' + i + '" style="width:' + Math.max(4, Math.round(cats[c] / max * 100)) + '%"></i></span>' +
-        '<span class="hi-a">' + L.fmtRound(cats[c]) + '</span></li>').join('') + '</ul>' : '') +
-      '<p class="home-ins-links"><button class="link sm" data-act="go" data-arg="recap">How ' + prevName + ' went</button></p></section>';
+      (bars.length ? '<ul class="home-ins-cats">' + bars.map((b) => '<li' + (b.cls === 'tocome' ? ' class="tocome"' : '') + '><span class="hi-n">' + b.n + '</span><span class="hi-bar" aria-hidden="true"><i class="' + b.cls + '" style="width:' + Math.max(4, Math.round(b.v / max * 100)) + '%"></i></span>' +
+        '<span class="hi-a">' + (b.approx ? '<span class="sr">about </span><span aria-hidden="true">~</span>' : '') + L.fmtRound(b.v) + '</span></li>').join('') + '</ul>' : '') +
+      (soon ? '<div class="home-soon"><h3 class="home-soon-h">Coming up</h3>' + (rows.length ? soonListHtml(rows, t)
+        : '<p class="muted">Bills that repeat in your spends show up here before they\'re due.</p>') + '</div>' : '') +
+      '<p class="home-ins-links"><button class="link sm" data-act="go" data-arg="recap">How ' + prevName + ' went</button>' + add + '</p></section>';
   }
   function balanceCard() {
     const b = balance();
@@ -2815,10 +2825,13 @@
     const month = rows.filter((r) => !r.rent && daysTo(t, r.when) <= 30).reduce((a, r) => a + r.amount, 0);
     return '<section class="card soon"><div class="card-head"><h2>Coming up</h2>' + add + '</div>' +
       (month ? '<p class="muted soon-sum">About ' + L.fmtRound(month) + ' in bills over the next 30 days.</p>' : '') +
-      '<ul class="soon-list">' + rows.map((r) => '<li class="soon-row"><span class="soon-when' + (r.due ? ' due' : '') + '">' + esc(r.due ? 'Looks due' : whenLabel(r.when, t)) + '</span>' +
-        '<span class="soon-main"><span class="soon-n">' + esc(r.name) + '</span><span class="k">' + esc(r.sub) + '</span>' +
-        (r.key && !S.readOnly ? '<button class="link sm soon-x" data-act="billhide" data-arg="' + esc(r.key) + '">Not a bill</button>' : '') + '</span>' +
-        '<span class="soon-a">' + (r.approx ? '<span class="sr">about </span><span aria-hidden="true">~</span>' : '') + L.fmtRound(r.amount) + '</span></li>').join('') + '</ul></section>';
+      soonListHtml(rows, t) + '</section>';
+  }
+  function soonListHtml(rows, t) {
+    return '<ul class="soon-list">' + rows.map((r) => '<li class="soon-row"><span class="soon-when' + (r.due ? ' due' : '') + '">' + esc(r.due ? 'Looks due' : whenLabel(r.when, t)) + '</span>' +
+      '<span class="soon-main"><span class="soon-n">' + esc(r.name) + '</span><span class="k">' + esc(r.sub) + '</span>' +
+      (r.key && !S.readOnly ? '<button class="link sm soon-x" data-act="billhide" data-arg="' + esc(r.key) + '">Not a bill</button>' : '') + '</span>' +
+      '<span class="soon-a">' + (r.approx ? '<span class="sr">about </span><span aria-hidden="true">~</span>' : '') + L.fmtRound(r.amount) + '</span></li>').join('') + '</ul>';
   }
   function billsDialog(d) {
     const C = cfg(), t = today(), F = d.form;

@@ -87,15 +87,15 @@ def home_checks(a, xmas, tag):
     check(out.count() == 1 and 'Film in the park' in out.inner_text() and out.locator('.out-home-ic svg').count() == 1
           and (('xmas' in (out.get_attribute('class') or '')) == xmas), tag + ': the Out and about card with its icon tile')
     ins = a.locator('#homeIns')
-    check(ins.locator('.card-head h2').inner_text() == 'Insights' and ins.locator('.card-head [data-arg="insights"]').inner_text() == 'See all insights'
-          and 'bold' in (ins.get_attribute('class') or ''), tag + ': Insights with See all insights up top, in an outlined card')
+    check(ins.locator('.card-head h2').inner_text() == 'This month' and ins.locator('.home-soon').count() == 1 and ins.locator('.card-head [data-arg="insights"]').inner_text() == 'See all insights'
+          and 'bold' in (ins.get_attribute('class') or ''), tag + ': This month (Insights and Coming up) with See all insights up top, in an outlined card')
     bars = a.evaluate("() => [...document.querySelectorAll('#homeIns .hi-bar i')].map((i) => getComputedStyle(i).backgroundColor)")
     want = [style(a, '.sticker', 'backgroundColor')]
-    check(len(bars) == 3 and len(set(bars)) == 3, tag + ': three bars in three colours: ' + str(bars))
+    check(len(bars) >= 3 and len(set(bars[:3])) == 3, tag + ': three bars in three colours: ' + str(bars))
     order = a.evaluate("() => [...document.querySelectorAll('main > *')].map((x) => x.id || x.className.split(' ').slice(0, 3).join('.'))")
     idx = lambda f: next((i for i, x in enumerate(order) if f(x)), -1)
-    check(-1 < idx(lambda x: x == 'homeHero') < idx(lambda x: 'bal' in x) < idx(lambda x: 'out-home' in x) < idx(lambda x: x == 'homeIns') < idx(lambda x: 'soon' in x),
-          tag + ': in the design\'s order, budget, balance, Out and about, Insights, Coming up: ' + str(order)[:200])
+    check(-1 < idx(lambda x: x == 'homeHero') < idx(lambda x: 'bal' in x) < idx(lambda x: 'out-home' in x) < idx(lambda x: x == 'homeIns') and idx(lambda x: 'soon' in x) == -1,
+          tag + ': in the design\'s order, budget, balance, Out and about, then This month with Coming up inside it: ' + str(order)[:200])
     over = a.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
     check(over, tag + ': nothing pokes out sideways')
 

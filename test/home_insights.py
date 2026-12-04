@@ -110,16 +110,20 @@ try:
         # ---------- the section on Home ----------
         sec = a.locator('#homeIns')
         t = sec.inner_text() if sec.count() else ''
-        check(sec.count() == 1 and t.startswith('Insights'), 'Home has a short Insights section')
+        check(sec.count() == 1 and t.startswith('This month') and sec.locator('.home-soon .home-soon-h').inner_text() == 'Coming up' and a.locator('main > section.soon').count() == 1,
+              'Home has one This month card, with Insights and Coming up together')
         line = sec.locator('.home-ins-line')
-        check(line.inner_text() == 'This month so far $520 · $320 more than this time in ' + PREV_START.strftime('%B') and line.locator('strong.more').inner_text() == '$320 more'
+        check(line.inner_text() == '$520 so far · $320 more than this time in ' + PREV_START.strftime('%B') and line.locator('strong.more').inner_text() == '$320 more'
               and sec.locator('.card-head [data-act="go"][data-arg="insights"]').inner_text() == 'See all insights',
               "this month so far against the same stretch of last month (a spend later last month doesn't count): " + t.replace('\n', ' | ')[:200])
         rows = [r.replace('\n', ' | ').replace('\t', ' | ') for r in sec.locator('.home-ins-cats li').all_inner_texts()]
-        check(len(rows) == 3 and rows[0].startswith('Groceries') and '$300' in rows[0] and rows[1].startswith('Eating out') and '$120' in rows[1]
+        check(len(rows) in (3, 4) and (len(rows) == 3 or rows[3].startswith('Bills to come')) and rows[0].startswith('Groceries') and '$300' in rows[0] and rows[1].startswith('Eating out') and '$120' in rows[1]
               and rows[2].startswith('Home') and '$80' in rows[2], 'the top three categories with their amounts: ' + str(rows))
-        widths = a.evaluate("() => [...document.querySelectorAll('#homeIns .hi-bar i')].map((i) => i.style.width)")
-        check(widths == ['100%', '40%', '27%'], 'bars in proportion: ' + str(widths))
+        bars = a.evaluate("() => [...document.querySelectorAll('#homeIns .hi-bar i')].map((i) => [i.className, parseInt(i.style.width, 10)])")
+        vals = [300, 120, 80] + ([None] if len(bars) == 4 else [])
+        top = max(b[1] for b in bars)
+        check(top == 100 and abs(bars[1][1] / bars[0][1] - 0.4) < 0.03 and abs(bars[2][1] / bars[0][1] - 80 / 300) < 0.03 and (len(bars) == 3 or bars[3][0] == 'tocome'),
+              'bars in proportion, on one scale with the bills to come: ' + str(bars))
         order = a.evaluate("() => [...document.querySelectorAll('main > section, main > button, main > div')].map((x) => x.id || x.className.split(' ').slice(0, 3).join('.'))")
         check(order.index('homeIns') > next(i for i, x in enumerate(order) if 'bal' in x) and order.index('homeIns') < next((i for i, x in enumerate(order) if 'soon' in x), 99),
               'tucked under the main cards, before Coming up: ' + str(order))
@@ -152,8 +156,18 @@ try:
         act(a, 'go', 'home', wait=300)
         check(a.locator('#homeIns').count() == 0, "with Insights switched off for Home, the section isn't there")
         db['hh/settings']['home']['recap'] = True
+        # a bill due before the month ends: hatched on the same chart, and listed under Coming up
+        due = min(TODAY + timedelta(days=3), (TODAY.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1))
+        db['hh/settings']['bills'] = [{'id': 'b1', 'name': 'Strata', 'amount': 65000, 'every': 'quarter', 'from': due.isoformat()}]
         a.evaluate("(d) => localStorage.setItem('__fbdb', JSON.stringify(d))", db)
         a.reload(); a.wait_for_timeout(800)
+        act(a, 'go', 'home', wait=300)
+        sec = a.locator('#homeIns')
+        rows = [r.replace('\n', ' | ') for r in sec.locator('.home-ins-cats li').all_inner_texts()]
+        tocome = sec.locator('.hi-bar i.tocome')
+        check(len(rows) == 4 and rows[3].startswith('Bills to come') and '$650' in rows[3] and tocome.count() == 1 and tocome.evaluate('(i) => i.style.width') == '100%'
+              and 'Strata' in sec.locator('.home-soon').inner_text(), 'a bill due this month joins the chart, hatched on the same scale, and shows under Coming up: ' + str(rows))
+        sec.screenshot(path=str(SHOTS / 'home-this-month.png'))
 
         a.set_viewport_size({'width': 375, 'height': 812}); a.wait_for_timeout(300)
         fits = a.evaluate("() => [...document.querySelectorAll('.nav-i span')].every((s) => s.scrollWidth <= s.parentElement.clientWidth)")

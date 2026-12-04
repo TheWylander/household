@@ -891,9 +891,9 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
    these add the lights, snow and a few festive touches. */
 html.xmas .nav-add { color: #FFF7EA; }
 .hero.xmas { background: #1E5A3D; color: #FFF7EA; padding-top: 50px; }
-.hero.xmas .hero-k, .hero.xmas .hero-sub, .hero.xmas .hero-foot, .hero.xmas .hint, .hero.xmas .link { color: #F3E6CF; }
+.hero.xmas .hero-k, .hero.xmas .hero-sub, .hero.xmas .hero-foot, .hero.xmas .hint, .hero.xmas .link { color: #FFF1DC; }
 .hero.xmas .hero-v.over { color: #FFB4A8; }
-.hero.xmas .meter { background: #F3E6CF; border-color: #0D2A1C; }
+.hero.xmas .meter { background: #FFF1DC; border-color: #0D2A1C; }
 .hero.xmas .meter > span { background: #F2C14E; border-right: 2px solid #0D2A1C; }
 .hero.xmas .sticker { border-color: #0D2A1C; box-shadow: 0 3px 0 #0D2A1C; }
 .hero.xmas .snow, .loading.xmas .snow { position: absolute; inset: 0; pointer-events: none; opacity: .5;
@@ -902,14 +902,14 @@ html.xmas .nav-add { color: #FFF7EA; }
 .hero.xmas > :not(.lights):not(.snow) { position: relative; }
 .hero.xmas > .lights { position: absolute; top: 0; left: 0; }
 .hero.xmas > .snow { position: absolute; inset: 0; }
-.hero.xmas .hero-foot > :not(.sticker) { color: #F3E6CF; }
+.hero.xmas .hero-foot > :not(.sticker) { color: #FFF1DC; }
 .xmas-cd { color: #A8322A; white-space: nowrap; }
 .xmas-cd .ic { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
 .cal-day.xday { background: var(--marigold); border-color: var(--ink); }
 .dot.xday { width: 9px; height: 9px; background: var(--marigold); box-shadow: 0 0 0 1.5px var(--ink); }
 .loading.xmas { position: fixed; inset: 0; z-index: 1; min-height: 0; overflow: hidden; background: #1E5A3D; color: #FFF7EA; }
 .loading.xmas > :not(.lights):not(.snow) { position: relative; }
-.loading.xmas .muted { color: #F3E6CF; }
+.loading.xmas .muted { color: #FFF1DC; }
 .loading.xmas .blob { background: #F2C14E; }
 
 /* ---------- nav and Home insights ---------- */
@@ -940,7 +940,7 @@ html.xmas .setup h1, html.xmas .welcome h1 { color: #1E5A3D; }
 .hero.xmas .tab-total { color: #FFF7EA; }
 .hero.xmas .entry { border-top-color: rgba(255, 247, 234, .3); }
 .hero.xmas .e-title, .hero.xmas .e-amt { color: #FFF7EA; }
-.hero.xmas .e-meta, .hero.xmas .link { color: #F3E6CF; }
+.hero.xmas .e-meta, .hero.xmas .link { color: #FFF1DC; }
 /* Dialogs and bottom sheets: a string of lights along the top edge */
 .dialog .dlg-garland { position: relative; height: 30px; margin: -22px -18px 4px; overflow: hidden; border-radius: 26px 26px 0 0; background: #1E5A3D; pointer-events: none; }
 .dialog .dlg-garland .lights { height: 34px; }
@@ -992,7 +992,7 @@ html.xmas .banner { background: #F8EACB; }
 #insHero .hero-v { font-size: 48px; }
 #insHero .meter { height: 12px; }
 .ins-vs { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--ink2); }
-.hero.xmas .ins-vs { color: #F3E6CF; }
+.hero.xmas .ins-vs { color: #FFF1DC; }
 .ins-cats .ins-row { display: grid; grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 4.2rem; align-items: center; gap: 4px 10px; min-height: 36px; margin: 0; font-size: 14px; font-weight: 700; }
 .ins-row-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ins-row-bar { display: block; height: 12px; border-radius: 999px; background: var(--track); border: 1.5px solid var(--ink); overflow: hidden; }
@@ -1298,3 +1298,16 @@ html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0
 .dialog { bottom: max(10px, calc(var(--sab) - 14px)); width: min(468px, calc(100% - 20px)); max-height: calc(90vh - 10px); border-bottom: 2px solid var(--ink); border-radius: 30px; padding-bottom: 20px; box-shadow: 0 4px 0 var(--ink); }
 .dialog .dlg-garland { border-radius: 28px 28px 0 0; }
 .kb-open .dialog { bottom: var(--kb, 0px); box-shadow: none; }
+
+/* ---------- This month on Home: Insights and Coming up in one card ---------- */
+/* The bills still to come share the chart's scale with what's been spent, hatched so they read as not spent yet. */
+.home-ins-cats li.tocome .hi-n { color: var(--ink2); }
+.hi-bar i.tocome { background: repeating-linear-gradient(135deg, var(--ink2) 0 3px, transparent 3px 7px); border-radius: 999px; }
+.home-soon { margin: 6px 0 8px; padding-top: 10px; border-top: 2px dashed var(--line); }
+.home-soon-h { margin: 0 0 2px; font-size: 17px; }
+.home-soon .soon-row { padding: 8px 0; }
+/* Words that pop on the maroon: the quieter ink is darker in December (7:1 or more on every card), and the Out and
+   about card is gold, so it stands out from the maroon instead of blending into it. */
+html.xmas .out-home.xmas { background: #F2C14E; color: #1C2A20; }
+html.xmas .out-home.xmas .k { color: #3A3418; }
+html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
