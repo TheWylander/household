@@ -149,6 +149,7 @@ try:
         check(titled(a, 'Concert tickets')[0].get('offBudget') is True, 'unticked again')
 
         # ---------- Insights ----------
+        act(a, 'go', 'home')
         act(a, 'go', 'insights')
         hero = a.locator('.hero').first.inner_text().replace('\n', ' | ')
         check('$200' in hero and '$80 counts towards the $2,000 budget' in hero and 'Under by $1,920' in hero,

@@ -184,8 +184,10 @@ try:
         web = d.get('shared/web') or {}
         check(len(web.get('items') or []) == 1 and 'hid' not in web, 'the website specials became the shared copy, without saying whose household')
         check(H.get('label') == 'Ari & Noor', 'the household is labelled with both names: ' + str(H.get('label')))
-        check(a.locator('.nav [data-arg="insights"]').count() == 1, 'Insights is still in the bottom bar')
-        check(a.locator('.nav [data-arg="out"]').count() == 1, 'and Out and about is on for the household we started with, without switching it on')
+        check(a.locator('.nav [data-arg="out"]').count() == 1, 'Out and about is on for the household we started with, without switching it on')
+        check(a.locator('.nav [data-arg="insights"]').count() == 0 and a.locator('#homeIns [data-act="go"][data-arg="insights"]').count() == 1,
+              'so Insights moves from the bar to a short section on Home')
+        check([x.split('\n')[0].strip() for x in a.locator('.nav .nav-i').all_inner_texts()] == ['Home', 'Calendar', 'Out', 'Deals'], 'two each side of the +: ' + str(a.locator('.nav .nav-i').all_inner_texts()))
         check('Get set up' not in t, 'no getting-started list for the original household')
         act(a, 'go', 'settings')
         t = text(a)

@@ -867,11 +867,6 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
 
 /* ---------- out and about ---------- */
 /* Christmas dress for December: a pine-green card with a string of lights, a calendar date in red. */
-.nav.six { display: grid; grid-template-columns: 3fr 3fr 72px 2fr 2fr 2fr; align-items: end; }
-.nav.six .nav-add { margin: -28px auto 4px; }
-.nav.six .nav-i { min-width: 0; font-size: 11.5px; }
-.nav.six .nav-i span { white-space: nowrap; }
-.nav.six .nav-i.on::before { width: 46px; }
 .out-hero { position: relative; overflow: hidden; background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 30px; padding: 20px 20px 18px; margin: 0 0 16px; box-shadow: 0 6px 0 var(--ink); }
 .out-hero.xmas { background: #1E5A3D; color: #FFF7EA; padding-top: 50px; }
 .out-hero > :not(.lights):not(.snow) { position: relative; }
@@ -979,3 +974,42 @@ html.xmas .nav-add { color: #FFF7EA; }
 .loading.xmas > :not(.lights):not(.snow) { position: relative; }
 .loading.xmas .muted { color: #F3E6CF; }
 .loading.xmas .blob { background: #F2C14E; }
+
+/* ---------- nav and Home insights ---------- */
+.home-ins .card-head { margin-bottom: 6px; }
+.home-ins-line { font-weight: 700; margin-bottom: 12px; }
+.home-ins-cats { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.home-ins-cats li { display: grid; grid-template-columns: minmax(0, 7rem) 1fr auto; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+.hi-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hi-bar { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.hi-bar i { display: block; height: 100%; border-radius: 999px; background: var(--me); }
+.hi-a { font-weight: 800; font-variant-numeric: tabular-nums; }
+.home-ins-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+
+/* ---------- Christmas on every page ---------- */
+/* December only (html.xmas): lights under each page's heading, a faint snowfall on the page, pine-green totals with
+   lights, lights along the top of dialogs, festive toasts and small trees by the card headings. */
+html.xmas body { background-image: radial-gradient(circle, rgba(30, 90, 61, .08) 1.3px, transparent 1.8px), radial-gradient(circle, rgba(168, 50, 42, .06) 1.1px, transparent 1.6px);
+  background-size: 46px 46px, 71px 71px; background-position: 8px 14px, 31px 43px; }
+.garland { position: relative; height: 40px; margin: -10px -6px 6px; pointer-events: none; }
+.garland .lights { height: 40px; }
+.setup > .garland, .welcome > .garland { margin: -8px -4px 12px; }
+html.xmas .top .eyebrow { color: #A8322A; }
+html.xmas .top .eyebrow .xmas-cd { color: #A8322A; }
+html.xmas .card-head h2::before { content: ''; display: inline-block; width: 15px; height: 17px; margin-right: 7px; vertical-align: -1px;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M12 1.5 17 8.3h-2.7l4.2 5.5h-2.9l3.8 5.1H4.6l3.8-5.1H5.5l4.2-5.5H7z' fill='%231E5A3D'/%3E%3Crect x='10.6' y='18.6' width='2.8' height='5' rx='1' fill='%23A8322A'/%3E%3C/svg%3E"); }
+html.xmas .setup h1, html.xmas .welcome h1 { color: #1E5A3D; }
+/* The other big totals (Insights, the day tab) match Home's green card */
+.hero.xmas .tab-total { color: #FFF7EA; }
+.hero.xmas .entry { border-top-color: rgba(255, 247, 234, .3); }
+.hero.xmas .e-title, .hero.xmas .e-amt { color: #FFF7EA; }
+.hero.xmas .e-meta, .hero.xmas .link { color: #F3E6CF; }
+/* Dialogs and bottom sheets: a string of lights along the top edge */
+.dialog .dlg-garland { position: relative; height: 30px; margin: -22px -18px 4px; overflow: hidden; border-radius: 26px 26px 0 0; background: #1E5A3D; pointer-events: none; }
+.dialog .dlg-garland .lights { height: 34px; }
+/* Toasts in pine with a cranberry ledge */
+html.xmas .toast { background: #1E5A3D; color: #FFF7EA; box-shadow: 0 4px 0 #A8322A; }
+html.xmas .banner { background: #F8EACB; }
+/* The countdown wraps under the greeting on a narrow phone rather than pushing the heading off the screen */
+.top .xmas-cd { white-space: normal; }
+.top > div:first-child { min-width: 0; }

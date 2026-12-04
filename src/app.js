@@ -85,6 +85,7 @@
   const RELEASES_ALL = [
     { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Christmas in Two of Us', items: [
       ['tree', 'Christmas in Two of Us.', 'For December the app dresses up in pine green, cranberry and gold, with fairy lights on Home and a countdown to Christmas. It goes back to our usual colours on 1 January, or switch it off any time in Customise.'],
+      ['chart', 'Insights on Home.', 'The bar is back to two each side of the +, with Out and Deals on the right. Insights now sits on Home as a short summary, and Settings opens the full page.'],
       ['star', 'A Christmas icon.', 'There\'s a bauble icon for December. To see it on your Home Screen, remove Two of Us and add it again from Safari, then sign in.'],
       ['pin', 'Out and about.', 'A new tab for things to do around Sydney, dressed up for Christmas. Each month brings new picks, like twilight markets, carols and outdoor films, with the times, the price and how long it takes to get there.'],
       ['heart', 'Let\'s go.', 'Tap Let\'s go on anything you like the look of. It shows on both our phones, and the night gets a dot in the Calendar.'],
@@ -263,7 +264,9 @@
     if (!festive(today()) || !SCHEMES.xmas) return false;
     if (S.view === 'custom' && S.draft && S.settings && S.me) return S.draft.festive !== false;
     if (S.settings) return cfg().festive;
-    return lsGet('hh.xmas') === '1';
+    /* Before the data is in: what this phone last showed, and on for a phone that hasn't opened the app yet. */
+    const seen = lsGet('hh.xmas');
+    return seen === null || seen === '1';
   }
   function schemeKey() {
     if (xmasOn()) return 'xmas';
@@ -937,7 +940,7 @@
     const regions = root.querySelectorAll('[data-live]');
     if (!regions.length) return;
     const tmp = document.createElement('div');
-    tmp.innerHTML = buildHtml();
+    tmp.innerHTML = dress(buildHtml());
     regions.forEach((el) => {
       if (el.contains(active)) return;
       const fresh = tmp.querySelector('[data-live="' + el.getAttribute('data-live') + '"]');
@@ -945,10 +948,26 @@
     });
   }
   let shownWelcome = null;
+  /* In December every screen wears Christmas: a string of fairy lights under the page's heading (or at the top of a
+     screen without one, like signing in), the other big totals in pine green with lights, and lights along the top of
+     a dialog. Done here, on the finished page, so each screen gets it without its own code. Home and Out and about
+     already carry lights in their own green card, so they don't get a second string. */
+  const GARLAND = () => '<div class="garland" aria-hidden="true">' + LIGHTS + '</div>';
+  function dress(html) {
+    if (!xmasOn()) return html;
+    let out = html.replace(/<section class="hero"([^>]*)><span class="blob" aria-hidden="true"><\/span>/g,
+      (m, rest) => '<section class="hero xmas"' + rest + '>' + LIGHTS + '<span class="snow" aria-hidden="true"></span>');
+    out = out.replace(/(<div class="dialog" [^>]*>)/, '$1<div class="dlg-garland" aria-hidden="true">' + LIGHTS + '</div>');
+    if (/class="(hero|out-hero) xmas"/.test(out)) return out;
+    let done = false;
+    out = out.replace(/<header class="top[^"]*"[^>]*>[\s\S]*?<\/header>/, (m) => { done = true; return m + GARLAND(); });
+    if (!done) out = out.replace(/<div class="(setup|welcome)[^"]*"[^>]*>/, (m) => m + GARLAND());
+    return out;
+  }
   function render() {
     const key = focusKey();
     applyScheme();
-    const html = buildHtml();
+    const html = dress(buildHtml());
     S.pendingRender = false;
     /* An unchanged welcome page is left alone, so data arriving doesn't restart its entrance. */
     if (shownWelcome !== null && html === shownWelcome && root.querySelector('.welcome')) return;
@@ -1130,13 +1149,13 @@
     const on = (v) => S.view === v || (v === 'deals' && S.view === 'tcn');
     const item = (v, ic, label, extra) => '<button class="nav-i' + (on(v) ? ' on' : '') + '" data-act="go" data-arg="' + v + '"' + (on(v) ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span>' + (extra || '') + '</button>';
     const fresh = notices().some((x) => x.kind === 'sp');
-    const out = pilot('out') ? item('out', festive() ? 'tree' : 'star', 'Out') : '';
-    /* With Out and about there are three tabs on the right, so they're narrower and the + stays in the middle. */
-    return '<nav class="nav' + (out && !S.readOnly ? ' six' : '') + '" aria-label="Main">' + item('home', 'home', 'Home') + item('cal', 'cal', 'Calendar') +
+    /* Two each side of the +. With Out and about, it sits before Deals, and Insights moves to Home and Settings. */
+    const deals = item('deals', 'tag', 'Deals', fresh ? '<span class="dot-badge" aria-hidden="true"></span><span class="sr">, new specials</span>' : '');
+    const right = pilot('out') ? item('out', festive() ? 'tree' : 'star', 'Out') + deals : deals + (pilot('insights') ? item('insights', 'chart', 'Insights') : item('settings', 'gear', 'Settings'));
+    return '<nav class="nav" aria-label="Main">' + item('home', 'home', 'Home') + item('cal', 'cal', 'Calendar') +
       (S.readOnly ? '' : snapReady() ? '<button class="nav-add" data-act="addpick" aria-label="Add a spend or capture a receipt">' + icon('plus') + '</button>'
-        : '<button class="nav-add" data-act="add" aria-label="Add a spend">' + icon('plus') + '</button>') + out +
-      item('deals', 'tag', 'Deals', fresh ? '<span class="dot-badge" aria-hidden="true"></span><span class="sr">, new specials</span>' : '') +
-      (pilot('insights') ? item('insights', 'chart', 'Insights') : item('settings', 'gear', 'Settings')) + '</nav>';
+        : '<button class="nav-add" data-act="add" aria-label="Add a spend">' + icon('plus') + '</button>') +
+      right + '</nav>';
   }
   /* While it opens: the other one of us rotating, or the blob before there's a photo. Each redraw picks the turn up
      where it was rather than starting it again. The picture fits a circle the box can hold, so it never pokes out as it
@@ -1388,6 +1407,7 @@
     }
     out += balanceCard();
     out += outHomeCard();
+    if (C.home.recap !== false && pilot('insights')) out += homeInsights(p, t);
     out += giftSavedCard();
     if (C.home.sale !== false) out += nextSaleCard();
     if (C.home.fact !== false) out += factCard();
@@ -1396,13 +1416,28 @@
     if (C.home.week !== false) out += weekCard();
     const tiles = (C.home.goal !== false ? goalTile() : '') + (C.home.spot !== false ? spotTile() : '');
     if (tiles) out += '<div class="grid2">' + tiles + '</div>';
-    if (C.home.recap !== false && pilot('insights')) {
-      out += '<button class="card row-card" data-act="go" data-arg="recap"><span><span class="k">Insights</span><span class="row-t">Where ' + esc(L.periodLabel(L.shiftPeriod(p, -1), t)) + ' went</span></span>' + icon('arrow') + '</button>';
-    }
     if (!S.entries.length) {
       out += '<section class="card note-card"><h2>Start with one spend</h2><p>Tap the plus to add what you spent today, or bring in ' + (hasCard() ? esc(poss(nm(holder()))) + ' card statement' : 'a card statement') + ' from Settings, under Upload.</p></section>';
     }
     return out;
+  }
+  /* Insights in short, on Home: this month so far against the same stretch of last month, the top three categories,
+     and the way into the full page. */
+  function homeInsights(p, t) {
+    const list = spendsIn(p), total = sumAmt(list);
+    const elapsed = Math.min(L.daysBetweenInclusive(p.start, p.end), L.daysBetweenInclusive(p.start, t));
+    const prevP = L.shiftPeriod(p, -1), cutEnd = L.addDays(prevP.start, elapsed - 1);
+    const prevTotal = sumAmt(spendsIn({ start: prevP.start, end: cutEnd < prevP.end ? cutEnd : prevP.end })), diff = total - prevTotal;
+    const line = !total ? 'Nothing shared yet this month.'
+      : L.fmtRound(total) + ' so far, ' + (!prevTotal ? 'and nothing by this time last month.' : Math.abs(diff) < 100 ? 'about the same as this time last month.'
+        : L.fmtRound(Math.abs(diff)) + (diff < 0 ? ' less' : ' more') + ' than this time last month.');
+    const cats = byCat(list), top = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).slice(0, 3), max = top.length ? cats[top[0]] : 1;
+    return '<section class="card home-ins" id="homeIns"><div class="card-head"><h2>Insights</h2><span class="k">' + esc(L.periodLabel(p, t)) + '</span></div>' +
+      '<p class="home-ins-line">' + esc(line) + '</p>' +
+      (top.length ? '<ul class="home-ins-cats">' + top.map((c) => '<li><span class="hi-n">' + esc(c) + '</span><span class="hi-bar" aria-hidden="true"><i style="width:' + Math.max(4, Math.round(cats[c] / max * 100)) + '%"></i></span>' +
+        '<span class="hi-a">' + L.fmtRound(cats[c]) + '</span></li>').join('') + '</ul>' : '') +
+      '<p class="home-ins-links"><button class="link sm" data-act="go" data-arg="insights">See all insights</button>' +
+      '<button class="link sm" data-act="go" data-arg="recap">How ' + esc(L.periodLabel(prevP, t)) + ' went</button></p></section>';
   }
   function balanceCard() {
     const b = balance();
@@ -2299,7 +2334,8 @@
 
   function viewInsights() {
     S.pace = null; S.paceOn = false;
-    return '<header class="top"><div><p class="eyebrow">How you two spend</p><h1 class="title">Insights</h1></div></header>' +
+    return '<header class="top"><div>' + (pilot('out') ? '<button class="back-link" data-act="go" data-arg="home">' + icon('left') + 'Home</button>' : '') +
+      '<p class="eyebrow">How you two spend</p><h1 class="title">Insights</h1></div></header>' +
       '<div class="seg ins-mode" role="group" aria-label="Show">' + segBtn('insmode', 'month', S.insMode !== 'year', 'Month') + segBtn('insmode', 'year', S.insMode === 'year', 'Year') + '</div>' +
       (S.insMode === 'year' ? insYearView() : insMonthView());
   }
@@ -4427,6 +4463,7 @@
     out += '<button class="card row-card' + (waiting ? ' attn' : '') + '" data-act="go" data-arg="upload"><span class="row-lead">' + (waiting ? '<span class="count">' + waiting + '<span class="sr"> to check</span></span>' : '') +
       '<span><span class="row-t">Upload</span><span class="k">' + (hasCard() ? esc(poss(nm(holder()))) + ' ' + esc(cardBank() || 'card') + ' statement' : 'Card statements') + (pilot('splitwise') ? ' and Splitwise files' : '') + '</span></span></span>' + icon('arrow') + '</button>';
     out += '<button class="card row-card" data-act="go" data-arg="profile"><span class="row-lead"><span class="duo" aria-hidden="true">' + av('a') + av('b') + '</span><span><span class="row-t">Profiles</span><span class="k">Photos, names and colours</span></span></span>' + icon('arrow') + '</button>';
+    if (pilot('insights')) out += '<button class="card row-card" data-act="go" data-arg="insights"><span><span class="row-t">Insights</span><span class="k">Where the money goes, month by month</span></span>' + icon('arrow') + '</button>';
     out += '<button class="card row-card" data-act="go" data-arg="custom"><span><span class="row-t">Customise</span><span class="k">' + (pilot('insights') ? 'Look, budget, rent, card and categories' : 'Look, rent, card and categories') + '</span></span>' + icon('arrow') + '</button>';
     if (isEditor() && rel().length) {
       out += '<button class="card row-card" data-act="go" data-arg="newsedit"><span><span class="row-t">Notes for ' + esc(nm(other(S.me))) + '</span><span class="k">Just for you: what ' + esc(nm(other(S.me))) + ' sees after an update</span></span>' + icon('arrow') + '</button>';

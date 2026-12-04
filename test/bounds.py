@@ -185,7 +185,7 @@ try:
             a.locator('.snap [data-act="aitoken"]').click(); a.wait_for_timeout(200)
             a.fill('#aiTokIn', 'not a token'); act(a, 'aitoksave'); audit(a, 'receipt reading setup', width)
             a.locator('.dialog [data-act="dlgclose"]').first.click(); a.wait_for_timeout(200)
-            act(a, 'go', 'insights'); audit(a, 'insights, month', width)
+            act(a, 'go', 'home'); act(a, 'go', 'insights'); audit(a, 'insights, month', width)
             act(a, 'insmode', 'year'); audit(a, 'insights, year', width)
             a.locator('[data-act="inscat"]').first.click(); a.wait_for_timeout(200)
             a.locator('[data-act="inscatopen"]').first.click(); a.wait_for_timeout(200)

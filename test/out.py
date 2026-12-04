@@ -156,7 +156,10 @@ try:
         nav = a.locator('.nav [data-arg="out"]')
         check(nav.count() == 1 and nav.inner_text().strip() == 'Out', 'Out is in the bottom bar')
         fits = a.evaluate("() => [...document.querySelectorAll('.nav-i span')].every((s) => s.scrollWidth <= s.parentElement.clientWidth)")
-        check(fits and a.locator('.nav .nav-i').count() == 5, 'five tabs and the + fit the bar without cutting off a label')
+        labels = [x.split('\n')[0].strip() for x in a.locator('.nav .nav-i').all_inner_texts()]
+        check(fits and labels == ['Home', 'Calendar', 'Out', 'Deals'], 'two tabs each side of the +, Insights off the bar: ' + str(labels))
+        mid = a.evaluate("() => { const n = document.querySelector('.nav').getBoundingClientRect(), p = document.querySelector('.nav-add').getBoundingClientRect(); return [p.left + p.width / 2, n.left + n.width / 2]; }")
+        check(abs(mid[0] - mid[1]) <= 2, 'the + sits in the middle of the bar: ' + str(mid))
         act(a, 'go', 'out', wait=700)
         hero = a.locator('.out-hero')
         cd = countdown(TODAY)
