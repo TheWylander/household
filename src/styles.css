@@ -866,7 +866,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
 .fb-text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 
 /* ---------- out and about ---------- */
-/* Christmas dress from 1 December to Twelfth Night: a pine-green card with a string of lights, a calendar date in red. */
+/* Christmas dress for December: a pine-green card with a string of lights, a calendar date in red. */
 .nav.six { display: grid; grid-template-columns: 3fr 3fr 72px 2fr 2fr 2fr; align-items: end; }
 .nav.six .nav-add { margin: -28px auto 4px; }
 .nav.six .nav-i { min-width: 0; font-size: 11.5px; }
@@ -947,6 +947,35 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
 .out-day .link { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--ink); text-align: left; }
 .out-day .ic { width: 18px; height: 18px; color: #A8322A; flex: none; }
 .dot.out { background: #A8322A; box-shadow: 0 0 0 1.5px var(--ink); }
-.out-home.xmas { background: #1E5A3D; color: #FFF7EA; border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
-.out-home.xmas .k { color: #F3E6CF; }
+.out-home-l { display: flex; align-items: center; gap: 12px; }
+.out-home-ic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; border: 2px solid var(--ink); background: var(--marigold-soft); }
+.out-home.xmas { background: #A8322A; color: #FFF7EA; border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.out-home.xmas .k { color: #F6D9D3; }
+.out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
 @media (prefers-reduced-motion: reduce) { .lights .b { animation: none; } }
+
+/* ---------- the Christmas look ---------- */
+/* All through December, when it's on: Christmas colours come from the scheme (design/schemes.json, xmas);
+   these add the lights, snow and a few festive touches. */
+html.xmas .nav-add { color: #FFF7EA; }
+.hero.xmas { background: #1E5A3D; color: #FFF7EA; padding-top: 50px; }
+.hero.xmas .hero-k, .hero.xmas .hero-sub, .hero.xmas .hero-foot, .hero.xmas .hint, .hero.xmas .link { color: #F3E6CF; }
+.hero.xmas .hero-v.over { color: #FFB4A8; }
+.hero.xmas .meter { background: #F3E6CF; border-color: #0D2A1C; }
+.hero.xmas .meter > span { background: #F2C14E; border-right: 2px solid #0D2A1C; }
+.hero.xmas .sticker { border-color: #0D2A1C; box-shadow: 0 3px 0 #0D2A1C; }
+.hero.xmas .snow, .loading.xmas .snow { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(circle, #FFF7EA 1.1px, transparent 1.6px), radial-gradient(circle, #FFF7EA .9px, transparent 1.4px);
+  background-size: 44px 44px, 67px 67px; background-position: 6px 30px, 31px 52px; }
+.hero.xmas > :not(.lights):not(.snow) { position: relative; }
+.hero.xmas > .lights { position: absolute; top: 0; left: 0; }
+.hero.xmas > .snow { position: absolute; inset: 0; }
+.hero.xmas .hero-foot > :not(.sticker) { color: #F3E6CF; }
+.xmas-cd { color: #A8322A; white-space: nowrap; }
+.xmas-cd .ic { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
+.cal-day.xday { background: var(--marigold); border-color: var(--ink); }
+.dot.xday { width: 9px; height: 9px; background: var(--marigold); box-shadow: 0 0 0 1.5px var(--ink); }
+.loading.xmas { position: fixed; inset: 0; z-index: 1; min-height: 0; overflow: hidden; background: #1E5A3D; color: #FFF7EA; }
+.loading.xmas > :not(.lights):not(.snow) { position: relative; }
+.loading.xmas .muted { color: #F3E6CF; }
+.loading.xmas .blob { background: #F2C14E; }

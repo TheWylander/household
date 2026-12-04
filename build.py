@@ -70,10 +70,18 @@ if site.exists():
     shutil.rmtree(site)
 site.mkdir(parents=True)
 
+# In December the icons are dressed for Christmas. Both sets are always in the site; the page, the manifest and the
+# service worker name the season's set, and the season job (src/github/season.mjs) swaps them on 1 December and
+# 1 January, so a build made in either month is right. HH_SEASON=xmas or HH_SEASON=usual overrides the date.
+from datetime import datetime
+from zoneinfo import ZoneInfo
+import os
+_season = os.environ.get('HH_SEASON') or ('xmas' if datetime.now(ZoneInfo('Australia/Sydney')).month == 12 else 'usual')
+SFX = '-xmas' if _season == 'xmas' else ''
 head = '\n'.join([
     '<link rel="manifest" href="manifest.json">',
-    '<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">',
-    '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
+    '<link rel="icon" type="image/png" sizes="32x32" href="icon-32%s.png">' % SFX,
+    '<link rel="apple-touch-icon" href="apple-touch-icon%s.png">' % SFX,
     '<meta name="apple-mobile-web-app-capable" content="yes">',
     '<meta name="mobile-web-app-capable" content="yes">',
     '<meta name="apple-mobile-web-app-title" content="Household">',
@@ -117,18 +125,21 @@ with tarfile.open(tgz) as t:
 
 # Icons from the chosen app icon (Two of us, Warm). The art sits inside the safe zone, so it also works as a maskable icon.
 from PIL import Image
-icon = Image.open(root / 'design' / 'export' / 'household-icon.png').convert('RGB')
-for name, px in [('icon-32.png', 32), ('icon-192.png', 192), ('icon-512.png', 512), ('icon-maskable-512.png', 512), ('apple-touch-icon.png', 180)]:
-    icon.resize((px, px), Image.LANCZOS).save(site / name, optimize=True)
+# December's are the same circles as two baubles (design/icons.py, xmas_svg).
+ICON_SIZES = [('icon-32', 32), ('icon-192', 192), ('icon-512', 512), ('icon-maskable-512', 512), ('apple-touch-icon', 180)]
+for art, sfx in [('household-icon.png', ''), ('household-icon-xmas.png', '-xmas')]:
+    icon = Image.open(root / 'design' / 'export' / art).convert('RGB')
+    for name, px in ICON_SIZES:
+        icon.resize((px, px), Image.LANCZOS).save(site / (name + sfx + '.png'), optimize=True)
 
 manifest = {
     'name': 'Our household', 'short_name': 'Household', 'description': 'Shared spending for the two of you.',
     'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
     'background_color': '#FFF3E4', 'theme_color': '#FFF3E4',
     'icons': [
-        {'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
-        {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-        {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+        {'src': 'icon-192%s.png' % SFX, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+        {'src': 'icon-512%s.png' % SFX, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+        {'src': 'icon-maskable-512%s.png' % SFX, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
     ],
 }
 (site / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
@@ -154,7 +165,9 @@ files = sorted(p.relative_to(site).as_posix() for p in site.rglob('*') if p.is_f
 version = hashlib.sha256(b''.join((site / f).read_bytes() for f in files)).hexdigest()[:10]
 sw = (src / 'pwa' / 'service-worker.js').read_text()
 assert sw.count('__VERSION__') == 1 and sw.count('__FILES__') == 1
-sw = sw.replace('__VERSION__', version).replace('__FILES__', json.dumps(['./'] + files))
+# The cache's name ends -x in December and -n otherwise, so the phones fetch the season's icons when it turns.
+sw = sw.replace('__VERSION__', version + ('-x' if SFX else '-n')).replace('__FILES__', json.dumps(['./'] + files))
+sw = sw.replace("'icon-192.png'", "'icon-192%s.png'" % SFX)
 (site / 'service-worker.js').write_text(sw)
 
 emails = [e.strip().lower() for e in (cfg.get('emails') or []) if e.strip()]

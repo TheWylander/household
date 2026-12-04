@@ -10,7 +10,8 @@
   /* Your own starting values (names, card, rent). Filled in at build time for the private Claude version only,
      so the public PWA code carries no names or money. */
   const PRESET = /*__PRESET__*/null;
-  const SCHEME_KEYS = Object.keys(SCHEMES);
+  /* Christmas is a season, not a pick: it isn't offered with the schemes, it comes on by itself (see xmasOn). */
+  const SCHEME_KEYS = Object.keys(SCHEMES).filter((k) => k !== 'xmas');
   const COLOUR_KEYS = ['cobalt', 'coral', 'marigold', 'fern'];
   const VAR_MAP = { ground: '--ground', card: '--card', ink: '--ink', ink2: '--ink2', line: '--line', dash: '--dash', input: '--input', track: '--track',
     hi: '--marigold', hiSoft: '--marigold-soft', add: '--coral', errSoft: '--coral-soft', danger: '--coral-deep', ok: '--fern', okSoft: '--fern-soft', focus: '--cobalt' };
@@ -82,8 +83,10 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
-    { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Out and about', items: [
-      ['tree', 'Out and about.', 'A new tab for things to do around Sydney, dressed up for Christmas. Each month brings new picks, like twilight markets, carols and outdoor films, with the times, the price and how long it takes to get there.'],
+    { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Christmas in Two of Us', items: [
+      ['tree', 'Christmas in Two of Us.', 'For December the app dresses up in pine green, cranberry and gold, with fairy lights on Home and a countdown to Christmas. It goes back to our usual colours on 1 January, or switch it off any time in Customise.'],
+      ['star', 'A Christmas icon.', 'There\'s a bauble icon for December. To see it on your Home Screen, remove Two of Us and add it again from Safari, then sign in.'],
+      ['pin', 'Out and about.', 'A new tab for things to do around Sydney, dressed up for Christmas. Each month brings new picks, like twilight markets, carols and outdoor films, with the times, the price and how long it takes to get there.'],
       ['heart', 'Let\'s go.', 'Tap Let\'s go on anything you like the look of. It shows on both our phones, and the night gets a dot in the Calendar.'],
       ['cal', 'Into your calendar.', 'Add to calendar puts a pick in Apple or Google Calendar, and Map shows the way there.'],
       ['star', 'Fresh from Sydney.', 'The newest finds from Sydney\'s what\'s-on sites, updated every day.']
@@ -191,6 +194,12 @@
      "near home"). Other households get it once it's switched on for them. */
   const PILOT_OURS = { out: true };
   const pilotOn = (p, ours, k) => !!(p && typeof p === 'object' && (p[k] === true || (PILOT_OURS[k] && ours === true && p[k] !== false)));
+  /* The household we started with (or the app before households). */
+  function isOurs() {
+    if (!S.hid) return true;
+    if (S.house) return S.house.legacy === true;
+    try { const p = JSON.parse(lsGet('hh.pilot') || 'null'); return !!(p && p._ours === true); } catch (e) { return false; }
+  }
   function pilot(k) {
     if (!S.hid || !PILOTS[k]) return true;
     let p = S.house && S.house.pilot, ours = !!(S.house && S.house.legacy === true);
@@ -224,7 +233,9 @@
         .slice(0, 30).map((b) => ({ id: b.id.slice(0, 20), name: b.name.slice(0, 40), amount: Math.round(b.amount), every: b.every, from: b.from })) : [],
       billsHide: Array.isArray(s.billsHide) ? s.billsHide.filter((x) => typeof x === 'string').slice(0, 60) : [],
       remember: s.remember !== false,
-      scheme: SCHEMES[s.scheme] ? s.scheme : 'warm',
+      scheme: SCHEMES[s.scheme] && s.scheme !== 'xmas' ? s.scheme : 'warm',
+      /* The Christmas look: on for the household we started with unless switched off, off for others until switched on. */
+      festive: typeof s.festive === 'boolean' ? s.festive : isOurs(),
       moves: s.moves && typeof s.moves === 'object' ? s.moves : {},
       budgetSkip: Array.isArray(s.budgetSkip) ? s.budgetSkip.filter((c) => typeof c === 'string') : [],
       cardFrom: typeof s.cardFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.cardFrom) ? s.cardFrom : '',
@@ -246,7 +257,16 @@
   const nm = (p) => { const n = String(cfg().names[p] || '').trim(); return n || (p === 'a' ? 'Person one' : 'Person two'); };
   const poss = (n) => n + "'s";
   /* The scheme on screen: a draft being previewed in Customise or setup, otherwise the saved one. */
+  /* All through December the app wears Christmas colours, if that's switched on (Customise). Before the
+     data is in, the phone goes by what it last showed. */
+  function xmasOn() {
+    if (!festive(today()) || !SCHEMES.xmas) return false;
+    if (S.view === 'custom' && S.draft && S.settings && S.me) return S.draft.festive !== false;
+    if (S.settings) return cfg().festive;
+    return lsGet('hh.xmas') === '1';
+  }
   function schemeKey() {
+    if (xmasOn()) return 'xmas';
     if (S.view === 'custom' && S.draft && SCHEMES[S.draft.scheme] && S.settings && S.me) return S.draft.scheme;
     if (!S.settings && S.setup && SCHEMES[S.setup.scheme]) return S.setup.scheme;
     if (S.settings) return cfg().scheme;
@@ -256,6 +276,8 @@
   const pal = () => SCHEMES[schemeKey()] || SCHEMES.warm;
   function applyScheme() {
     const k = schemeKey();
+    document.documentElement.classList.toggle('xmas', k === 'xmas');
+    if (S.settings) lsSet('hh.xmas', k === 'xmas' ? '1' : '');
     if (k === S.appliedScheme) return;
     const v = (SCHEMES[k] || SCHEMES.warm).vars, st = document.documentElement.style;
     Object.keys(VAR_MAP).forEach((name) => { if (v[name]) st.setProperty(VAR_MAP[name], v[name]); });
@@ -1123,8 +1145,9 @@
     const sp = splashGet();
     const pic = sp ? '<div class="twirl' + (sp.cut ? ' cut' : '') + '" aria-hidden="true"><div class="twirl-turn" style="animation-delay:-' + Math.round(performance.now() % TWIRL_MS) + 'ms">' +
       '<img class="twirl-pic" src="' + esc(sp.src) + '" alt=""></div></div>' : '<div class="blob" aria-hidden="true"></div>';
-    return '<div class="loading">' + pic + '<p class="title sm">Opening your household</p>' +
-      (S.slow ? '<p class="muted">This is taking a while. Check your connection.</p>' : '<p class="muted">Just a moment</p>') + '</div>';
+    const xm = xmasOn();
+    return '<div class="loading' + (xm ? ' xmas' : '') + '">' + (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') + pic + '<p class="title sm">Opening your household</p>' +
+      (S.slow ? '<p class="muted">This is taking a while. Check your connection.</p>' : '<p class="muted">' + (xm ? 'Merry Christmas, you two' : 'Just a moment') + '</p>') + '</div>';
   }
   /* ---------- the loading screen's photo ---------- */
   /* The loading screen shows the other one of us: each phone shows the other person. It shows before sign-in
@@ -1323,12 +1346,13 @@
   function viewHome() {
     const C = cfg(), t = today(), p = curPeriod(), all = spendsIn(p), bt = L.budgetTotals(all, C.budgetSkip), spent = C.budget ? bt.towards : bt.all;
     const daysLeft = L.daysBetweenInclusive(t, p.end);
+    const xm = xmasOn(), cd = xm ? outCountdown(t) : '';
     let hero;
     if (C.budget) {
       const left = C.budget - spent, over = left < 0, pct = Math.min(100, Math.round(spent / C.budget * 100));
       const perDay = !over && daysLeft > 0 ? Math.floor(left / daysLeft / 100) * 100 : 0;
-      hero = '<section class="hero" aria-label="Budget">' +
-        '<span class="blob" aria-hidden="true"></span>' +
+      hero = '<section class="hero' + (xm ? ' xmas' : '') + '" aria-label="Budget">' +
+        (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
         '<p class="hero-k">' + (over ? 'Over budget by' : 'Left to spend') + '</p>' +
         '<p class="hero-v' + (over ? ' over' : '') + '" data-count="' + Math.abs(left) + '" data-ck="home-left">' + L.fmtRound(Math.abs(left)) + '</p>' +
         '<p class="hero-sub">Spent ' + L.fmt(spent) + ' of ' + L.fmtRound(C.budget) + (C.budgetSkip.length ? '<span class="hint" style="display:block;margin-top:2px">Not counting ' + esc(listNames(C.budgetSkip)) + '</span>' : '') +
@@ -1337,13 +1361,13 @@
         '<div class="hero-foot"><span class="sticker' + (over ? ' coral' : '') + '">' + (over ? 'Over budget' : 'About ' + L.fmtRound(perDay) + ' a day') + '</span>' +
         '<span class="muted">' + (daysLeft === 1 ? 'Last day' : daysLeft + ' days left') + '</span></div></section>';
     } else {
-      hero = '<section class="hero" aria-label="Spending">' +
-        '<span class="blob" aria-hidden="true"></span>' +
+      hero = '<section class="hero' + (xm ? ' xmas' : '') + '" aria-label="Spending">' +
+        (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
         '<p class="hero-k">Spent so far</p><p class="hero-v" data-count="' + spent + '" data-ck="home-spent">' + L.fmtRound(spent) + '</p>' +
         '<p class="hero-sub">' + esc(L.periodLabel(p, t)) + ' · ' + (daysLeft === 1 ? 'last day' : daysLeft + ' days left') + '</p>' +
         (pilot('insights') ? '<div class="hero-foot"><button class="link" data-act="go" data-arg="custom">Set a monthly budget</button></div>' : '') + '</section>';
     }
-    let out = '<header class="top"><div><p class="eyebrow">Hi ' + esc(nm(S.me)) + '</p><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1></div>' +
+    let out = '<header class="top"><div><p class="eyebrow">Hi ' + esc(nm(S.me)) + (cd ? '<span class="xmas-cd"> · ' + icon('star') + esc(cd) + '</span>' : '') + '</p><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1></div>' +
       '<div class="top-right"><div class="duo" aria-hidden="true">' + av('a') + av('b') + '</div>' +
       '<button class="icon-btn" data-act="go" data-arg="settings" aria-label="Settings">' + icon('gear') + '</button></div></header>' + notices().map(noticeHtml).join('') + stagedCard() + hero;
 
@@ -1441,13 +1465,15 @@
     saleDays(ym + '-01', ym + '-' + L.pad(L.daysInMonth(c.y, c.m))).forEach((o) => { (sby[o.date] = sby[o.date] || []).push(o); });
     const anySale = Object.keys(sby).length > 0;
     /* And nights out one of us is going to. */
+    const xm = xmasOn();
     const gby = pilot('out') ? goingDays(ym + '-01', ym + '-' + L.pad(L.daysInMonth(c.y, c.m))) : {}, anyOut = Object.keys(gby).length > 0;
     const cells = L.monthGrid(c.y, c.m).map((d) => {
       if (!d) return '<span class="cal-day pad" aria-hidden="true"></span>';
       const i = info[d] || {}, sl = sby[d] || [], keen = sl.some((o) => o.keen), go = gby[d] || [];
-      const cls = ['cal-day', i.total ? 'has' : '', sl.length ? 'sale' : '', keen && d >= t ? 'keen' : '', d === t ? 'today' : '', d === c.sel ? 'sel' : '', d > t ? 'future' : ''].filter(Boolean).join(' ');
+      const xday = xm && d.slice(5) === '12-25';
+      const cls = ['cal-day', xday ? 'xday' : '', i.total ? 'has' : '', sl.length ? 'sale' : '', keen && d >= t ? 'keen' : '', d === t ? 'today' : '', d === c.sel ? 'sel' : '', d > t ? 'future' : ''].filter(Boolean).join(' ');
       const label = L.fmtDayLong(d) + (i.total ? ', ' + L.fmt(i.total) + ' shared' : '') + (i.chk ? ', some to check' : '') + sl.map((o) => ', ' + o.sale.store + ' sale' + (o.keen ? ', keen' : '')).join('') +
-        go.map((o) => ', going to ' + o.title).join('');
+        go.map((o) => ', going to ' + o.title).join('') + (xday ? ', Christmas Day' : '');
       return '<button class="' + cls + '" data-act="selday" data-arg="' + d + '" aria-label="' + esc(label) + '" aria-pressed="' + (d === c.sel) + '">' +
         '<span class="n">' + L.parseYmd(d).getDate() + '</span><span class="v">' + (i.total ? L.fmtShort(i.total) : '') + '</span>' +
         '<span class="dots">' + (i.man ? '<i class="dot man"></i>' : '') + (i.imp ? '<i class="dot imp"></i>' : '') + (i.chk ? '<i class="dot chk"></i>' : '') + (sl.length ? '<i class="dot ' + (keen ? 'keen' : 'sale') + '"></i>' : '') + (go.length ? '<i class="dot out"></i>' : '') + '</span></button>';
@@ -1461,7 +1487,7 @@
       '<div class="cal-grid">' + cells + '</div>' +
       '<div class="legend"><span><i class="dot man"></i>Added by you two</span><span><i class="dot imp"></i>From ' + esc(poss(nm(H))) + ' card</span><span><i class="dot chk"></i>To check</span>' +
         (anySale ? '<span><i class="dot keen"></i>Sale day we\'re keen on</span><span><i class="dot sale"></i>Sale day</span>' : '') +
-        (anyOut ? '<span><i class="dot out"></i>Going out</span>' : '') + '</div>' +
+        (anyOut ? '<span><i class="dot out"></i>Going out</span>' : '') + (xm && c.m === 11 ? '<span><i class="dot xday"></i>Christmas Day</span>' : '') + '</div>' +
       '<div class="cal-foot"><span>Shared spend in ' + L.MONTHS_FULL[c.m] + '</span><span class="amt">' + L.fmt(monthTotal) + '</span></div>' +
       (isThisMonth ? '' : '<p style="margin-top:6px"><button class="link sm" data-act="caltoday">Back to this month</button></p>') + '</section>' +
       (c.sel && c.sel.slice(0, 7) === ym ? dayCard(c.sel) : '') + saleMonthCard(c);
@@ -2751,8 +2777,8 @@
   const urlOk = (u) => (typeof u === 'string' && u.length <= 400 && URL_OK.test(u) ? u : '');
   const FIND_OK = /^https:\/\/(www\.)?(concreteplayground\.com|secretsydney\.com)\/[^\s"'<>\\`]*$/;
   const txt = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
-  /* Christmas dress from 1 December to Twelfth Night. */
-  const festive = (t) => { const md = (t || today()).slice(5); return md >= '12-01' || md <= '01-06'; };
+  /* Christmas dress for December. Back to normal on 1 January. */
+  const festive = (t) => (t || today()).slice(5, 7) === '12';
   function repoUrl(branch, file) {
     const m = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname || ''), repo = (location.pathname || '').split('/').filter(Boolean)[0];
     return m && repo ? 'https://raw.githubusercontent.com/' + m[1] + '/' + repo + '/' + branch + '/' + file : '';
@@ -2898,7 +2924,7 @@
     if (md < '12-25' && md >= '12-01') { const n = L.daysBetweenInclusive(t, y + '-12-25') - 1; return n === 1 ? 'One sleep till Christmas' : n + ' sleeps till Christmas'; }
     if (md === '12-25') return 'Merry Christmas';
     if (md > '12-25') { const n = L.daysBetweenInclusive(t, (y + 1) + '-01-01') - 1; return n === 0 ? 'Happy New Year' : n === 1 ? 'New Year\'s Eve!' : n + ' days till New Year'; }
-    return md <= '01-06' ? 'Happy New Year' : '';
+    return '';
   }
   function outCard(x, t, G) {
     const g = G[x.key], mine = !!(g && g.who.indexOf(S.me) >= 0), d = L.parseYmd(x.date || (x.from > t ? x.from : x.to));
@@ -2986,8 +3012,9 @@
     const v = go || pick;
     if (!v) return '';
     const when = v.date === t ? 'Tonight' : v.date === L.addDays(t, 1) ? 'Tomorrow' : L.fmtDay(v.date);
-    return '<button class="card row-card out-home' + (festive(t) ? ' xmas' : '') + '" data-act="go" data-arg="out"><span><span class="k">' + (go ? (go.who.length === 2 ? 'You\'re both going' : 'Going out') : 'Out and about this week') + '</span>' +
-      '<span class="row-t">' + esc(v.title) + '</span><span class="k">' + esc(when) + '</span></span>' + icon('arrow') + '</button>';
+    return '<button class="card row-card out-home' + (xmasOn() ? ' xmas' : '') + '" data-act="go" data-arg="out"><span class="out-home-l"><span class="out-home-ic" aria-hidden="true">' + icon(festive(t) ? 'tree' : 'star') + '</span><span>' +
+      '<span class="k">' + (go ? (go.who.length === 2 ? 'You\'re both going' : 'Going out') : 'Out and about this week') + ' · ' + esc(when) + '</span>' +
+      '<span class="row-t">' + esc(v.title) + '</span></span></span>' + icon('arrow') + '</button>';
   }
   function outCalDialog(d) {
     const x = outItems().filter((i) => i.key === d.key)[0];
@@ -4659,7 +4686,7 @@
       },
       home: { week: C.home.week !== false, goal: C.home.goal !== false, spot: C.home.spot !== false, recap: C.home.recap !== false, soon: C.home.soon !== false, fact: C.home.fact !== false, sale: C.home.sale !== false, deals: C.home.deals !== false },
       spot: { type: C.spot.type === 'countdown' ? 'countdown' : 'note', text: String(C.spot.text || ''), date: String(C.spot.date || '') },
-      budgetSkip: C.budgetSkip.slice(), cardFrom: C.cardFrom, scheme: C.scheme,
+      budgetSkip: C.budgetSkip.slice(), cardFrom: C.cardFrom, scheme: C.scheme, festive: C.festive,
       welcome: { note: C.welcome.note || '' },
       rent: { on: C.rent.on, amount: C.rent.amount ? centsToStr(C.rent.amount) : '', from: C.rent.from, day: String(C.rent.day), start: C.rent.start },
       error: null
@@ -4713,7 +4740,7 @@
         home: { week: !!D.home.week, goal: !!D.home.goal, spot: !!D.home.spot, recap: !!D.home.recap, soon: !!D.home.soon, fact: !!D.home.fact, sale: !!D.home.sale, deals: !!D.home.deals },
         spot: { type: D.spot.type, text: String(D.spot.text || '').trim().slice(0, 60), date: spotDate },
         budgetSkip: D.budgetSkip.filter((c) => typeof c === 'string').slice(0, 30),
-        scheme: SCHEMES[D.scheme] ? D.scheme : 'warm',
+        scheme: SCHEMES[D.scheme] && D.scheme !== 'xmas' ? D.scheme : 'warm', festive: D.festive !== false,
         cardFrom: /^\d{4}-\d{2}-\d{2}$/.test(D.cardFrom || '') ? D.cardFrom : '',
         cardFromWhy: D.cardFrom === cfg().cardFrom ? cfg().cardFromWhy : '',
         welcome: { note: welcomeNoteToSave(D) },
@@ -4746,7 +4773,8 @@
     const unused = SUGGESTED.filter((c) => D.categories.indexOf(c) < 0);
     let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">Make it yours</p><h1 class="title">Customise</h1></div></header>';
     out += '<section class="card"><div class="card-head"><h2>Colour scheme</h2></div>' + schemePicker('cscheme', D.scheme) +
-      '<p class="hint">Tap one to preview the whole app, then save to keep it for both of you.</p></section>';
+      '<p class="hint">Tap one to preview the whole app, then save to keep it for both of you.' + (festive(today()) && D.festive !== false ? ' Christmas colours are on for December, so your pick shows from 1 January.' : '') + '</p>' +
+      '<label class="check-row" style="margin-top:12px"><input type="checkbox" id="dfestive" data-bind="draft.festive" data-change="festivetoggle"' + (D.festive !== false ? ' checked' : '') + ro + '> Christmas look in December</label></section>';
     out += '<section class="card"><div class="card-head"><h2>Money</h2></div>' +
       (pilot('insights') ? '<label class="field"><span>Monthly budget for shared spends</span><div class="money"><input class="input" id="dbudget" inputmode="decimal" placeholder="0" data-bind="draft.budget" data-change="dirty" value="' + esc(D.budget) + '"' + ro + '></div><p class="hint">Leave empty to just track what you spend.</p></label>' : '') +
       '<label class="field"><span>' + (pilot('insights') ? 'Budget resets on the' : 'Each month starts on the') + '</span><select class="input" id="dreset" data-bind="draft.resetDay" data-change="dirty"' + ro + '>' + days.join('') + '</select></label>' +
@@ -5637,6 +5665,7 @@
     snapcount: () => { const d = S.dialog, b = document.getElementById('snapGo'); if (d && d.form && b) b.textContent = snapLabel(d.form.items.filter((x) => x.on).length); },
     remember: (el) => { upsert('hh/settings', { remember: !!el.checked }, defaults()); },
     dirty: () => { S.draftSaved = false; },
+    festivetoggle: () => { S.draftSaved = false; render(); },
     /* A different bank changes which points questions show. */
     cbank: () => { const c = S.draft.card; if (c.bank !== 'Westpac' && L.CARD_PRESETS[c.earns]) c.earns = null; if (c.bank === 'Westpac' && c.earns === 'other') c.earns = null; S.draftSaved = false; render(); },
     sbank: () => { const U = S.setup; if (U.bank !== 'Westpac' && L.CARD_PRESETS[U.earns]) U.earns = null; if (U.bank === 'Westpac' && U.earns === 'other') U.earns = null; render(); },

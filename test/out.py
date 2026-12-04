@@ -72,8 +72,6 @@ def countdown(t):
     if t.month == 12:
         n = (date(t.year + 1, 1, 1) - t).days
         return "New Year's Eve!" if n == 1 else f'{n} days till New Year'
-    if t.month == 1 and t.day <= 6:
-        return 'Happy New Year'
     return ''
 
 
@@ -162,7 +160,7 @@ try:
         act(a, 'go', 'out', wait=700)
         hero = a.locator('.out-hero')
         cd = countdown(TODAY)
-        xmas = TODAY.month == 12 or (TODAY.month == 1 and TODAY.day <= 6)
+        xmas = TODAY.month == 12
         check(hero.count() == 1 and ('xmas' in (hero.get_attribute('class') or '')) == xmas and (not cd or cd in hero.inner_text())
               and 'Festive picks for the two of us' in hero.inner_text(), 'the hero: in December a string of lights and the countdown (' + (cd or 'none') + '), with the lede')
         check(a.locator('.lights .b').count() == (12 if xmas else 0), 'twelve lights on the string in the festive season')
@@ -308,6 +306,42 @@ try:
 
         # ---------- read-only logins can look ----------
         check(a.locator('.out-card [data-act="outgo"]').count() == 8, "We're going on every card for a member")
+
+        # ---------- the Christmas look, December only ----------
+        act(a, 'go', 'home', wait=400)
+        on = a.evaluate("document.documentElement.classList.contains('xmas')")
+        check(on == xmas, 'the whole app wears Christmas colours in December, and only then: ' + str(on))
+        if xmas:
+            hero = a.locator('.hero')
+            check('xmas' in (hero.get_attribute('class') or '') and hero.locator('.lights .b').count() == 12 and hero.locator('.blob').count() == 0,
+                  'Home: fairy lights and snow on the green hero in place of the blob')
+            eb = a.locator('.top .eyebrow').inner_text()
+            check(eb.startswith('Hi Robin') and countdown(TODAY) in eb, 'the greeting carries the countdown: ' + eb)
+            ground = a.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ground').trim()")
+            add = a.evaluate("getComputedStyle(document.querySelector('.nav-add')).backgroundColor")
+            check(ground.upper() == '#FBF5EA' and add == 'rgb(210, 71, 58)', 'Christmas colours: snow cream ground, a cranberry + (' + ground + ', ' + add + ')')
+            act(a, 'go', 'cal', wait=300)
+            if TODAY.month == 12:
+                xd = a.locator('.cal-day.xday')
+                check(xd.count() == 1 and 'Christmas Day' in (xd.get_attribute('aria-label') or '') and 'Christmas Day' in a.locator('.legend').inner_text(), 'Christmas Day is gold in the Calendar')
+            # switched off in Customise: back to their own colours, for both of them
+            act(a, 'go', 'home', wait=200); act(a, 'go', 'settings', wait=200); act(a, 'go', 'custom', wait=300)
+            box = a.locator('#dfestive')
+            check(box.count() == 1 and box.is_checked() and 'Christmas look in December' in a.locator('label', has=box).inner_text(), 'Customise has the Christmas switch, on')
+            box.uncheck(); a.wait_for_timeout(250)
+            check(not a.evaluate("document.documentElement.classList.contains('xmas')"), 'switching it off previews the usual colours straight away')
+            act(a, 'savecustom', wait=400)
+            st = json.loads(a.evaluate("localStorage.getItem('__fbdb')"))['hh/settings']
+            check(st.get('festive') is False and st.get('scheme') == 'warm', 'saved for both of you, keeping your own scheme: ' + str(st.get('festive')))
+            b.wait_for_timeout(500)
+            check(not b.evaluate("document.documentElement.classList.contains('xmas')"), "and Jules's phone goes back too")
+            act(a, 'go', 'home', wait=300)
+            check(a.locator('.hero .lights').count() == 0 and a.locator('.hero .blob').count() == 1, 'Home is back to normal')
+            act(a, 'go', 'settings', wait=200); act(a, 'go', 'custom', wait=300)
+            a.locator('#dfestive').check(); a.wait_for_timeout(200); act(a, 'savecustom', wait=400)
+            check(a.evaluate("document.documentElement.classList.contains('xmas')"), 'and on again')
+            act(a, 'go', 'home', wait=300)
+            a.screenshot(path=str(SHOTS / 'out-05-xmas-home.png'))
 
         a.set_viewport_size({'width': 375, 'height': 812})
         fits = a.evaluate("() => [...document.querySelectorAll('.nav-i span')].every((s) => s.scrollWidth <= s.parentElement.clientWidth)")
