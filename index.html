@@ -1262,6 +1262,55 @@ html.xmas .op-when { color: #A8322A; }
 @media (max-width: 389px) { .out-time { width: 56px; } .out-h { font-size: 17px; } .out-h.mm { font-size: 15px; } .out-h.sm { font-size: 14px; } .out-rows { padding: 0 12px; } }
 @media (prefers-reduced-motion: reduce) { .out-more-h .ic { transition: none; } .op-act:active { transform: none; } }
 
+/* ---------- the tab bar, rounded all round ---------- */
+/* It floats just above the bottom of the screen with all four corners rounded and the same ink ledge as the cards. */
+.nav { left: 12px; right: 12px; bottom: var(--nav-bottom); max-width: 456px; padding: 6px; border-bottom: 2px solid var(--ink); border-radius: 30px; box-shadow: 0 4px 0 var(--ink); }
+
+/* ---------- a stronger Christmas ---------- */
+/* December only (html.xmas): a deep maroon page with snow falling behind the cards, lights that glow and twinkle,
+   and the page headings in cream and gold so they read on the maroon. Snow and twinkling stop for reduced motion. */
+html.xmas { --page: #5C1322; --page-ink: #FFF4E2; --page-ink2: #F3D7B6; --page-gold: #F2C14E; background: var(--page); }
+html.xmas body { background: transparent; }
+html.xmas body::before, html.xmas body::after { content: ''; position: fixed; left: 0; right: 0; top: -360px; bottom: 0; z-index: -1; pointer-events: none;
+  background-repeat: repeat; will-change: transform; animation: snowfall 20s linear infinite; }
+html.xmas body::before { background-image: radial-gradient(circle, rgba(255, 250, 240, .95) 2.2px, transparent 2.9px), radial-gradient(circle, rgba(255, 250, 240, .8) 1.5px, transparent 2.1px);
+  background-size: 120px 120px, 90px 90px; background-position: 14px 22px, 60px 64px; }
+html.xmas body::after { background-image: radial-gradient(circle, rgba(255, 250, 240, .6) 1.1px, transparent 1.7px), radial-gradient(circle, rgba(255, 250, 240, .45) .9px, transparent 1.4px);
+  background-size: 72px 72px, 40px 40px; background-position: 30px 10px, 8px 26px; animation-duration: 34s; }
+@keyframes snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 360px, 0); } }
+/* Snow falls inside the green cards too */
+.hero.xmas .snow, .loading.xmas .snow, .out-strip.xmas .snow { opacity: .8; animation: cardSnow 12s linear infinite; }
+@keyframes cardSnow { from { background-position: 6px 30px, 31px 52px; } to { background-position: 6px 162px, 31px 186px; } }
+/* Lights that glow */
+.lights .h { stroke: none; opacity: .85; animation: twinkle 2.4s ease-in-out infinite; }
+.lights .b { stroke-width: 1.2; }
+html.xmas .garland .lights .wire { stroke: #2A0810; }
+html.xmas .garland .lights .cap, html.xmas .garland .lights .b { stroke: #2A0810; }
+html.xmas .garland .lights .cap { fill: #2A0810; }
+/* Headings and words that sit on the maroon page */
+html.xmas .main > .top .title, html.xmas .main > .top h1, html.xmas .back-link { color: var(--page-ink); }
+html.xmas .top .eyebrow, html.xmas .top .eyebrow .hi { color: var(--page-ink2); }
+html.xmas .top .eyebrow .xmas-cd, html.xmas .top .xmas-cd { color: var(--page-gold); }
+html.xmas .toast { box-shadow: 0 4px 0 #2A0810; }
+html.xmas .main > .top .link, html.xmas .period-nav h2, html.xmas .out-dh, html.xmas .main > .muted, html.xmas .main > .hint, html.xmas .out-foot { color: var(--page-ink); }
+html.xmas .main > .muted, html.xmas .main > .hint, html.xmas .out-foot { color: var(--page-ink2); }
+html.xmas .amount-box .amt-total { color: var(--page-ink); }
+html.xmas .amount-box .amt-expr { color: var(--page-ink2); }
+/* Signing in, setting up and the welcome sit on a cream card on the maroon */
+html.xmas .setup, html.xmas .welcome { background: var(--card); border: 2px solid var(--ink); border-radius: 28px; padding: 16px 16px 20px; box-shadow: 0 4px 0 #2A0810; }
+html.xmas .set-links .link, html.xmas .main > p > .link { color: var(--page-ink); }
+/* Days with nothing on: outlined in cream on the maroon rather than faded */
+html.xmas .out-dchip:disabled { opacity: 1; background: transparent; border-color: rgba(243, 215, 182, .45); color: var(--page-ink2); }
+html.xmas .out-dchip:disabled .w { color: var(--page-ink2); }
+html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0 0 0 1.5px var(--page-gold); }
+
+/* ---------- bottom sheets, rounded all round ---------- */
+/* Like the tab bar, every pop-up sheet floats a little above the bottom of the screen with all four corners
+   rounded, so its bottom corners don't run square into the phone's curved corners. */
+.dialog { bottom: max(10px, calc(var(--sab) - 14px)); width: min(468px, calc(100% - 20px)); max-height: calc(90vh - 10px); border-bottom: 2px solid var(--ink); border-radius: 30px; padding-bottom: 20px; box-shadow: 0 4px 0 var(--ink); }
+.dialog .dlg-garland { border-radius: 28px 28px 0 0; }
+.kb-open .dialog { bottom: var(--kb, 0px); box-shadow: none; }
+
 </style>
 </head>
 <body>
@@ -1890,7 +1939,7 @@ html.xmas .op-when { color: #A8322A; }
   const toastEl = document.getElementById('toast');
 
   /* Colour schemes: the whole app's palette, plus each person's colour options. Filled in at build time from design/schemes.json. */
-  const SCHEMES = {"warm":{"label":"Warm","vars":{"ground":"#FFF3E4","card":"#FFFAF3","ink":"#2B1B12","ink2":"#6A4F40","line":"#EBD5BF","dash":"#E2C9B0","input":"#9A7C66","track":"#F3E2CF","hi":"#F5B83D","hiSoft":"#FDEBC2","add":"#F07A5A","errSoft":"#FCDCD2","danger":"#A63E24","ok":"#276A49","okSoft":"#D7EEDF","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#F07A5A","soft":"#FCDCD2","on":"#2B1B12","label":"Coral"},"marigold":{"main":"#F5B83D","soft":"#FDEBC2","on":"#2B1B12","label":"Marigold"},"fern":{"main":"#276A49","soft":"#D7EEDF","on":"#FFFFFF","label":"Green"}}},"sea":{"label":"Sea","vars":{"ground":"#EAF3F3","card":"#F6FAFA","ink":"#0F2529","ink2":"#3D575B","line":"#CFE1E1","dash":"#B8D0D0","input":"#6B878B","track":"#DAE9E9","hi":"#6CCFBF","hiSoft":"#D2F1EC","add":"#FF8C6B","errSoft":"#FFE1D8","danger":"#A8361C","ok":"#1F6B5C","okSoft":"#D5EEE8","focus":"#1F5FA8"},"people":{"cobalt":{"main":"#1F5FA8","soft":"#D9E7F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#FF8C6B","soft":"#FFE1D8","on":"#0F2529","label":"Salmon"},"marigold":{"main":"#F2C14E","soft":"#FBEBC4","on":"#0F2529","label":"Sand"},"fern":{"main":"#1F6B5C","soft":"#D5EEE8","on":"#FFFFFF","label":"Teal"}}},"garden":{"label":"Garden","vars":{"ground":"#F2F3E6","card":"#FAFBF3","ink":"#1E2616","ink2":"#4C5841","line":"#DDE2C8","dash":"#C9D1AE","input":"#7C8868","track":"#E5EAD3","hi":"#E9B949","hiSoft":"#F6E6BC","add":"#E07A5F","errSoft":"#F7DDD5","danger":"#9E3B22","ok":"#3B6E35","okSoft":"#DCEBD6","focus":"#2D5A8C"},"people":{"cobalt":{"main":"#2D5A8C","soft":"#DCE5F0","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#E07A5F","soft":"#F7DDD5","on":"#1E2616","label":"Terracotta"},"marigold":{"main":"#E9B949","soft":"#F6E6BC","on":"#1E2616","label":"Mustard"},"fern":{"main":"#3B6E35","soft":"#DCEBD6","on":"#FFFFFF","label":"Olive"}}},"berry":{"label":"Berry","vars":{"ground":"#FBEFF2","card":"#FFF8FA","ink":"#2A1420","ink2":"#654356","line":"#EED3DC","dash":"#E3BFCC","input":"#9A7385","track":"#F4DFE6","hi":"#FFB547","hiSoft":"#FFE9C7","add":"#F25C8A","errSoft":"#FBD9DF","danger":"#A3264D","ok":"#2E6B4F","okSoft":"#D6ECE1","focus":"#5B3FA0"},"people":{"cobalt":{"main":"#5B3FA0","soft":"#E6DDF5","on":"#FFFFFF","label":"Plum"},"coral":{"main":"#F25C8A","soft":"#FCD9E5","on":"#2A1420","label":"Pink"},"marigold":{"main":"#FFB547","soft":"#FFE9C7","on":"#2A1420","label":"Apricot"},"fern":{"main":"#2E6B4F","soft":"#D6ECE1","on":"#FFFFFF","label":"Green"}}},"xmas":{"label":"Christmas","vars":{"ground":"#FBF5EA","card":"#FFFCF6","ink":"#1C2A20","ink2":"#4F5E52","line":"#E6DCC8","dash":"#DCCFB5","input":"#7A8577","track":"#EFE6D3","hi":"#F2C14E","hiSoft":"#F8EACB","add":"#D2473A","errSoft":"#F7DAD4","danger":"#A8322A","ok":"#1E5A3D","okSoft":"#DCEBDD","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#D2473A","soft":"#F7DAD4","on":"#FFFFFF","label":"Cranberry"},"marigold":{"main":"#F2C14E","soft":"#F8EACB","on":"#1C2A20","label":"Gold"},"fern":{"main":"#1E5A3D","soft":"#DCEBDD","on":"#FFFFFF","label":"Pine"}}}};
+  const SCHEMES = {"warm":{"label":"Warm","vars":{"ground":"#FFF3E4","card":"#FFFAF3","ink":"#2B1B12","ink2":"#6A4F40","line":"#EBD5BF","dash":"#E2C9B0","input":"#9A7C66","track":"#F3E2CF","hi":"#F5B83D","hiSoft":"#FDEBC2","add":"#F07A5A","errSoft":"#FCDCD2","danger":"#A63E24","ok":"#276A49","okSoft":"#D7EEDF","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#F07A5A","soft":"#FCDCD2","on":"#2B1B12","label":"Coral"},"marigold":{"main":"#F5B83D","soft":"#FDEBC2","on":"#2B1B12","label":"Marigold"},"fern":{"main":"#276A49","soft":"#D7EEDF","on":"#FFFFFF","label":"Green"}}},"sea":{"label":"Sea","vars":{"ground":"#EAF3F3","card":"#F6FAFA","ink":"#0F2529","ink2":"#3D575B","line":"#CFE1E1","dash":"#B8D0D0","input":"#6B878B","track":"#DAE9E9","hi":"#6CCFBF","hiSoft":"#D2F1EC","add":"#FF8C6B","errSoft":"#FFE1D8","danger":"#A8361C","ok":"#1F6B5C","okSoft":"#D5EEE8","focus":"#1F5FA8"},"people":{"cobalt":{"main":"#1F5FA8","soft":"#D9E7F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#FF8C6B","soft":"#FFE1D8","on":"#0F2529","label":"Salmon"},"marigold":{"main":"#F2C14E","soft":"#FBEBC4","on":"#0F2529","label":"Sand"},"fern":{"main":"#1F6B5C","soft":"#D5EEE8","on":"#FFFFFF","label":"Teal"}}},"garden":{"label":"Garden","vars":{"ground":"#F2F3E6","card":"#FAFBF3","ink":"#1E2616","ink2":"#4C5841","line":"#DDE2C8","dash":"#C9D1AE","input":"#7C8868","track":"#E5EAD3","hi":"#E9B949","hiSoft":"#F6E6BC","add":"#E07A5F","errSoft":"#F7DDD5","danger":"#9E3B22","ok":"#3B6E35","okSoft":"#DCEBD6","focus":"#2D5A8C"},"people":{"cobalt":{"main":"#2D5A8C","soft":"#DCE5F0","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#E07A5F","soft":"#F7DDD5","on":"#1E2616","label":"Terracotta"},"marigold":{"main":"#E9B949","soft":"#F6E6BC","on":"#1E2616","label":"Mustard"},"fern":{"main":"#3B6E35","soft":"#DCEBD6","on":"#FFFFFF","label":"Olive"}}},"berry":{"label":"Berry","vars":{"ground":"#FBEFF2","card":"#FFF8FA","ink":"#2A1420","ink2":"#654356","line":"#EED3DC","dash":"#E3BFCC","input":"#9A7385","track":"#F4DFE6","hi":"#FFB547","hiSoft":"#FFE9C7","add":"#F25C8A","errSoft":"#FBD9DF","danger":"#A3264D","ok":"#2E6B4F","okSoft":"#D6ECE1","focus":"#5B3FA0"},"people":{"cobalt":{"main":"#5B3FA0","soft":"#E6DDF5","on":"#FFFFFF","label":"Plum"},"coral":{"main":"#F25C8A","soft":"#FCD9E5","on":"#2A1420","label":"Pink"},"marigold":{"main":"#FFB547","soft":"#FFE9C7","on":"#2A1420","label":"Apricot"},"fern":{"main":"#2E6B4F","soft":"#D6ECE1","on":"#FFFFFF","label":"Green"}}},"xmas":{"label":"Christmas","vars":{"page":"#5C1322","ground":"#FBF5EA","card":"#FFFCF6","ink":"#1C2A20","ink2":"#4F5E52","line":"#E6DCC8","dash":"#DCCFB5","input":"#7A8577","track":"#EFE6D3","hi":"#F2C14E","hiSoft":"#F8EACB","add":"#D2473A","errSoft":"#F7DAD4","danger":"#A8322A","ok":"#1E5A3D","okSoft":"#DCEBDD","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#CC4234","soft":"#F7DAD4","on":"#FFFFFF","label":"Cranberry"},"marigold":{"main":"#F2C14E","soft":"#F8EACB","on":"#1C2A20","label":"Gold"},"fern":{"main":"#1E5A3D","soft":"#DCEBDD","on":"#FFFFFF","label":"Pine"}}}};
   /* Your own starting values (names, card, rent). Filled in at build time for the private Claude version only,
      so the public PWA code carries no names or money. */
   const PRESET = null;
@@ -1967,11 +2016,12 @@ html.xmas .op-when { color: #A8322A; }
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
-    { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home', items: [
-      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, bills coming up, Out and about and Insights in short. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone.'],
+    { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home, and more Christmas', items: [
+      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, bills coming up, Out and about and Insights in short. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone, and the bar at the bottom now floats with round corners.'],
+      ['tree', 'More Christmas.', 'All December the app goes Christmas maroon, with snow falling behind everything and fairy lights that glow and twinkle. It all goes back to normal in January.'],
       ['pin', 'One line each.', 'Out and about now lists one pick per line, grouped by day, with the time and price up front. Long-running things like markets and light shows sit together under On for a while.'],
       ['cal', 'Pick a day.', 'Tap a day along the top to see only that night, or use All, Top picks, Near home, Free and Going to narrow it down. December and January each have their own tab.'],
-      ['heart', 'Open a pick.', 'Tap a pick to see it on its own card with Let\'s go, Add to calendar and Map. The arrows take you to the next one, so it\'s easy to go through them one by one.']
+      ['heart', 'Open a pick.', 'Tap a pick to see it on its own card with Let\'s go, Add to calendar and Map, which opens Google Maps. The arrows take you to the next one, so it\'s easy to go through them one by one.']
     ] },
     { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Christmas in Two of Us', items: [
       ['tree', 'Christmas in Two of Us.', 'For December the app dresses up in pine green, cranberry and gold, with fairy lights on Home and a countdown to Christmas. It goes back to our usual colours on 1 January, or switch it off any time in Customise.'],
@@ -2175,7 +2225,7 @@ html.xmas .op-when { color: #A8322A; }
     const v = (SCHEMES[k] || SCHEMES.warm).vars, st = document.documentElement.style;
     Object.keys(VAR_MAP).forEach((name) => { if (v[name]) st.setProperty(VAR_MAP[name], v[name]); });
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', v.ground);
+    if (meta) meta.setAttribute('content', v.page || v.ground);
     S.appliedScheme = k;
     if (S.settings) lsSet('hh.scheme', cfg().scheme);
   }
@@ -2453,6 +2503,8 @@ html.xmas .op-when { color: #A8322A; }
 
   /* ---------- startup ---------- */
   function boot() {
+    /* The soft glow behind each Christmas light: one blur, shared by every string of lights. */
+    if (!document.getElementById('hhGlow')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="hhGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs></svg>');
     S.factN = (Number(lsGet('hh.factN')) || 0) + 1; lsSet('hh.factN', String(S.factN));
     try { S.feed = cleanFeed(JSON.parse(lsGet('hh.deals') || 'null')); } catch (e) { S.feed = null; }
     try { S.picks = cleanPicks(JSON.parse(lsGet('hh.picks') || 'null')); S.finds = cleanFinds(JSON.parse(lsGet('hh.finds') || 'null')); } catch (e) { S.picks = null; S.finds = null; }
@@ -4836,7 +4888,8 @@ html.xmas .op-when { color: #A8322A; }
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(x.title) + '&dates=' + dates + '&ctz=Australia%2FSydney' +
       '&location=' + encodeURIComponent(x.place || x.where) + '&details=' + encodeURIComponent([x.when, x.cost, x.url].filter(Boolean).join('\n'));
   }
-  const mapsUrl = (x) => 'https://maps.apple.com/?q=' + encodeURIComponent(x.place || x.where);
+  /* Google Maps' own link: opens the Google Maps app when it's on the phone, or Google Maps in the browser. */
+  const mapsUrl = (x) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.place || x.where);
   /* A calendar file for Apple Calendar, in local time (we're both in Sydney). */
   function outIcs(x) {
     const e = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
@@ -4863,7 +4916,7 @@ html.xmas .op-when { color: #A8322A; }
   const LIGHTS = (() => {
     let s = '<svg class="lights" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path class="wire" d="M-4 6 Q 50 30 100 8 T 200 8 T 300 8 T 404 6"/>';
     const pts = [[18, 15], [50, 19], [82, 13], [118, 12], [150, 19], [182, 13], [218, 12], [250, 19], [282, 13], [318, 12], [350, 19], [382, 13]];
-    pts.forEach((p, i) => { s += '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><rect class="cap" x="-3" y="-2" width="6" height="5" rx="1"/><ellipse class="b b' + (i % 4 + 1) + '" cx="0" cy="10" rx="5.5" ry="8" style="animation-delay:' + (i * 0.37 % 2.4).toFixed(2) + 's"/></g>'; });
+    pts.forEach((p, i) => { const dl = 'animation-delay:' + (i * 0.37 % 2.4).toFixed(2) + 's'; s += '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><ellipse class="h b' + (i % 4 + 1) + '" cx="0" cy="10" rx="10" ry="13" filter="url(#hhGlow)" style="' + dl + '"/><rect class="cap" x="-3" y="-2" width="6" height="5" rx="1"/><ellipse class="b b' + (i % 4 + 1) + '" cx="0" cy="10" rx="5.5" ry="8" style="' + dl + '"/></g>'; });
     return s + '</svg>';
   })();
   function outCountdown(t) {
