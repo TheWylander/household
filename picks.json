@@ -56,7 +56,7 @@
      "cost": "Free",
      "travel": "Close to home",
      "near": true,
-     "free": false,
+     "free": true,
      "top": false,
      "why": "Local carols in Boronia Park that finish with fireworks.",
      "url": "https://www.huntershill.nsw.gov.au/Community/Events/Carols-in-the-Park"
