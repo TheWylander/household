@@ -1253,15 +1253,21 @@ html.xmas .op-when { color: #A8322A; }
    and the page headings in cream and gold so they read on the maroon. Snow and twinkling stop for reduced motion. */
 html.xmas { --page: #5C1322; --page-ink: #FFF4E2; --page-ink2: #F3D7B6; --page-gold: #F2C14E; background: var(--page); }
 html.xmas body { background: transparent; }
-html.xmas body::before, html.xmas body::after { content: ''; position: fixed; left: 0; right: 0; top: -360px; bottom: 0; z-index: -1; pointer-events: none;
+/* The snow is its own layer, fixed at the very back (z-index 0), and the whole app sits on a layer above it
+   (z-index 1), so every card, bar and sheet is always in front of the snow, on every phone. */
+.snowfall { display: none; }
+html.xmas .snowfall { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+html.xmas #app { position: relative; z-index: 1; }
+html.xmas .snowfall::before, html.xmas .snowfall::after { content: ''; position: absolute; left: 0; right: 0; top: -360px; bottom: 0;
   background-repeat: repeat; will-change: transform; animation: snowfall 20s linear infinite; }
-html.xmas body::before { background-image: radial-gradient(circle, rgba(255, 250, 240, .95) 2.2px, transparent 2.9px), radial-gradient(circle, rgba(255, 250, 240, .8) 1.5px, transparent 2.1px);
+html.xmas .snowfall::before { background-image: radial-gradient(circle, rgba(255, 250, 240, .95) 2.2px, transparent 2.9px), radial-gradient(circle, rgba(255, 250, 240, .8) 1.5px, transparent 2.1px);
   background-size: 120px 120px, 90px 90px; background-position: 14px 22px, 60px 64px; }
-html.xmas body::after { background-image: radial-gradient(circle, rgba(255, 250, 240, .6) 1.1px, transparent 1.7px), radial-gradient(circle, rgba(255, 250, 240, .45) .9px, transparent 1.4px);
+html.xmas .snowfall::after { background-image: radial-gradient(circle, rgba(255, 250, 240, .6) 1.1px, transparent 1.7px), radial-gradient(circle, rgba(255, 250, 240, .45) .9px, transparent 1.4px);
   background-size: 72px 72px, 40px 40px; background-position: 30px 10px, 8px 26px; animation-duration: 34s; }
 @keyframes snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 360px, 0); } }
-/* Snow falls inside the green cards too */
-.hero.xmas .snow, .loading.xmas .snow, .out-strip.xmas .snow { opacity: .8; animation: cardSnow 12s linear infinite; }
+/* The cards stay clear: snow only falls on the page behind them (and on the full-screen loading page) */
+.hero.xmas .snow, .out-strip.xmas .snow { display: none; }
+.loading.xmas .snow { opacity: .8; animation: cardSnow 12s linear infinite; }
 @keyframes cardSnow { from { background-position: 6px 30px, 31px 52px; } to { background-position: 6px 162px, 31px 186px; } }
 /* Lights that glow */
 .lights .h { stroke: none; opacity: .85; animation: twinkle 2.4s ease-in-out infinite; }

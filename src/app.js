@@ -571,6 +571,8 @@
   /* ---------- startup ---------- */
   function boot() {
     /* The soft glow behind each Christmas light: one blur, shared by every string of lights. */
+    /* December's snow: a layer of its own at the very back of the page, behind the whole app. */
+    if (!document.querySelector('.snowfall')) document.body.insertAdjacentHTML('afterbegin', '<div class="snowfall" aria-hidden="true"></div>');
     if (!document.getElementById('hhGlow')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="hhGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs></svg>');
     S.factN = (Number(lsGet('hh.factN')) || 0) + 1; lsSet('hh.factN', String(S.factN));
     try { S.feed = cleanFeed(JSON.parse(lsGet('hh.deals') || 'null')); } catch (e) { S.feed = null; }
