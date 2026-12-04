@@ -69,8 +69,8 @@ def style(page, sel, prop):
 def home_checks(a, xmas, tag):
     act(a, 'go', 'home', wait=500)
     eb = a.locator('.home-top .eyebrow')
-    check(eb.locator('.hi').inner_text().startswith('Hi Robin') and style(a, '.home-top .eyebrow .hi', 'color') == style(a, '.k', 'color'),
-          tag + ': the greeting in the quiet ink colour')
+    check(eb.locator('.hi').inner_text().startswith('Hi Robin') and style(a, '.home-top .eyebrow .hi', 'color') == ('rgb(243, 215, 182)' if xmas else style(a, '.k', 'color')),
+          tag + (': the greeting in soft cream on the maroon' if xmas else ': the greeting in the quiet ink colour'))
     if xmas:
         check(eb.locator('.xmas-cd svg').count() == 1 and 'till Christmas' in eb.inner_text() or 'Merry Christmas' in eb.inner_text() or 'New Year' in eb.inner_text(),
               tag + ': then a star and the countdown in cranberry: ' + eb.inner_text())

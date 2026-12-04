@@ -83,11 +83,12 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
-    { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home', items: [
-      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, bills coming up, Out and about and Insights in short. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone.'],
+    { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home, and more Christmas', items: [
+      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, bills coming up, Out and about and Insights in short. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone, and the bar at the bottom now floats with round corners.'],
+      ['tree', 'More Christmas.', 'All December the app goes Christmas maroon, with snow falling behind everything and fairy lights that glow and twinkle. It all goes back to normal in January.'],
       ['pin', 'One line each.', 'Out and about now lists one pick per line, grouped by day, with the time and price up front. Long-running things like markets and light shows sit together under On for a while.'],
       ['cal', 'Pick a day.', 'Tap a day along the top to see only that night, or use All, Top picks, Near home, Free and Going to narrow it down. December and January each have their own tab.'],
-      ['heart', 'Open a pick.', 'Tap a pick to see it on its own card with Let\'s go, Add to calendar and Map. The arrows take you to the next one, so it\'s easy to go through them one by one.']
+      ['heart', 'Open a pick.', 'Tap a pick to see it on its own card with Let\'s go, Add to calendar and Map, which opens Google Maps. The arrows take you to the next one, so it\'s easy to go through them one by one.']
     ] },
     { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Christmas in Two of Us', items: [
       ['tree', 'Christmas in Two of Us.', 'For December the app dresses up in pine green, cranberry and gold, with fairy lights on Home and a countdown to Christmas. It goes back to our usual colours on 1 January, or switch it off any time in Customise.'],
@@ -291,7 +292,7 @@
     const v = (SCHEMES[k] || SCHEMES.warm).vars, st = document.documentElement.style;
     Object.keys(VAR_MAP).forEach((name) => { if (v[name]) st.setProperty(VAR_MAP[name], v[name]); });
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', v.ground);
+    if (meta) meta.setAttribute('content', v.page || v.ground);
     S.appliedScheme = k;
     if (S.settings) lsSet('hh.scheme', cfg().scheme);
   }
@@ -569,6 +570,8 @@
 
   /* ---------- startup ---------- */
   function boot() {
+    /* The soft glow behind each Christmas light: one blur, shared by every string of lights. */
+    if (!document.getElementById('hhGlow')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="hhGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs></svg>');
     S.factN = (Number(lsGet('hh.factN')) || 0) + 1; lsSet('hh.factN', String(S.factN));
     try { S.feed = cleanFeed(JSON.parse(lsGet('hh.deals') || 'null')); } catch (e) { S.feed = null; }
     try { S.picks = cleanPicks(JSON.parse(lsGet('hh.picks') || 'null')); S.finds = cleanFinds(JSON.parse(lsGet('hh.finds') || 'null')); } catch (e) { S.picks = null; S.finds = null; }
@@ -2952,7 +2955,8 @@
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(x.title) + '&dates=' + dates + '&ctz=Australia%2FSydney' +
       '&location=' + encodeURIComponent(x.place || x.where) + '&details=' + encodeURIComponent([x.when, x.cost, x.url].filter(Boolean).join('\n'));
   }
-  const mapsUrl = (x) => 'https://maps.apple.com/?q=' + encodeURIComponent(x.place || x.where);
+  /* Google Maps' own link: opens the Google Maps app when it's on the phone, or Google Maps in the browser. */
+  const mapsUrl = (x) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.place || x.where);
   /* A calendar file for Apple Calendar, in local time (we're both in Sydney). */
   function outIcs(x) {
     const e = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
@@ -2979,7 +2983,7 @@
   const LIGHTS = (() => {
     let s = '<svg class="lights" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path class="wire" d="M-4 6 Q 50 30 100 8 T 200 8 T 300 8 T 404 6"/>';
     const pts = [[18, 15], [50, 19], [82, 13], [118, 12], [150, 19], [182, 13], [218, 12], [250, 19], [282, 13], [318, 12], [350, 19], [382, 13]];
-    pts.forEach((p, i) => { s += '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><rect class="cap" x="-3" y="-2" width="6" height="5" rx="1"/><ellipse class="b b' + (i % 4 + 1) + '" cx="0" cy="10" rx="5.5" ry="8" style="animation-delay:' + (i * 0.37 % 2.4).toFixed(2) + 's"/></g>'; });
+    pts.forEach((p, i) => { const dl = 'animation-delay:' + (i * 0.37 % 2.4).toFixed(2) + 's'; s += '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><ellipse class="h b' + (i % 4 + 1) + '" cx="0" cy="10" rx="10" ry="13" filter="url(#hhGlow)" style="' + dl + '"/><rect class="cap" x="-3" y="-2" width="6" height="5" rx="1"/><ellipse class="b b' + (i % 4 + 1) + '" cx="0" cy="10" rx="5.5" ry="8" style="' + dl + '"/></g>'; });
     return s + '</svg>';
   })();
   function outCountdown(t) {

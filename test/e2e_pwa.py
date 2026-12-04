@@ -432,7 +432,7 @@ try:
         check(st == {'open': True, 'bottom': '320px', 'nav': 'hidden'}, 'with the keyboard up, the sheet sits on top of it and the tab bar hides: ' + str(st))
         a.evaluate('window.__kb(0)'); a.locator('#listIn').blur(); a.wait_for_timeout(200)
         st = a.evaluate(kb_state)
-        check(st == {'open': False, 'bottom': '0px', 'nav': 'visible'}, 'and back when it goes: ' + str(st))
+        check(st == {'open': False, 'bottom': '10px', 'nav': 'visible'}, 'and back when it goes, floating just above the bottom: ' + str(st))
         close(a)
         ozb = a.locator('.ozb-list').inner_text()
         check(ozb.index('Tony') < ozb.index('Iceberg') and '44' in ozb and 'Sushi Rice' not in ozb and '191 More' not in ozb and 'Ended last week' not in ozb, 'OzBargain deals for our shops, most votes first, without the half-price post or ended deals')

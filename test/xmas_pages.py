@@ -72,8 +72,29 @@ def dressed(page):
       wide: document.documentElement.scrollWidth > window.innerWidth })""")
 
 
+CONTRAST = """() => {
+  const rgb = (c) => (c.match(/[\\d.]+/g) || []).map(Number);
+  const lum = (c) => { const [r, g, b] = rgb(c).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const a = rgb(getComputedStyle(e).backgroundColor); if (a.length && (a.length < 4 || a[3] > 0.5)) return getComputedStyle(e).backgroundColor; }
+    return getComputedStyle(document.documentElement).backgroundColor; };
+  const out = [];
+  document.querySelectorAll('body *').forEach((el) => {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || el.closest('.sr, svg, [aria-hidden="true"]')) return;
+    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (!r.width || !r.height || s.visibility === 'hidden' || r.bottom < 0 || r.top > innerHeight * 3) return;
+    let o = 1; for (let e = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); if (o < 0.5) return;
+    const a = lum(s.color), b = lum(bgOf(el)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700);
+    if (ratio < (big ? 3 : 4.5)) out.push(el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0] + ' "' + el.textContent.trim().slice(0, 24) + '" ' + ratio.toFixed(2));
+  });
+  return out;
+}"""
+
+
 def screen(page, name, want='garland'):
     page.wait_for_timeout(250)
+    low = page.evaluate(CONTRAST)
+    check(not low, f'{name}: every word reads on the maroon page and in the cards: ' + '; '.join(low[:6]))
     d = dressed(page)
     ok = xmas_on(page) and not d['wide'] and (d['garland'] == 12 and d['hero'] == 12 if want == 'both' else d['garland'] == 12 and d['hero'] == 0 if want == 'garland' else d['hero'] == 12 and d['garland'] == 0)
     check(ok, f'{name}: Christmas look ({want}) ' + json.dumps(d))
@@ -133,6 +154,13 @@ try:
 
         if DECEMBER:
             screen(a, 'home', 'hero')
+            look = a.evaluate("""() => ({ page: getComputedStyle(document.documentElement).backgroundColor,
+              snow: getComputedStyle(document.body, '::before').backgroundImage.includes('radial-gradient') && getComputedStyle(document.body, '::after').backgroundImage.includes('radial-gradient'),
+              fall: getComputedStyle(document.body, '::before').animationName, glow: document.querySelectorAll('#app .lights .h[filter]').length > 0 && !!document.getElementById('hhGlow'),
+              theme: document.querySelector('meta[name=theme-color]').content, bar: getComputedStyle(document.querySelector('.nav')).borderRadius })""")
+            check(look['page'] == 'rgb(92, 19, 34)' and look['theme'].upper() == '#5C1322', 'a maroon page, and a maroon status bar: ' + json.dumps(look))
+            check(look['snow'] and look['glow'], 'snow behind the cards and lights that glow: ' + json.dumps(look))
+            check(look['bar'] == '30px', 'the tab bar is rounded all round: ' + look['bar'])
             # every page in the app
             for view, want in [('cal', 'garland'), ('deals', 'hero'), ('tcn', 'garland'), ('out', 'hero'), ('insights', 'hero'), ('settings', 'garland'),
                                ('custom', 'garland'), ('profile', 'garland'), ('help', 'garland'), ('newsedit', 'garland'), ('upload', 'garland'), ('tab', 'garland')]:
@@ -175,6 +203,7 @@ try:
         ctx.clock.set_fixed_time(datetime(TODAY.year + (1 if TODAY.month == 12 else 0), 1, 2, 10, 0, tzinfo=ZoneInfo('Australia/Sydney')))
         a.reload(); a.wait_for_timeout(900)
         plain(a, 'home')
+        check(a.evaluate("getComputedStyle(document.documentElement).backgroundColor") != 'rgb(92, 19, 34)' and a.evaluate("getComputedStyle(document.body, '::before').backgroundImage") == 'none', 'no maroon or snow in January')
         for view in ['cal', 'deals', 'insights', 'settings', 'help', 'out']:
             go(a, view); a.wait_for_timeout(350)
             plain(a, view)

@@ -321,7 +321,7 @@ try:
         check(a.evaluate("document.activeElement && document.activeElement.closest('.dialog') !== null && document.activeElement.getAttribute('data-act') === 'outgo'"),
               "focus moves into the sheet, on Let's go")
         maps = dlg.locator('a', has_text='Map').get_attribute('href')
-        check(maps == 'https://maps.apple.com/?q=Riverside%20Park%20NSW', 'Map opens Apple Maps: ' + str(maps))
+        check(maps == 'https://www.google.com/maps/search/?api=1&query=Riverside%20Park%20NSW', 'Map opens Google Maps: ' + str(maps))
         check(dlg.locator('a', has_text='Details').get_attribute('href') == 'https://example.org/carols', "Details opens the organiser's page")
         check(dlg.locator('.op-pos').inner_text() == f'1 of {len(order)}' and dlg.locator('[data-act="outstep"][data-arg="-1"]').is_disabled(), 'it says where you are in the list: 1 of ' + str(len(order)))
         a.screenshot(path=str(SHOTS / 'out2-sheet.png'))
