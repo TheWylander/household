@@ -185,6 +185,7 @@ try:
         check(len(web.get('items') or []) == 1 and 'hid' not in web, 'the website specials became the shared copy, without saying whose household')
         check(H.get('label') == 'Ari & Noor', 'the household is labelled with both names: ' + str(H.get('label')))
         check(a.locator('.nav [data-arg="insights"]').count() == 1, 'Insights is still in the bottom bar')
+        check(a.locator('.nav [data-arg="out"]').count() == 1, 'and Out and about is on for the household we started with, without switching it on')
         check('Get set up' not in t, 'no getting-started list for the original household')
         act(a, 'go', 'settings')
         t = text(a)
@@ -391,6 +392,15 @@ try:
         check((db(a)['households/%s' % rhid].get('pilot') or {}).get('insights') is True, 'the owner switches Insights and budgets on for Robin & Jules')
         r.wait_for_timeout(500)
         check(r.locator('.nav [data-arg="insights"]').count() == 1, "and Insights appears on Robin's phone straight away")
+        check(r.locator('.nav [data-arg="out"]').count() == 0, "Out and about stays off for them: its picks are Sydney's and its near home is ours")
+        own = a.locator('.adm-h[data-hid="%s"] [data-act="adminpilot"][data-arg="%s|out"]' % (hid, hid))
+        check(own.count() == 1 and own.get_attribute('aria-pressed') == 'true', "the owner's list shows it on for ours")
+        act(a, 'adminpilot', rhid + '|out', wait=700)
+        r.wait_for_timeout(500)
+        check(r.locator('.nav [data-arg="out"]').count() == 1, 'switched on for them, it appears on their phone')
+        act(a, 'adminpilot', rhid + '|out', wait=700)
+        r.wait_for_timeout(500)
+        check(r.locator('.nav [data-arg="out"]').count() == 0 and (db(a)['households/%s' % rhid].get('pilot') or {}).get('out') is False, 'and off again')
         check(try_read(a, 'households/%s/hh/settings' % rhid) == 'permission-denied', "the owner still can't open their spends")
 
         # ---------- deleting a household ----------

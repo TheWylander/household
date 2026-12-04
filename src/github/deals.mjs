@@ -529,7 +529,8 @@ export function fingerprint(out) {
     harris: s.harris && s.harris.ok ? [s.harris.from, s.harris.to] : null,
     umall: s.umall && s.umall.ok ? [s.umall.from, s.umall.to] : null,
     meat: s.meat && s.meat.ok ? [s.meat.from, s.meat.to] : null,
-    jfc: s.jfc && s.jfc.ok ? [s.jfc.from, s.jfc.to] : null,
+    /* A sign-in refusal counts too, so the day it started is published and the next runs leave the shop alone. */
+    jfc: s.jfc && s.jfc.ok ? [s.jfc.from, s.jfc.to] : s.jfc && (s.jfc.tried === 401 || s.jfc.tried === 403) ? ['shut', s.jfc.at || ''] : null,
     tcn: o.tcn && Array.isArray(o.tcn.cards) ? [o.tcn.asAt, o.tcn.cards.map((c) => c.n + ':' + (c.shops || []).length).join(',')] : null,
     specials: (Array.isArray(o.specials) ? o.specials : []).map((x) => [x.s, x.n, x.now, x.was, x.img ? 1 : 0]),
     deals: (Array.isArray(o.deals) ? o.deals : []).map((d) => d.id + '|' + d.to).sort()

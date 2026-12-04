@@ -189,6 +189,9 @@ await t('JFC Online asking for a sign-in: left alone for a week, then asked once
   assert.deepStrictEqual([week.sources.jfc.ok, week.sources.jfc.n], [true, 2], 'and read once the shop opens up');
   const old = await build({ prev: { sources: { jfc: { ok: false, tried: 401 } } }, now: NOW, fetchText: site().fetchText, wait: 0 });
   assert.strictEqual(old.sources.jfc.tried, 404, 'a refusal from before the date was kept is asked again');
+  const jfPrint = (x) => JSON.stringify(JSON.parse(fingerprint(x)).jfc);
+  assert.deepStrictEqual(JSON.parse(jfPrint(shut)), ['shut', NOW.toISOString()], 'a new refusal is published, so its date is kept');
+  assert.strictEqual(jfPrint(days), jfPrint(shut), 'and the quiet days after it publish nothing new for JFC');
 });
 
 await t('the next run reuses the report and the Harris Farm list that worked', async () => {
