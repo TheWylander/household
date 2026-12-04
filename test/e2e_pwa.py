@@ -285,12 +285,14 @@ try:
         act(a, 'go', 'deals'); a.wait_for_timeout(500)
         t = text(a)
         cards = a.evaluate("[...document.querySelectorAll('#app .main > section, #app .main > button.card')].map((e) => e.id || e.className)")
-        check(cards[0] == 'spCard' and 'Everything on special' in t and 'Rarely this cheap' in t and 'Sale days' not in t and a.locator('[data-act="salemonth"]').count() == 0,
-              'Everything on special comes first, and sale days have moved to the Calendar: ' + ', '.join(cards[:4]))
+        check(cards[0].startswith('hero deals-hero') and cards[1] == 'spCard' and 'Everything on special' in t and 'Rarely this cheap' in t and 'Sale days' not in t and a.locator('[data-act="salemonth"]').count() == 0,
+              "This week's specials first, then everything on special, and sale days have moved to the Calendar: " + ', '.join(cards[:4]))
+        hero = a.locator('.deals-hero').inner_text()
+        check("This week's specials" in hero and '22 on special at 5 shops' in hero, 'the week in a card at the top: ' + hero.replace('\n', ' | '))
         check(a.locator('.nav [data-arg="deals"]').count() == 1 and a.locator('.nav [data-arg="inbox"]').count() == 0, 'the tab bar has Deals where Inbox was')
-        shops = ' | '.join(a.locator('#spShop option').all_inner_texts())
-        check('All shops' in shops and 'Coles · 9' in shops and 'Woolies · 9' in shops and 'Harris Farm · 2' in shops and 'Umall · 1' in shops and 'Meat Emporium · 1' in shops and a.locator('.specials .chip').count() == 0,
-              'specials from Coles, Woolies, Harris Farm, Umall and Meat Emporium (not Umall\'s ended pick), picked from a drop-down rather than pills: ' + shops)
+        shops = ' | '.join(x.replace('\n', ' ') for x in a.locator('.sp-shops .chip').all_inner_texts())
+        check('All 22' in shops and 'Coles 9' in shops and 'Woolies 9' in shops and 'Harris Farm 2' in shops and 'Umall 1' in shops and 'Meat Emporium 1' in shops and a.locator('#spShop').count() == 0,
+              'specials from Coles, Woolies, Harris Farm, Umall and Meat Emporium (not Umall\'s ended pick), picked from a row of shop chips: ' + shops)
         rare = a.locator('.sp-rare .sp-row').all_inner_texts()
         check(len(rare) == 3 and 'Vittoria' in rare[0] and 'First time at half price' in rare[0] and 'First time in 15 weeks' in rare[1], 'Rarely this cheap: the three not half price for longest')
         aisles = ' | '.join(a.locator('#spCat option').all_inner_texts())
@@ -312,7 +314,7 @@ try:
         check(a.evaluate('document.activeElement.tagName') != 'SELECT', 'after a pick the drop-down lets go, so the iPhone picker does not open again')
         fresh = a.locator('#spList .sp-row').all_inner_texts()
         check(len(fresh) == 2 and all('Harris Farm' in r for r in fresh), 'pick an aisle')
-        check(a.locator('.sp-pick-t').nth(1).inner_text() == 'Fresh · 2', 'the closed drop-down shows the pick: ' + a.locator('.sp-pick-t').nth(1).inner_text())
+        check(a.locator('.sp-pick-t').first.inner_text() == 'Fresh · 2', 'the closed drop-down shows the pick: ' + a.locator('.sp-pick-t').first.inner_text())
         a.locator('#spCard').screenshot(path=str(SHOTS / 'p13-deals-photos.png'))
         a.locator('#spList .sp-row', has_text='Imperfect Avocados').locator('.sp-add').click(); a.wait_for_timeout(300)
         big = a.locator('.dialog .sp-item-head .sp-img')
@@ -358,15 +360,15 @@ try:
         rows = a.locator('#spList .sp-row')
         check(rows.count() == 1 and 'Vittoria' in rows.first.inner_text() and a.evaluate('document.activeElement.id') == 'spQ', 'search filters as you type and keeps the keyboard up')
         a.fill('#spQ', ''); a.dispatch_event('#spQ', 'input'); a.wait_for_timeout(200)
-        a.select_option('#spShop', 'Harris Farm'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="Harris Farm"]').click(); a.wait_for_timeout(250)
         hf_rows = a.locator('#spList .sp-row').all_inner_texts()
         check(len(hf_rows) == 2 and all('Harris Farm' in r for r in hf_rows), 'pick a shop')
-        a.select_option('#spShop', 'all'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="all"]').click(); a.wait_for_timeout(250)
         # ---------- the sort button, right of the category drop-down ----------
-        check(a.evaluate("[...document.querySelectorAll('.sp-filters select')].map((s) => s.id + '<' + s.parentElement.className).join(',')") == 'spShop<sp-pick,spCat<sp-pick,spSort<sp-sort'
+        check(a.evaluate("[...document.querySelectorAll('.sp-filters select')].map((s) => s.id + '<' + s.parentElement.className).join(',')") == 'spCat<sp-pick,spSort<sp-sort'
               and a.locator('.sp-sort.on').count() == 0 and a.input_value('#spSort') == 'best', 'a sort button sits to the right of the category drop-down, on best for us')
         fits = a.evaluate("[...document.querySelectorAll('.sp-pick-t')].map((e) => [e.textContent, e.scrollWidth <= e.clientWidth])")
-        check(fits == [['Shops', True], ['Categories', True]], 'unfiltered, the drop-downs say Shops and Categories, in full: ' + json.dumps(fits))
+        check(fits == [['Categories', True]], 'unfiltered, the drop-down says Categories, in full: ' + json.dumps(fits))
         a.select_option('#spSort', 'low'); a.wait_for_timeout(250)
         prices = a.evaluate("[...document.querySelectorAll('#spList .sp-row .sp-now')].map((e) => Number(e.textContent.replace(/[^0-9.]/g, '')))")
         check(len(prices) == 22 and prices == sorted(prices) and a.locator('.sp-sort.on').count() == 1 and 'Lowest price first' in a.locator('#spList').inner_text()
@@ -378,9 +380,9 @@ try:
         a.select_option('#spSort', 'save'); a.wait_for_timeout(250)
         first = a.locator('#spList .sp-row').first.inner_text()
         check('Harris Farm' not in first, 'Biggest saving puts Harris Farm, which only gives its special price, after the rest: ' + first.replace('\n', ' | '))
-        a.select_option('#spShop', 'Coles'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="Coles"]').click(); a.wait_for_timeout(250)
         check(a.input_value('#spSort') == 'save' and all('Coles' in r for r in a.locator('#spList .sp-row').all_inner_texts()), 'the sort stays while the shop changes')
-        a.select_option('#spShop', 'all'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="all"]').click(); a.wait_for_timeout(250)
         act(a, 'spsortbest')
         check(a.locator('.sp-rare').count() == 1 and a.locator('.sp-sort.on').count() == 0 and a.input_value('#spSort') == 'best', 'Back to best for us brings back the picks')
         # ---------- the weekend shopping list, from the + on each special ----------
@@ -536,7 +538,7 @@ try:
         # next week's half-price list, posted early, says when it starts
         feed_over['report_from'] = (TODAY + timedelta(days=1)).isoformat()
         a.reload(); a.wait_for_timeout(2500); act(a, 'go', 'deals'); a.wait_for_timeout(400)
-        a.select_option('#spShop', 'Coles'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="Coles"]').click(); a.wait_for_timeout(250)
         rows = a.locator('#spList .sp-row').all_inner_texts()
         d1 = TODAY + timedelta(days=1)
         starts = 'from ' + d1.strftime('%a ') + str(d1.day) + d1.strftime(' %b')

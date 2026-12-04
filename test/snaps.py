@@ -138,7 +138,7 @@ try:
         check(pork and pork[0]['now'] == 1100 and pork[0]['was'] == 1600 and pork[0]['cat'] == 'Meat & Seafood' and spin and spin[0]['promo'] == '2 for $4' and spin[0]['was'] == 0,
               'prices in cents, with the deal words kept: ' + json.dumps(saved[:2]))
         check('Added 4 specials from Coles' in a.locator('.toast').inner_text(), 'a note says what was added')
-        check(a.input_value('#spShop') == 'Coles', 'the list jumps to Coles, so they show straight away')
+        check(a.locator('.sp-shops [aria-pressed="true"]').get_attribute('data-arg') == 'Coles', 'the list jumps to Coles, so they show straight away')
         lst = a.locator('#spList').inner_text()
         check('Coles Australian Pork Loin Chops 1kg' in lst and 'From a screenshot' in lst and '31% off' in lst, 'they show in Everything on special, marked as from a screenshot, with the % off')
         check(lst.count('Sanitarium Weet-Bix 575g') == 1, "the Weet-Bix already on the half-price list isn't doubled up")
@@ -166,7 +166,7 @@ try:
               'a wrong one can be taken off')
 
         # ---------- a full-page PDF of Liquorland ----------
-        a.select_option('#spShop', 'all'); a.wait_for_timeout(200)
+        a.locator('.sp-shops [data-arg="all"]').click(); a.wait_for_timeout(200)
         a.select_option('#spCat', 'all'); a.wait_for_timeout(200)
         shoot(a, [{'name': 'Liquorland specials.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4\n% a page of specials\n%%EOF\n'}], reply=LIQUOR)
         calls = a.evaluate('window.__aiCalls') or []
@@ -175,7 +175,7 @@ try:
         act(a, 'snapsave'); a.wait_for_timeout(400)
         saved = snaps(a)
         check(len(saved) == 5 and sum(1 for x in saved if x['s'] == 'Liquorland') == 2 and sum(1 for x in saved if x['s'] == 'Coles') == 3, "Liquorland's join Coles's")
-        check(a.input_value('#spShop') == 'Liquorland' and 'Coopers Pale Ale' in a.locator('#spList').inner_text() and '15% off' in a.locator('#spList').inner_text(),
+        check(a.locator('.sp-shops [aria-pressed="true"]').get_attribute('data-arg') == 'Liquorland' and 'Coopers Pale Ale' in a.locator('#spList').inner_text() and '15% off' in a.locator('#spList').inner_text(),
               "and show under Liquorland, in the drinks aisle's way")
         shoot(a, [PHOTO], reply={'shop': 'Liquorland', 'ends': str(TODAY + timedelta(days=5)), 'items': [
             {'name': 'Coopers Pale Ale 24 x 375mL', 'price': 52, 'was': 65, 'deal': '', 'category': 'Liquor'}]})

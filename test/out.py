@@ -165,7 +165,7 @@ try:
         cd = countdown(TODAY)
         xmas = TODAY.month == 12
         check(hero.count() == 1 and ('xmas' in (hero.get_attribute('class') or '')) == xmas and (not cd or cd in hero.inner_text())
-              and 'Festive picks for the two of us' in hero.inner_text(), 'the hero: in December a string of lights and the countdown (' + (cd or 'none') + '), with the lede')
+              and 'Festive picks for the two of us' not in hero.inner_text(), 'the hero: in December a string of lights and the countdown (' + (cd or 'none') + '), and the counts')
         check(a.locator('.lights .b').count() == (12 if xmas else 0), 'twelve lights on the string in the festive season')
         stats = a.locator('.out-stats').inner_text()
         check('8 picks' in stats and '1 near home' in stats and '3 free' in stats, 'counts in the hero: ' + stats.replace('\n', ' '))
@@ -179,7 +179,7 @@ try:
         check('Fireworks night' in cards, "next month's picks join the list")
         first = a.locator('.out-card').first
         ft = first.inner_text()
-        check('Top pick' in ft and 'Free' in ft and 'Near home' in ft and 'Carols' in ft and 'Tonight, 6pm to 9.30pm' in ft and 'Riverside Park\n' in ft + '\n' and 'Riverside Park · Free' not in ft
+        check('Top pick' in ft and 'Free' in ft and 'Near home' in ft and 'Carols' in ft and 'Tonight, 6pm to 9.30pm' in ft and 'Riverside Park · Close to home' in ft and 'Riverside Park · Free' not in ft
               and 'Close to home' in ft and 'Tip: Bring a rug.' in ft, 'a card: tags, when, where, price, travel and tip: ' + ft.replace('\n', ' | ')[:240])
         badge = first.locator('.out-date').inner_text().split()
         check(badge == [TODAY.strftime('%b').upper() if False else TODAY.strftime('%b'), str(TODAY.day), TODAY.strftime('%a')] or [b.lower() for b in badge] == [TODAY.strftime('%b').lower(), str(TODAY.day), TODAY.strftime('%a').lower()],
@@ -189,6 +189,8 @@ try:
         show = a.locator('.out-card[data-key="%s:show"] .out-date' % M).inner_text().split()
         check(show[0] == 'From', 'one that starts later says From: ' + str(show))
         mk = a.locator('.out-card[data-key="%s:market"]' % M)
+        check(fmt(day(3)) + ', 4pm to 9pm · $5 entry' in mk.inner_text() and 'The Works, Eveleigh · About 40 min by public transport' in mk.inner_text(),
+              'the price rides on the when line, and the place and travel share one line: ' + mk.inner_text().replace('\n', ' | ')[:200])
         check('Secret Sydney called it' in mk.inner_text() and mk.locator('.out-buzz a').get_attribute('href') == 'https://secretsydney.com/twilight-market', 'the buzz and its source')
         check('Date to be confirmed' in a.locator('.out-card[data-key="%s:gala"]' % M).inner_text(), 'an unconfirmed date says so')
         bad = a.locator('.out-card[data-key="%s:xss"]' % M)

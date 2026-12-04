@@ -211,10 +211,10 @@ try:
               'the sources note says where they came from, and which Liquorland ones show')
 
         # ---------- how they show ----------
-        a.select_option('#spShop', 'Liquorland'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="Liquorland"]').click(); a.wait_for_timeout(250)
         lst = a.locator('#spList').inner_text()
         check('Jameson Irish Whiskey 700ml' in lst and '19% off' in lst and 'Liquorland · Spirits' in lst and 'Heaps Normal Quiet XPA 4x375ml 1.5L' in lst and '20% off' in lst
-              and 'Carlton' not in lst and a.input_value('#spShop') == 'Liquorland' and 'Liquorland · 2' in a.locator('#spShop').evaluate('e => e.parentElement.innerText'),
+              and 'Carlton' not in lst and a.locator('.sp-shops [aria-pressed="true"]').get_attribute('data-arg') == 'Liquorland' and a.locator('.sp-shops [data-arg="Liquorland"]').inner_text().replace('\n', ' ') == 'Liquorland 2',
               "Liquorland shows what's 20% off or more, and Jameson at 19% because it's on our watch list, but not the Carlton deal with no saving shown")
         a.fill('#spQ', 'carlton'); a.dispatch_event('#spQ', 'input'); a.wait_for_timeout(400)
         lst = a.locator('#spList').inner_text()
@@ -222,10 +222,10 @@ try:
         a.fill('#spQ', ''); a.dispatch_event('#spQ', 'input'); a.wait_for_timeout(300)
         import re
         ph = a.get_attribute('#spQ', 'placeholder') or ''
-        hd = a.locator('#spCard .card-head .k').inner_text()
+        hd = a.locator('.deals-hero .hero-sub').inner_text()
         nums = [int(re.sub(r'\D', '', x)) for x in (re.findall(r'[\d,]+', ph)[:1] + re.findall(r'[\d,]+', hd)[:1])]
         check(len(nums) == 2 and nums[0] == nums[1] + 1, 'the search box counts everything it looks through, one more than the list shows (the Carlton): ' + ph + ' / ' + hd)
-        a.select_option('#spShop', 'Coles'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="Coles"]').click(); a.wait_for_timeout(250)
         a.select_option('#spCat', 'fresh'); a.wait_for_timeout(250)
         lst = a.locator('#spList').inner_text()
         check('Coles Peaches Yellow per kg' in lst and '$7.90' in lst and 'Coles Medium Calypso Mangoes' in lst and 'Coca-Cola' not in lst, 'fruit and veg are under Fresh')
@@ -237,7 +237,7 @@ try:
         href = a.locator('.dialog a.link').first.get_attribute('href') if a.locator('.dialog a.link').count() else ''
         check('special till' in dlg and href == 'https://www.coles.com.au/product/coles-australian-pork-loin-chops-1kg-4400', 'tapping one shows its last day and links to it at Coles: ' + str(href))
         act(a, 'dlgclose')
-        a.select_option('#spShop', 'all'); a.select_option('#spCat', 'all'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="all"]').click(); a.select_option('#spCat', 'all'); a.wait_for_timeout(250)
         m = a.locator('.matches').inner_text() if a.locator('.matches').count() else ''
         check('Jameson Irish Whiskey 700ml' in m, 'the watch list finds Jameson at Liquorland')
 
@@ -303,7 +303,7 @@ try:
         src = a.locator('.sp-src').inner_text()
         check("Woolies fresh food from Woolworths' website, read in the browser on Robin's laptop" in src and "Coles fresh food and Liquorland from Coles' website" in src,
               'the sources note names both websites')
-        a.select_option('#spShop', 'Woolworths'); a.wait_for_timeout(250)
+        a.locator('.sp-shops [data-arg="Woolworths"]').click(); a.wait_for_timeout(250)
         a.select_option('#spCat', 'meat'); a.wait_for_timeout(250)
         lst = a.locator('#spList').inner_text()
         check('Woolworths Lamb Leg Roast per kg' in lst and '$15.00' in lst and '17% off' in lst and 'Woolworths Chicken Garlic Kyiv From The Deli' in lst and '2 for $15' in lst
@@ -320,7 +320,7 @@ try:
         a.fill('#spQ', 'espresso coffee beans'); a.dispatch_event('#spQ', 'input'); a.wait_for_timeout(400)
         check(a.locator('#spList').inner_text().count('Espresso Coffee Beans') == 1, 'one already on the half-price list, named a little differently, shows once')
         a.fill('#spQ', ''); a.dispatch_event('#spQ', 'input'); a.wait_for_timeout(300)
-        a.select_option('#spShop', 'all'); a.wait_for_timeout(200)
+        a.locator('.sp-shops [data-arg="all"]').click(); a.wait_for_timeout(200)
         a.locator('#spCard').screenshot(path=str(SHOTS / 'p44-web-woolies.png'))
         # Coles read again: Woolies' stay.
         a.goto('https://www.coles.com.au/on-special'); a.wait_for_timeout(300)

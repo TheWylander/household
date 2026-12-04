@@ -950,15 +950,16 @@
   let shownWelcome = null;
   /* In December every screen wears Christmas: a string of fairy lights under the page's heading (or at the top of a
      screen without one, like signing in), the other big totals in pine green with lights, and lights along the top of
-     a dialog. Done here, on the finished page, so each screen gets it without its own code. Home and Out and about
-     already carry lights in their own green card, so they don't get a second string. */
+     a dialog. Done here, on the finished page, so each screen gets it without its own code. */
   const GARLAND = () => '<div class="garland" aria-hidden="true">' + LIGHTS + '</div>';
   function dress(html) {
     if (!xmasOn()) return html;
+    /* A screen that already hangs its own lights (Home, Out and about, Deals' week card) gets no second string. */
+    const ownLights = html.indexOf('class="lights"') >= 0;
     let out = html.replace(/<section class="hero"([^>]*)><span class="blob" aria-hidden="true"><\/span>/g,
       (m, rest) => '<section class="hero xmas"' + rest + '>' + LIGHTS + '<span class="snow" aria-hidden="true"></span>');
     out = out.replace(/(<div class="dialog" [^>]*>)/, '$1<div class="dlg-garland" aria-hidden="true">' + LIGHTS + '</div>');
-    if (/class="(hero|out-hero) xmas"/.test(out)) return out;
+    if (ownLights || /class="(hero|out-hero) xmas"/.test(out)) return out;
     let done = false;
     out = out.replace(/<header class="top[^"]*"[^>]*>[\s\S]*?<\/header>/, (m) => { done = true; return m + GARLAND(); });
     if (!done) out = out.replace(/<div class="(setup|welcome)[^"]*"[^>]*>/, (m) => m + GARLAND());
@@ -1165,7 +1166,8 @@
     const pic = sp ? '<div class="twirl' + (sp.cut ? ' cut' : '') + '" aria-hidden="true"><div class="twirl-turn" style="animation-delay:-' + Math.round(performance.now() % TWIRL_MS) + 'ms">' +
       '<img class="twirl-pic" src="' + esc(sp.src) + '" alt=""></div></div>' : '<div class="blob" aria-hidden="true"></div>';
     const xm = xmasOn();
-    return '<div class="loading' + (xm ? ' xmas' : '') + '">' + (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') + pic + '<p class="title sm">Opening your household</p>' +
+    const star = xm ? '<svg class="xmas-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>' : '';
+    return '<div class="loading' + (xm ? ' xmas' : '') + '">' + (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') + star + pic + '<p class="title sm">Opening your household</p>' +
       (S.slow ? '<p class="muted">This is taking a while. Check your connection.</p>' : '<p class="muted">' + (xm ? 'Merry Christmas, you two' : 'Just a moment') + '</p>') + '</div>';
   }
   /* ---------- the loading screen's photo ---------- */
@@ -1370,7 +1372,7 @@
     if (C.budget) {
       const left = C.budget - spent, over = left < 0, pct = Math.min(100, Math.round(spent / C.budget * 100));
       const perDay = !over && daysLeft > 0 ? Math.floor(left / daysLeft / 100) * 100 : 0;
-      hero = '<section class="hero' + (xm ? ' xmas' : '') + '" aria-label="Budget">' +
+      hero = '<section id="homeHero" class="hero' + (xm ? ' xmas' : '') + '" aria-label="Budget">' +
         (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
         '<p class="hero-k">' + (over ? 'Over budget by' : 'Left to spend') + '</p>' +
         '<p class="hero-v' + (over ? ' over' : '') + '" data-count="' + Math.abs(left) + '" data-ck="home-left">' + L.fmtRound(Math.abs(left)) + '</p>' +
@@ -1380,15 +1382,17 @@
         '<div class="hero-foot"><span class="sticker' + (over ? ' coral' : '') + '">' + (over ? 'Over budget' : 'About ' + L.fmtRound(perDay) + ' a day') + '</span>' +
         '<span class="muted">' + (daysLeft === 1 ? 'Last day' : daysLeft + ' days left') + '</span></div></section>';
     } else {
-      hero = '<section class="hero' + (xm ? ' xmas' : '') + '" aria-label="Spending">' +
+      hero = '<section id="homeHero" class="hero' + (xm ? ' xmas' : '') + '" aria-label="Spending">' +
         (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
         '<p class="hero-k">Spent so far</p><p class="hero-v" data-count="' + spent + '" data-ck="home-spent">' + L.fmtRound(spent) + '</p>' +
         '<p class="hero-sub">' + esc(L.periodLabel(p, t)) + ' · ' + (daysLeft === 1 ? 'last day' : daysLeft + ' days left') + '</p>' +
         (pilot('insights') ? '<div class="hero-foot"><button class="link" data-act="go" data-arg="custom">Set a monthly budget</button></div>' : '') + '</section>';
     }
-    let out = '<header class="top"><div><p class="eyebrow">Hi ' + esc(nm(S.me)) + (cd ? '<span class="xmas-cd"> · ' + icon('star') + esc(cd) + '</span>' : '') + '</p><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1></div>' +
+    /* The greeting runs the full width, so the countdown fits on its line; the month and the two of you sit under it. */
+    let out = '<header class="top home-top"><p class="eyebrow"><span class="hi">Hi ' + esc(nm(S.me)) + (cd ? ' ·' : '') + '</span>' +
+      (cd ? '<span class="xmas-cd">' + icon('star') + esc(cd) + '</span>' : '') + '</p><div class="home-top-row"><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1>' +
       '<div class="top-right"><div class="duo" aria-hidden="true">' + av('a') + av('b') + '</div>' +
-      '<button class="icon-btn" data-act="go" data-arg="settings" aria-label="Settings">' + icon('gear') + '</button></div></header>' + notices().map(noticeHtml).join('') + stagedCard() + hero;
+      '<button class="icon-btn" data-act="go" data-arg="settings" aria-label="Settings">' + icon('gear') + '</button></div></div></header>' + notices().map(noticeHtml).join('') + stagedCard() + hero;
 
     out += guideCard();
     const items = tabItems();
@@ -1428,20 +1432,21 @@
     const elapsed = Math.min(L.daysBetweenInclusive(p.start, p.end), L.daysBetweenInclusive(p.start, t));
     const prevP = L.shiftPeriod(p, -1), cutEnd = L.addDays(prevP.start, elapsed - 1);
     const prevTotal = sumAmt(spendsIn({ start: prevP.start, end: cutEnd < prevP.end ? cutEnd : prevP.end })), diff = total - prevTotal;
+    const prevName = esc(L.periodLabel(prevP, t));
     const line = !total ? 'Nothing shared yet this month.'
-      : L.fmtRound(total) + ' so far, ' + (!prevTotal ? 'and nothing by this time last month.' : Math.abs(diff) < 100 ? 'about the same as this time last month.'
-        : L.fmtRound(Math.abs(diff)) + (diff < 0 ? ' less' : ' more') + ' than this time last month.');
+      : 'This month so far ' + L.fmtRound(total) + ' · ' + (!prevTotal ? 'nothing by this time in ' + prevName : Math.abs(diff) < 100 ? 'about the same as this time in ' + prevName
+        : '<strong class="' + (diff < 0 ? 'less' : 'more') + '">' + L.fmtRound(Math.abs(diff)) + (diff < 0 ? ' less' : ' more') + '</strong> than this time in ' + prevName);
     const cats = byCat(list), top = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).slice(0, 3), max = top.length ? cats[top[0]] : 1;
-    return '<section class="card home-ins" id="homeIns"><div class="card-head"><h2>Insights</h2><span class="k">' + esc(L.periodLabel(p, t)) + '</span></div>' +
-      '<p class="home-ins-line">' + esc(line) + '</p>' +
-      (top.length ? '<ul class="home-ins-cats">' + top.map((c) => '<li><span class="hi-n">' + esc(c) + '</span><span class="hi-bar" aria-hidden="true"><i style="width:' + Math.max(4, Math.round(cats[c] / max * 100)) + '%"></i></span>' +
+    return '<section class="card bold home-ins" id="homeIns" aria-labelledby="homeInsH"><div class="card-head"><h2 id="homeInsH">Insights</h2>' +
+      '<button class="link sm" data-act="go" data-arg="insights">See all insights</button></div>' +
+      '<p class="home-ins-line">' + line + '</p>' +
+      (top.length ? '<ul class="home-ins-cats">' + top.map((c, i) => '<li><span class="hi-n">' + esc(c) + '</span><span class="hi-bar" aria-hidden="true"><i class="c' + i + '" style="width:' + Math.max(4, Math.round(cats[c] / max * 100)) + '%"></i></span>' +
         '<span class="hi-a">' + L.fmtRound(cats[c]) + '</span></li>').join('') + '</ul>' : '') +
-      '<p class="home-ins-links"><button class="link sm" data-act="go" data-arg="insights">See all insights</button>' +
-      '<button class="link sm" data-act="go" data-arg="recap">How ' + esc(L.periodLabel(prevP, t)) + ' went</button></p></section>';
+      '<p class="home-ins-links"><button class="link sm" data-act="go" data-arg="recap">How ' + prevName + ' went</button></p></section>';
   }
   function balanceCard() {
     const b = balance();
-    if (b.state === 'square') return '<section class="card bal"><div><p class="k">Between you two</p><p class="v">All square</p></div></section>';
+    if (b.state === 'square') return '<section class="card bal slim"><p class="k">Between you two</p><p class="v">All square</p></section>';
     const label = b.from === S.me ? 'You owe ' + esc(nm(b.to)) : esc(nm(b.from)) + ' owes you';
     return '<section class="card bal bold"><div><p class="k">' + label + '</p><p class="v">' + L.fmt(b.amount) + '</p></div>' +
       (S.readOnly ? '' : '<button class="btn btn-secondary btn-small" data-act="settle">Settle up</button>') + '</section>';
@@ -1495,6 +1500,8 @@
       if (L.isSpend(e)) { d.total += e.amount; if (e.source === 'import') d.imp = true; else d.man = true; }
     });
     const monthTotal = Object.keys(info).reduce((s, k) => s + info[k].total, 0);
+    /* The key lists only what this month has (as the design has it), with added by you two always there. */
+    const anyImp = Object.keys(info).some((k) => info[k].imp), anyChk = Object.keys(info).some((k) => info[k].chk);
     /* Sale days sit on the calendar too: a dot, and a warm day when we're keen on it. */
     const sby = {};
     saleDays(ym + '-01', ym + '-' + L.pad(L.daysInMonth(c.y, c.m))).forEach((o) => { (sby[o.date] = sby[o.date] || []).push(o); });
@@ -1510,6 +1517,7 @@
       const label = L.fmtDayLong(d) + (i.total ? ', ' + L.fmt(i.total) + ' shared' : '') + (i.chk ? ', some to check' : '') + sl.map((o) => ', ' + o.sale.store + ' sale' + (o.keen ? ', keen' : '')).join('') +
         go.map((o) => ', going to ' + o.title).join('') + (xday ? ', Christmas Day' : '');
       return '<button class="' + cls + '" data-act="selday" data-arg="' + d + '" aria-label="' + esc(label) + '" aria-pressed="' + (d === c.sel) + '">' +
+        (xday ? '<span class="xstar" aria-hidden="true">' + icon('star') + '</span>' : '') +
         '<span class="n">' + L.parseYmd(d).getDate() + '</span><span class="v">' + (i.total ? L.fmtShort(i.total) : '') + '</span>' +
         '<span class="dots">' + (i.man ? '<i class="dot man"></i>' : '') + (i.imp ? '<i class="dot imp"></i>' : '') + (i.chk ? '<i class="dot chk"></i>' : '') + (sl.length ? '<i class="dot ' + (keen ? 'keen' : 'sale') + '"></i>' : '') + (go.length ? '<i class="dot out"></i>' : '') + '</span></button>';
     }).join('');
@@ -1517,12 +1525,12 @@
     return '<header class="top"><div><p class="eyebrow">Every spend, day by day</p><h1 class="title">Calendar</h1></div>' +
       (pilot('insights') ? '<button class="link" data-act="go" data-arg="recap">Insights</button>' : '') + '</header>' +
       '<section class="card cal bold"><div class="cal-head"><button class="icon-btn" data-act="calmove" data-arg="-1" aria-label="Previous month">' + icon('left') + '</button>' +
-      '<h2>' + L.MONTHS_FULL[c.m] + ' ' + c.y + '</h2><button class="icon-btn" data-act="calmove" data-arg="1" aria-label="Next month">' + icon('right') + '</button></div>' +
+      '<h2>' + (xm ? '<span class="cal-star" aria-hidden="true">' + icon('star') + '</span>' : '') + L.MONTHS_FULL[c.m] + ' ' + c.y + '</h2><button class="icon-btn" data-act="calmove" data-arg="1" aria-label="Next month">' + icon('right') + '</button></div>' +
       '<div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>' +
       '<div class="cal-grid">' + cells + '</div>' +
-      '<div class="legend"><span><i class="dot man"></i>Added by you two</span><span><i class="dot imp"></i>From ' + esc(poss(nm(H))) + ' card</span><span><i class="dot chk"></i>To check</span>' +
+      '<div class="legend"><span><i class="dot man"></i>Added by you two</span>' + (anyImp ? '<span><i class="dot imp"></i>From ' + esc(poss(nm(H))) + ' card</span>' : '') + (anyChk ? '<span><i class="dot chk"></i>To check</span>' : '') +
         (anySale ? '<span><i class="dot keen"></i>Sale day we\'re keen on</span><span><i class="dot sale"></i>Sale day</span>' : '') +
-        (anyOut ? '<span><i class="dot out"></i>Going out</span>' : '') + (xm && c.m === 11 ? '<span><i class="dot xday"></i>Christmas Day</span>' : '') + '</div>' +
+        (anyOut ? '<span><i class="dot out"></i>Going out</span>' : '') + (xm && c.m === 11 ? '<span class="lg-xday">' + icon('star') + 'Christmas Day</span>' : '') + '</div>' +
       '<div class="cal-foot"><span>Shared spend in ' + L.MONTHS_FULL[c.m] + '</span><span class="amt">' + L.fmt(monthTotal) + '</span></div>' +
       (isThisMonth ? '' : '<p style="margin-top:6px"><button class="link sm" data-act="caltoday">Back to this month</button></p>') + '</section>' +
       (c.sel && c.sel.slice(0, 7) === ym ? dayCard(c.sel) : '') + saleMonthCard(c);
@@ -1533,7 +1541,12 @@
     const shared = sumAmt(list.filter(L.isSpend)), sales = saleDays(d, d), t = today(), go = pilot('out') ? goingDays(d, d)[d] || [] : [];
     return '<section class="card" id="dayCard"><div class="card-head"><h2>' + esc(L.fmtDayLong(d)) + '</h2><span class="amt">' + (shared ? L.fmt(shared) : '') + '</span></div>' +
       (sales.length ? '<ul class="sale-list day-sales">' + sales.map((o) => saleRow(o, t)).join('') + '</ul>' : '') +
-      (go.length ? '<ul class="out-day">' + go.map((o) => '<li><button class="link" data-act="go" data-arg="out">' + icon('heart') + '<span>' + (o.who.length === 2 ? 'You\'re both going to ' : (o.who[0] === S.me ? 'You\'re going to ' : esc(nm(o.who[0])) + '\'s going to ')) + esc(o.title) + '</span></button></li>').join('') + '</ul>' : '') +
+      (go.length ? '<ul class="out-day">' + go.map((o) => {
+        const x = outItems().filter((i) => i.key === o.key)[0], dot = (h) => hm(h).replace(':', '.');
+        const sub = x ? [x.start ? dot(x.start) + (x.end ? ' to ' + dot(x.end) : '') : '', x.where].filter(Boolean).join(' · ') : '';
+        return '<li><button class="link" data-act="go" data-arg="out">' + icon('heart') + '<span>' + (o.who.length === 2 ? 'You\'re both going to ' : (o.who[0] === S.me ? 'You\'re going to ' : esc(nm(o.who[0])) + '\'s going to ')) + esc(o.title) + '</span></button>' +
+          (sub ? '<p class="out-day-sub">' + esc(sub) + '</p>' : '') + '</li>';
+      }).join('') + '</ul>' : '') +
       (L.parseYmd(d).getDay() === 3 && d >= t ? '<p class="hint">New Coles and Woolies specials start today.</p>' : '') +
       (list.length ? '<ul class="list">' + list.map((e) => entryRow(e, 'day')).join('') + '</ul>' : '<p class="muted" style="margin-bottom:14px">' + (sales.length || go.length ? 'No spends on this day yet.' : 'Nothing on this day yet.') + '</p>') +
       (S.readOnly ? '' : '<button class="btn btn-secondary btn-block" style="margin-top:12px" data-act="addon" data-arg="' + d + '">' + icon('plus') + 'Add a spend on this day</button>' +
@@ -2351,21 +2364,36 @@
       const diff = C.budget - budgetTotal;
       sticker = diff >= 0 ? '<span class="sticker fern">Under by ' + L.fmtRound(diff) + '</span>' : '<span class="sticker coral">Over by ' + L.fmtRound(-diff) + '</span>';
     }
-    out += '<section class="hero"><span class="blob" aria-hidden="true"></span><p class="hero-k">Shared spend</p><p class="hero-v" data-count="' + total + '" data-ck="insm-' + p.start + '">' + L.fmtRound(total) + '</p>' +
-      '<p class="hero-sub">' + (C.budget ? (C.budgetSkip.length || budgetTotal !== total ? L.fmtRound(budgetTotal) + ' counts towards the ' + L.fmtRound(C.budget) + ' budget · ' : 'of ' + L.fmtRound(C.budget) + ' budget · ') : '') + list.length + (list.length === 1 ? ' spend' : ' spends') + '</p>' + (sticker ? '<div class="hero-foot">' + sticker + '</div>' : '') + '</section>';
-    if (!list.length) return out + '<section class="card empty"><h2>Nothing shared yet</h2><p>Spends you add or mark shared for ' + esc(L.periodLabel(p, t)) + ' will show up here.</p></section>';
-
     // a month in progress is compared with the same stretch of the month before
     const days = L.daysBetweenInclusive(p.start, p.end), elapsed = isCurrent ? Math.min(days, L.daysBetweenInclusive(p.start, t)) : days;
     const prevP = L.shiftPeriod(p, -1), cutEnd = L.addDays(prevP.start, elapsed - 1);
     const prevList = spendsIn({ start: prevP.start, end: isCurrent && cutEnd < prevP.end ? cutEnd : prevP.end }), prevTotal = sumAmt(prevList);
     const prevName = L.periodLabel(prevP, t), ref = isCurrent ? 'this point in ' + prevName : prevName;
+    const left = isCurrent ? L.daysBetweenInclusive(t, p.end) : 0, pct = C.budget ? Math.min(100, Math.round(budgetTotal / C.budget * 100)) : 0;
+    const gap = total - prevTotal, vsLine = !prevTotal ? '' : Math.abs(gap) < 100 ? 'The same as this time in ' + prevName : L.fmtRound(Math.abs(gap)) + (gap > 0 ? ' more than ' : ' less than ') + (isCurrent ? 'this time in ' + prevName : prevName);
+    out += '<section class="hero" id="insHero" aria-label="Spending in ' + esc(L.periodLabel(p, t)) + '"><span class="blob" aria-hidden="true"></span><p class="hero-k">' + (isCurrent ? 'Spent so far' : 'Shared spend') + '</p>' +
+      '<p class="hero-v" data-count="' + total + '" data-ck="insm-' + p.start + '">' + L.fmtRound(total) + '</p>' +
+      '<p class="hero-sub">' + (C.budget ? (C.budgetSkip.length || budgetTotal !== total ? L.fmtRound(budgetTotal) + ' counts towards the ' + L.fmtRound(C.budget) + ' budget' : 'of a ' + L.fmtRound(C.budget) + ' budget') : list.length + (list.length === 1 ? ' spend' : ' spends')) +
+        (isCurrent ? ' · ' + (left === 1 ? 'last day' : left + ' days left') : C.budget ? ' · ' + list.length + (list.length === 1 ? ' spend' : ' spends') : '') + '</p>' +
+      (C.budget ? '<div class="meter" role="img" aria-label="' + pct + ' percent of the budget spent"><span style="width:' + pct + '%"></span></div>' : '') +
+      (vsLine && list.length ? '<p class="ins-vs">' + esc(vsLine) + '</p>' : '') + (sticker ? '<div class="hero-foot">' + sticker + '</div>' : '') + '</section>';
+    if (!list.length) return out + '<section class="card empty"><h2>Nothing shared yet</h2><p>Spends you add or mark shared for ' + esc(L.periodLabel(p, t)) + ' will show up here.</p></section>';
+
     let vs = 'New', vsSub = 'nothing in ' + prevName;
     if (prevTotal) {
-      const pct = Math.round((total - prevTotal) / prevTotal * 100);
-      vs = pct === 0 ? 'Same' : (pct > 0 ? '+' : '−') + Math.abs(pct) + '%';
+      const pc = Math.round((total - prevTotal) / prevTotal * 100);
+      vs = pc === 0 ? 'Same' : (pc > 0 ? '+' : '−') + Math.abs(pc) + '%';
       vsSub = 'vs ' + ref;
     }
+    const prevCats = byCat(prevList);
+    out += catCard(list, (c, v) => {
+      const pv = prevCats[c] || 0;
+      if (!pv) return isCurrent ? 'none by this point in ' + prevName : 'none in ' + prevName;
+      const d = v - pv;
+      if (Math.abs(d) < Math.max(1000, pv * 0.05)) return 'about the same as ' + ref;
+      return L.fmtRound(Math.abs(d)) + (d > 0 ? ' more than ' : ' less than ') + ref;
+    });
+    out += weekdayCard(list, isCurrent);
     out += '<div class="kpis">' + kpi('Per day', L.fmtRound(Math.round(total / elapsed)), isCurrent ? 'so far' : 'on average', Math.round(total / elapsed), 'k-pd-' + p.start) +
       kpi('Spends', String(list.length), 'biggest ' + L.fmtRound(Math.max.apply(null, list.map((e) => e.amount)))) + kpi('Change', vs, vsSub) + '</div>';
     out += paceCard(p, C.budget ? counted(list) : list, isCurrent, C.budget, days, elapsed);
@@ -2376,14 +2404,6 @@
       else if (left > 0 && !isCurrent) out += '<section class="card note-card"><h2>You came in ' + L.fmtRound(left) + ' under</h2><p style="margin-bottom:12px">Put it towards ' + esc(C.goal.name) + '?</p><button class="btn btn-primary" data-act="move">Move ' + L.fmtRound(left) + ' to ' + esc(C.goal.name) + '</button></section>';
       else if (left > 0) out += '<p class="k" style="margin:0 4px 16px">When ' + esc(L.periodLabel(p, t)) + ' ends you can move what\'s left to ' + esc(C.goal.name) + '.</p>';
     }
-    const prevCats = byCat(prevList);
-    out += catCard(list, (c, v) => {
-      const pv = prevCats[c] || 0;
-      if (!pv) return isCurrent ? 'none by this point in ' + prevName : 'none in ' + prevName;
-      const d = v - pv;
-      if (Math.abs(d) < Math.max(1000, pv * 0.05)) return 'about the same as ' + ref;
-      return L.fmtRound(Math.abs(d)) + (d > 0 ? ' more than ' : ' less than ') + ref;
-    });
     out += whoPaidCard(list) + placesCard(list) + rentSummary(p) + pointsCard(list);
     const byDay = {};
     list.forEach((e) => { byDay[e.date] = (byDay[e.date] || 0) + e.amount; });
@@ -2565,14 +2585,31 @@
     return '<details class="tv"><summary>Show the numbers</summary><table><thead><tr>' + head.map((h, i) => '<th scope="col"' + (i ? ' class="n"' : '') + '>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
       rows.map((r) => '<tr>' + r.map((c, i) => (i ? '<td class="n">' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>')).join('') + '</tr>').join('') + '</tbody></table></details>';
   }
+  /* Where it went: each category as a bar against the biggest, in the scheme's four colours in turn. Tap one to see
+     what's in it. */
+  const INS_COLS = ['var(--marigold)', 'var(--fern)', 'var(--coral)', 'var(--cobalt)'];
   function catCard(list, noteFn) {
     const total = sumAmt(list) || 1, cats = byCat(list), keys = Object.keys(cats).sort((a, b) => cats[b] - cats[a]), cmax = cats[keys[0]] || 1;
-    return '<section class="card"><div class="card-head"><h2>Where it went</h2></div><p class="hint" style="margin:-8px 0 10px">Tap one to see what\'s in it.</p>' + keys.map((c) => {
-      const note = noteFn ? noteFn(c, cats[c]) : '';
-      return '<button type="button" class="hbar hbar-btn" data-act="inscat" data-arg="' + esc(c) + '"><span class="hbar-top"><span>' + esc(c) + '</span><span>' + L.fmt(cats[c]) + ' <span class="muted">' + Math.round(cats[c] / total * 100) + '%</span>' + icon('right') + '</span></span>' +
-        '<span class="hbar-track" aria-hidden="true"><span class="hbar-fill" style="width:' + Math.max(2, Math.round(cats[c] / cmax * 100)) + '%"></span></span>' +
-        (note ? '<span class="hbar-note">' + esc(note) + '</span>' : '') + '</button>';
+    return '<section class="card ins-cats"><div class="card-head"><h2>Where it went</h2></div><p class="hint" style="margin:-8px 0 10px">Tap one to see what\'s in it.</p>' + keys.map((c, i) => {
+      const note = noteFn ? noteFn(c, cats[c]) : '', pc = Math.round(cats[c] / total * 100);
+      return '<button type="button" class="hbar hbar-btn ins-row" data-act="inscat" data-arg="' + esc(c) + '" aria-label="' + esc(c + ', ' + L.fmt(cats[c]) + ', ' + pc + ' percent' + (note ? ', ' + note : '')) + '">' +
+        '<span class="ins-row-n">' + esc(c) + '</span><span class="ins-row-bar" aria-hidden="true"><i class="hbar-fill" style="width:' + Math.max(2, Math.round(cats[c] / cmax * 100)) + '%;background:' + INS_COLS[i % 4] + '"></i></span>' +
+        '<span class="ins-row-a">' + L.fmtRound(cats[c]) + '</span>' + (note ? '<span class="hbar-note">' + esc(note) + '</span>' : '') + '</button>';
     }).join('') + '</section>';
+  }
+  /* Which day of the week the money goes on, Monday to Sunday, the biggest in the second colour. */
+  const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  function weekdayCard(list, isCurrent) {
+    const sums = [0, 0, 0, 0, 0, 0, 0];
+    list.forEach((e) => { sums[(L.parseYmd(e.date).getDay() + 6) % 7] += e.amount; });
+    const max = Math.max.apply(null, sums);
+    if (!max) return '';
+    const top = sums.indexOf(max);
+    return '<section class="card ins-week"><div class="card-head"><h2>By day of the week</h2></div>' +
+      '<div class="wk-bars" role="img" aria-label="' + esc('Spend by day of the week: ' + WEEKDAYS[top] + ' is the biggest, ' + L.fmtRound(max)) + '">' + sums.map((v, i) =>
+        '<div class="wk-col"><div class="wk-track"><div class="wk-bar' + (i === top ? ' top' : '') + '" style="height:' + (v ? Math.max(6, Math.round(v / max * 100)) : 0) + '%"></div></div><span>' + WEEKDAYS[i].slice(0, 3) + '</span></div>').join('') + '</div>' +
+      '<p class="wk-read">' + WEEKDAYS[top] + 's are your biggest day: <strong>' + L.fmtRound(max) + '</strong>' + (isCurrent ? ' so far' : '') + '.</p>' +
+      tableView(['Day', 'Spent'], sums.map((v, i) => [WEEKDAYS[i], L.fmt(v)])) + '</section>';
   }
   /* What the Insights screen is showing right now: this month, another month, or a year. */
   function insContext() {
@@ -2974,10 +3011,10 @@
     return '<li class="out-card' + (x.top ? ' is-top' : '') + (g ? ' is-going' : '') + '" id="out-' + esc(x.key.replace(':', '-')) + '" data-key="' + esc(x.key) + '"><div class="out-top">' +
       '<div class="out-date' + (x.date ? '' : ' span') + '" aria-hidden="true">' + badge + '</div><div class="out-body">' +
       (tags ? '<p class="out-tags">' + tags + '</p>' : '') + '<h3>' + esc(x.title) + '</h3>' +
-      '<p class="out-meta">' + esc(x.when || (x.date ? L.fmtDay(x.date) + (x.start ? ', ' + hm(x.start) + (x.end ? ' to ' + hm(x.end) : '') : '') : 'Till ' + L.fmtDay(x.to))) +
+      '<p class="out-meta">' + esc((x.when || (x.date ? L.fmtDay(x.date) + (x.start ? ', ' + hm(x.start) + (x.end ? ' to ' + hm(x.end) : '') : '') : 'Till ' + L.fmtDay(x.to))) +
+        (x.cost && !(x.free && /^free$/i.test(x.cost)) ? ' · ' + x.cost : '')) +
         (ends >= 0 && ends <= 7 ? ' <span class="out-ends">' + (ends === 0 ? 'Last day today' : ends === 1 ? 'Ends tomorrow' : 'Ends in ' + ends + ' days') + '</span>' : '') + '</p>' +
-      '<p class="out-meta">' + icon('pin') + esc([x.where, x.free && /^free$/i.test(x.cost) ? '' : x.cost].filter(Boolean).join(' · ')) + '</p>' +
-      (x.travel ? '<p class="out-meta out-travel">' + esc(x.travel) + '</p>' : '') +
+      '<p class="out-meta out-where">' + icon('pin') + '<span>' + esc([x.where, x.travel].filter(Boolean).join(' · ')) + '</span></p>' +
       (x.why ? '<p class="out-why">' + esc(x.why) + '</p>' : '') +
       (x.tip ? '<p class="out-tip"><strong>Tip:</strong> ' + esc(x.tip) + '</p>' : '') +
       (x.buzz ? '<p class="out-buzz">' + icon('chart') + '<span>' + esc(x.buzz) + (x.buzzUrl ? ' <a href="' + esc(x.buzzUrl) + '" target="_blank" rel="noopener noreferrer">Source</a>' : '') + '</span></p>' : '') +
@@ -3001,7 +3038,6 @@
     const cd = xmas ? outCountdown(t) : '';
     out += '<section class="out-hero' + (xmas ? ' xmas' : '') + '">' + (xmas ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') +
       (cd ? '<p class="out-count">' + esc(cd) + '</p>' : '<p class="out-count">Plans for two</p>') +
-      '<p class="out-lede">' + esc(month && month.lede ? month.lede : 'Picks for the two of us, with how long it takes to get there.') + '</p>' +
       (all.length ? '<p class="out-stats"><span>' + all.length + ' picks</span><span>' + all.filter((x) => x.near).length + ' near home</span><span>' + all.filter((x) => x.free).length + ' free</span>' +
         (nGoing ? '<span>' + nGoing + ' going</span>' : '') + '</p>' : '') + '</section>';
     if (!P) {
@@ -3010,7 +3046,7 @@
         (busy ? 'Just a moment.' : picksUrl() ? 'They couldn\'t be reached. Check you\'re online, then try again.' : 'The picks show in the app on your phones.') + '</p>' +
         (!busy && picksUrl() ? '<button class="btn btn-secondary btn-block" style="margin-top:12px" data-act="outreload">Try again</button>' : '') + '</section>';
     }
-    out += '<div class="chips out-filters" role="group" aria-label="Show">' + OUT_FILTERS.map((o) => {
+    out += '<div class="chips out-filters hscroll" role="group" aria-label="Show">' + OUT_FILTERS.map((o) => {
       const n = o[0] === 'all' ? all.length : o[0] === 'going' ? nGoing : all.filter((x) => x[o[0]]).length;
       return '<button class="chip sm" data-act="outf" data-arg="' + o[0] + '" aria-pressed="' + (f === o[0]) + '">' + o[1] + ' <span class="n">' + n + '</span></button>';
     }).join('') + '</div>';
@@ -3698,11 +3734,13 @@
   function spRow(x, words) {
     const hit = L.watchHits(x.n, words).length > 0, w = rareWeeks(x), st = specialStart(x);
     const name = x.link ? '<a class="sp-n" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + esc(x.n) + '</a>' : '<span class="sp-n">' + esc(x.n) + '</span>';
-    return '<li class="sp-row' + (hit ? ' hit' : '') + (S.readOnly ? '' : ' has-add') + (x.img ? ' has-img' : '') + '">' + thumb(x, 48) + '<span class="sp-main">' + name + '<span class="k">' + esc([shopLabel(x.s), x.sub || x.cat, st ? 'from ' + L.fmtDay(st) : ''].filter(Boolean).join(' · ')) + '</span>' +
-      (hit || w >= 8 || x.src === 'snap' ? '<span class="sp-tags">' + (hit ? '<span class="tag hit">On our list</span>' : '') + (w >= 8 ? '<span class="tag rare">' + esc(rareLabel(w)) + '</span>' : '') +
+    return '<li class="sp-row' + (hit ? ' hit' : '') + (S.readOnly ? '' : ' has-add') + (x.img ? ' has-img' : '') + '">' + thumb(x, 48) + '<span class="sp-main">' +
+      '<span class="k sp-meta">' + esc([shopLabel(x.s), x.sub || x.cat, st ? 'from ' + L.fmtDay(st) : ''].filter(Boolean).join(' · ')) + (hit ? ' · <span class="sp-tag">On our list</span>' : '') + '</span>' + name +
+      (w >= 8 || x.src === 'snap' ? '<span class="sp-tags">' + (w >= 8 ? '<span class="tag rare">' + esc(rareLabel(w)) + '</span>' : '') +
         (x.src === 'snap' ? '<span class="tag snap">From a screenshot</span>' : '') + '</span>' : '') + '</span>' +
-      '<span class="sp-price"><span class="sp-now">' + L.fmt(x.now) + '</span>' + (x.was > x.now ? '<s class="sp-was"><span class="sr">was </span>' + L.fmt(x.was) + '</s>' : '') +
-      (x.off ? '<span class="sp-off">' + x.off + '% off</span>' : x.src === 'hf' ? '<span class="sp-off">Special</span>' : x.promo ? '<span class="sp-off">' + esc(x.promo) + '</span>' : '') + '</span>' + addBtn(x) + '</li>';
+      '<span class="sp-price"><span class="sp-now">' + L.fmt(x.now) + '</span><span class="sp-was-line">' + (x.was > x.now ? 'was <s class="sp-was">' + L.fmt(x.was) + '</s>' : '') +
+      (x.was > x.now && (x.off || x.src === 'hf' || x.promo) ? ' · ' : '') +
+      (x.off ? '<span class="sp-off">' + x.off + '% off</span>' : x.src === 'hf' ? '<span class="sp-off">Special</span>' : x.promo ? '<span class="sp-off">' + esc(x.promo) + '</span>' : '') + '</span></span>' + addBtn(x) + '</li>';
   }
   /* With no filter on, a few rarely-cheap picks and a button for the lot; otherwise the list itself. */
   function spListHtml() {
@@ -3759,11 +3797,12 @@
     const pick = (id, act, name, shown, options) => '<label class="sp-pick" for="' + id + '"><span class="sp-pick-t">' + esc(shown) + '</span>' +
       '<select id="' + id + '" data-change="' + act + '" aria-label="' + esc(name) + '">' + options + '</select></label>';
     const cat = S.spWatch ? 'watch' : S.spAisle;
-    return '<section class="card bold specials" id="spCard">' + head(all.length) + fetching +
+    /* Shops as a row of chips, the ones we go to most first. */
+    const chip = (v, label, n) => '<button type="button" class="chip sm" data-act="spstore" data-arg="' + esc(v) + '" aria-pressed="' + (S.spStore === v) + '">' + esc(label) + ' <span class="n">' + n + '</span></button>';
+    const shopChips = '<div class="chips sp-shops hscroll" role="group" aria-label="Shop">' + chip('all', 'All', (q ? every : all).length) + stores.map((x) => chip(x, shopLabel(x), counts[x])).join('') + '</div>';
+    return '<section class="specials sp-open" id="spCard"><h2 class="sr">Everything on special</h2>' + shopChips + fetching +
       '<label class="sr" for="spQ">Search specials</label><input class="input sp-search" id="spQ" type="search" placeholder="Search ' + every.length + (every.length === 1 ? ' special' : ' specials') + '" autocomplete="off" enterkeyhint="search" data-bind="spQuery" data-input="spsearch" value="' + esc(S.spQuery) + '">' +
       '<div class="sp-filters">' +
-      pick('spShop', 'spshopsel', 'Shop', S.spStore === 'all' ? 'Shops' : shopLabel(S.spStore) + ' · ' + counts[S.spStore],
-        opt('all', 'All shops', null, S.spStore === 'all') + stores.map((x) => opt(x, shopLabel(x), counts[x], S.spStore === x)).join('')) +
       pick('spCat', 'spcatsel', 'Category', cat === 'all' ? 'Categories' : cat === 'watch' ? 'Our watch list · ' + wn : ((aisles.filter((a) => a[0] === cat)[0] || [0, 'Categories'])[1] + ' · ' + ac[cat]),
         opt('all', 'All categories', null, cat === 'all') + (D.watch.length ? opt('watch', 'Our watch list', wn, cat === 'watch') : '') + aisles.map((a) => opt(a[0], a[1], ac[a[0]], cat === a[0])).join('')) +
       '<label class="sp-sort' + (S.spSort !== 'best' ? ' on' : '') + '" for="spSort">' + icon('sort') + '<span class="sr">Sort by</span>' +
@@ -3999,10 +4038,26 @@
   function dealsView() {
     const F = S.feed, t = today(), rep = F && F.sources.report, hf = F && F.sources.harris;
     const wk = F ? (rep.to >= t ? rep : hf.to >= t ? hf : null) : null;
-    const eyebrow = wk && wk.from && wk.to ? 'Specials ' + L.fmtDay(wk.from) + ' to ' + L.fmtDay(wk.to) : 'This week\'s specials';
-    return '<header class="top"><div><p class="eyebrow">' + esc(eyebrow) + '</p><h1 class="title">Deals</h1></div>' +
-      '<div class="top-right">' + listBtn() + '</div></header>' +
-      everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
+    return '<header class="top"><div><p class="eyebrow">Specials for us</p><h1 class="title">Deals</h1></div>' +
+      '<div class="top-right"><button class="link deals-gc" data-act="go" data-arg="tcn">Gift cards</button>' + listBtn() + '</div></header>' +
+      dealsHero(wk) + everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
+  }
+  /* The week's dates, without the month twice: Wed 2 to Tue 8 Dec. */
+  function weekSpan(a, b) {
+    const x = L.parseYmd(a), y = L.parseYmd(b);
+    return x.getMonth() === y.getMonth() && x.getFullYear() === y.getFullYear() ? L.DAYS[x.getDay()] + ' ' + x.getDate() + ' to ' + L.fmtDay(b) : L.fmtDay(a) + ' to ' + L.fmtDay(b);
+  }
+  /* The top of Deals: the specials week, how many are on, and how many are on our watch list (a tap shows them). */
+  function dealsHero(wk) {
+    const xm = xmasOn(), all = S.feed ? specialsShown() : [], shops = {};
+    all.forEach((x) => { shops[x.s] = true; });
+    const n = Object.keys(shops).length, D = dealsCfg(), m = D.watch.length && S.feed ? watchByWord().reduce((a, x) => a + x.sp, 0) : 0;
+    return '<section class="hero deals-hero' + (xm ? ' xmas' : '') + '" aria-label="This week\'s specials">' +
+      (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
+      (wk && wk.from && wk.to ? '<p class="hero-k">' + esc(weekSpan(wk.from, wk.to)) + '</p>' : '') +
+      '<h2 class="deals-hero-t">This week\'s specials</h2>' +
+      '<p class="hero-sub">' + (all.length ? all.length + ' on special' + (n > 1 ? ' at ' + n + ' shops' : '') : 'New specials come in on Wednesdays.') + '</p>' +
+      (m ? '<button class="sticker deals-watch" data-act="spwatch">' + m + ' from our watch list</button>' : '') + '</section>';
   }
   /* Home: the next sale day, keen ones first. */
   function nextSaleCard() {
@@ -4305,7 +4360,8 @@
       dismissed: 'No worries. Tap the button again when you\'re ready.',
       error: 'That didn\'t work. Check your connection and try again.'
     };
-    let out = '<section class="card" id="pushCard"><div class="card-head"><h2>Phone notifications</h2></div>' +
+    let out = '<section class="card" id="pushCard"><div class="set-push-head"><span class="row-lead"><span class="set-ic" aria-hidden="true">' + icon('bell') + '</span><span><span class="row-t">Pop-ups</span>' +
+      '<span class="k">' + (mine ? 'On for this phone' : 'Off for this phone') + '</span></span></span><span class="set-pill' + (mine ? ' on' : '') + '">' + (mine ? 'On' : 'Off') + '</span></div>' +
       '<p class="muted">A pop-up when ' + esc(nm(other(me))) + ' adds a spend, the evening before a sale day you\'re keen on, with the top specials each Wednesday, and when something on the watch list is on special.</p>' +
       '<p class="hint">' + esc(who) + '</p>';
     if (!S.readOnly) {
@@ -4456,28 +4512,41 @@
   }
 
   /* ---------- settings ---------- */
+  /* A Settings row: an icon tile, a title and a line under it, and an arrow. */
+  function setRow(act, arg, ic, title, sub, extra, cls) {
+    return '<button class="card row-card set-row' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"' + (arg != null ? ' data-arg="' + esc(arg) + '"' : '') + '>' +
+      '<span class="row-lead"><span class="set-ic" aria-hidden="true">' + icon(ic) + '</span><span><span class="row-t">' + title + '</span><span class="k">' + sub + '</span></span></span>' +
+      (extra || '') + icon('arrow') + '</button>';
+  }
+  /* Who's in the household, at the top. Until you're both in, it's where you invite the other one. */
+  function householdCard() {
+    if (inHouse() && !houseFull()) return partnerCard();
+    const label = houseLabel() || 'The two of you';
+    return '<section class="card set-house" id="partnerCard"><p class="k">Your household</p><p class="set-house-n">' + esc(label) + '</p>' +
+      (inHouse() ? '<p class="set-house-s">You\'re both in</p><p class="hint">You see the same spends on both phones.</p>' : '') + '</section>';
+  }
   function viewSettings() {
     const fb = S.mode === 'firebase', them = esc(nm(other(S.me || 'a')));
-    let out = '<header class="top"><div><p class="eyebrow">Our household</p><h1 class="title">Settings</h1></div></header>';
+    let out = '<header class="top"><div><p class="eyebrow">Two of Us</p><h1 class="title">Settings</h1></div><div class="duo" aria-hidden="true">' + av('a') + av('b') + '</div></header>';
+    out += householdCard();
     const waiting = pendingAll().length;
-    out += '<button class="card row-card' + (waiting ? ' attn' : '') + '" data-act="go" data-arg="upload"><span class="row-lead">' + (waiting ? '<span class="count">' + waiting + '<span class="sr"> to check</span></span>' : '') +
-      '<span><span class="row-t">Upload</span><span class="k">' + (hasCard() ? esc(poss(nm(holder()))) + ' ' + esc(cardBank() || 'card') + ' statement' : 'Card statements') + (pilot('splitwise') ? ' and Splitwise files' : '') + '</span></span></span>' + icon('arrow') + '</button>';
-    out += '<button class="card row-card" data-act="go" data-arg="profile"><span class="row-lead"><span class="duo" aria-hidden="true">' + av('a') + av('b') + '</span><span><span class="row-t">Profiles</span><span class="k">Photos, names and colours</span></span></span>' + icon('arrow') + '</button>';
-    if (pilot('insights')) out += '<button class="card row-card" data-act="go" data-arg="insights"><span><span class="row-t">Insights</span><span class="k">Where the money goes, month by month</span></span>' + icon('arrow') + '</button>';
-    out += '<button class="card row-card" data-act="go" data-arg="custom"><span><span class="row-t">Customise</span><span class="k">' + (pilot('insights') ? 'Look, budget, rent, card and categories' : 'Look, rent, card and categories') + '</span></span>' + icon('arrow') + '</button>';
+    out += setRow('go', 'upload', 'up', 'Upload', (hasCard() ? esc(poss(nm(holder()))) + ' ' + esc(cardBank() || 'card') + ' statement' : 'Card statements') + (pilot('splitwise') ? ' and Splitwise files' : ''),
+      waiting ? '<span class="count">' + waiting + '<span class="sr"> to check</span></span>' : '', waiting ? 'attn' : '');
+    if (pilot('insights')) out += setRow('go', 'insights', 'chart', 'Insights', 'How the month is going, and where it goes', '', 'hl');
+    out += '<section class="card set-group">' + setRow('go', 'custom', 'sliders', 'Customise', pilot('insights') ? 'Look, budget, rent, card and categories' : 'Look, rent, card and categories') +
+      '<label class="set-toggle"><span>' + icon('tree') + '<span>Christmas look in December</span></span><input type="checkbox" id="setFestive" data-change="festiveset"' + (cfg().festive ? ' checked' : '') + (S.readOnly ? ' disabled' : '') + '></label></section>';
+    out += setRow('go', 'profile', 'duo', 'Profiles', 'Your photos, names and colours');
     if (isEditor() && rel().length) {
-      out += '<button class="card row-card" data-act="go" data-arg="newsedit"><span><span class="row-t">Notes for ' + esc(nm(other(S.me))) + '</span><span class="k">Just for you: what ' + esc(nm(other(S.me))) + ' sees after an update</span></span>' + icon('arrow') + '</button>';
+      out += setRow('go', 'newsedit', 'pencil', 'Notes for ' + esc(nm(other(S.me))), 'Just for you: what ' + esc(nm(other(S.me))) + ' sees after an update');
     } else if (publishedNote() && (ownNotes() || !S.house || publishedNote().date > isoOf(S.house.createdAt))) {
-      out += '<button class="card row-card" data-act="newsopen"><span><span class="row-t">What\'s new</span><span class="k">' + esc(publishedNote().title) + '</span></span>' + icon('arrow') + '</button>';
+      out += setRow('newsopen', null, 'star', 'What\'s new', esc(publishedNote().title));
     }
-    if (inHouse()) out += partnerCard();
     if (fb) out += pushCard();
-    if (inHouse()) out += '<button class="card row-card" data-act="go" data-arg="feedback"><span><span class="row-t">Send feedback</span><span class="k">An idea, a bug, or something you\'d change</span></span>' + icon('arrow') + '</button>';
-    out += '<button class="card row-card" data-act="gohelp"><span><span class="row-t">How to use Two of Us</span><span class="k">A quick guide to each part, and how your data is kept</span></span>' + icon('arrow') + '</button>';
+    out += '<p class="set-links"><button class="link" data-act="gohelp">How it works</button>' + (inHouse() ? '<button class="link" data-act="go" data-arg="feedback">Send feedback</button>' : '') + '</p>';
     if (S.isAdmin) {
       const nNew = (S.fbNotes || []).filter((x) => !x.read).length;
-      out += '<button class="card row-card' + (nNew ? ' attn' : '') + '" data-act="go" data-arg="admin"><span class="row-lead">' + (nNew ? '<span class="count">' + nNew + '<span class="sr"> new notes</span></span>' : '') +
-        '<span><span class="row-t">Households</span><span class="k">Just for you: everyone using Two of Us, their feedback and pilot features</span></span></span>' + icon('arrow') + '</button>';
+      out += setRow('go', 'admin', 'home', 'Households', 'Just for you: everyone using Two of Us, their feedback and pilot features',
+        nNew ? '<span class="count">' + nNew + '<span class="sr"> new notes</span></span>' : '', nNew ? 'attn' : '');
     }
     if (fb) {
       out += '<section class="card"><div class="card-head"><h2>Account</h2></div><p class="muted">Signed in as <strong>' + esc((S.authUser && S.authUser.email) || '') + '</strong></p>' +
@@ -5396,7 +5465,7 @@
     guidepush: () => { go('settings'); setTimeout(() => { const el = document.getElementById('pushCard'); if (el) el.scrollIntoView({ block: 'center' }); }, 60); },
     a2hs: () => openDialog({ type: 'a2hs' }),
     gohelp: () => go('help'),
-    guideoff: () => { lsSet('hh.guide', 'off'); render(); toast('Hidden. The guide is still in Settings, under How to use Two of Us.'); },
+    guideoff: () => { lsSet('hh.guide', 'off'); render(); toast('Hidden. The guide is still in Settings, under How it works.'); },
     adminload: () => { adminLoad(); loadNotes(); },
     fbsend: () => sendFeedback(),
     fbread: () => markNotesRead(),
@@ -5703,6 +5772,7 @@
     remember: (el) => { upsert('hh/settings', { remember: !!el.checked }, defaults()); },
     dirty: () => { S.draftSaved = false; },
     festivetoggle: () => { S.draftSaved = false; render(); },
+    festiveset: (el) => { if (S.readOnly || !el) return; const on = !!el.checked; S.settings = Object.assign({}, S.settings, { festive: on }); upsert('hh/settings', { festive: on }, defaults()); render(); },
     /* A different bank changes which points questions show. */
     cbank: () => { const c = S.draft.card; if (c.bank !== 'Westpac' && L.CARD_PRESETS[c.earns]) c.earns = null; if (c.bank === 'Westpac' && c.earns === 'other') c.earns = null; S.draftSaved = false; render(); },
     sbank: () => { const U = S.setup; if (U.bank !== 'Westpac' && L.CARD_PRESETS[U.earns]) U.earns = null; if (U.bank === 'Westpac' && U.earns === 'other') U.earns = null; render(); },

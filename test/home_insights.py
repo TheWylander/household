@@ -111,7 +111,9 @@ try:
         sec = a.locator('#homeIns')
         t = sec.inner_text() if sec.count() else ''
         check(sec.count() == 1 and t.startswith('Insights'), 'Home has a short Insights section')
-        check('$520 so far, $320 more than this time last month.' in t,
+        line = sec.locator('.home-ins-line')
+        check(line.inner_text() == 'This month so far $520 · $320 more than this time in ' + PREV_START.strftime('%B') and line.locator('strong.more').inner_text() == '$320 more'
+              and sec.locator('.card-head [data-act="go"][data-arg="insights"]').inner_text() == 'See all insights',
               "this month so far against the same stretch of last month (a spend later last month doesn't count): " + t.replace('\n', ' | ')[:200])
         rows = [r.replace('\n', ' | ').replace('\t', ' | ') for r in sec.locator('.home-ins-cats li').all_inner_texts()]
         check(len(rows) == 3 and rows[0].startswith('Groceries') and '$300' in rows[0] and rows[1].startswith('Eating out') and '$120' in rows[1]
@@ -138,7 +140,7 @@ try:
         act(a, 'go', 'home', wait=300)
         act(a, 'go', 'settings', wait=300)
         row = a.locator('main [data-act="go"][data-arg="insights"]')
-        check(row.count() == 1 and 'Where the money goes, month by month' in row.inner_text(), 'Settings has an Insights row')
+        check(row.count() == 1 and 'How the month is going, and where it goes' in row.inner_text(), 'Settings has an Insights row')
         row.click(); a.wait_for_timeout(400)
         check('Insights' in a.locator('h1.title').inner_text(), 'which opens the full page')
 

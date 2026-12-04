@@ -75,7 +75,7 @@ def dressed(page):
 def screen(page, name, want='garland'):
     page.wait_for_timeout(250)
     d = dressed(page)
-    ok = xmas_on(page) and not d['wide'] and (d['garland'] == 12 and d['hero'] == 0 if want == 'garland' else d['hero'] == 12 and d['garland'] == 0)
+    ok = xmas_on(page) and not d['wide'] and (d['garland'] == 12 and d['hero'] == 12 if want == 'both' else d['garland'] == 12 and d['hero'] == 0 if want == 'garland' else d['hero'] == 12 and d['garland'] == 0)
     check(ok, f'{name}: Christmas look ({want}) ' + json.dumps(d))
     page.screenshot(path=str(SHOTS / f'xmas-{name}.png'))
 
@@ -134,7 +134,7 @@ try:
         if DECEMBER:
             screen(a, 'home', 'hero')
             # every page in the app
-            for view, want in [('cal', 'garland'), ('deals', 'garland'), ('tcn', 'garland'), ('out', 'hero'), ('insights', 'hero'), ('settings', 'garland'),
+            for view, want in [('cal', 'garland'), ('deals', 'hero'), ('tcn', 'garland'), ('out', 'hero'), ('insights', 'hero'), ('settings', 'garland'),
                                ('custom', 'garland'), ('profile', 'garland'), ('help', 'garland'), ('newsedit', 'garland'), ('upload', 'garland'), ('tab', 'garland')]:
                 go(a, view); a.wait_for_timeout(450)
                 screen(a, view, want)

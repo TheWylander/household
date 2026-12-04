@@ -203,7 +203,7 @@ try:
         t = text(b)
         check('Hi Noor' in t, "Noor's phone carries on as before")
         act(b, 'go', 'settings')
-        check('Households' not in text(b).split('How to use Two of Us')[1][:200] if 'How to use Two of Us' in text(b) else False, "Noor doesn't get the owner's list")
+        check(b.locator('main [data-act="go"][data-arg="admin"]').count() == 0 and 'Households' not in text(b), "Noor doesn't get the owner's list")
         act(b, 'go', 'home')
 
         # a move that stopped part way picks up without writing over what's been saved since
