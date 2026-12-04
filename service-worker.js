@@ -1,7 +1,7 @@
 /* Lets the app open from the home screen quickly and without a connection.
    The page itself is fetched fresh when online, so a new upload shows up the next time the app opens. */
-const VERSION = 'household-c6152f0a2f';
-const FILES = ["./", "apple-touch-icon.png", "firebase-ai.js", "firebase-app-check.js", "firebase-app-compat.js", "firebase-app.js", "firebase-auth-compat.js", "firebase-config.js", "firebase-firestore-compat.js", "icon-192.png", "icon-32.png", "icon-512.png", "icon-maskable-512.png", "index.html", "manifest.json"];
+const VERSION = 'household-dc5d6557fd-x';
+const FILES = ["./", "apple-touch-icon-xmas.png", "apple-touch-icon.png", "firebase-ai.js", "firebase-app-check.js", "firebase-app-compat.js", "firebase-app.js", "firebase-auth-compat.js", "firebase-config.js", "firebase-firestore-compat.js", "icon-192-xmas.png", "icon-192.png", "icon-32-xmas.png", "icon-32.png", "icon-512-xmas.png", "icon-512.png", "icon-maskable-512-xmas.png", "icon-maskable-512.png", "index.html", "manifest.json"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
@@ -48,7 +48,7 @@ self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
   event.waitUntil(self.registration.showNotification(String(d.title || 'Two of Us').slice(0, 80), {
-    body: String(d.body || '').slice(0, 240), icon: 'icon-192.png', badge: 'icon-192.png',
+    body: String(d.body || '').slice(0, 240), icon: 'icon-192-xmas.png', badge: 'icon-192-xmas.png',
     tag: d.tag ? String(d.tag).slice(0, 60) : undefined, data: { url: typeof d.url === 'string' ? d.url : './' }
   }));
 });

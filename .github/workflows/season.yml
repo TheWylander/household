@@ -1,0 +1,48 @@
+# Turns the app's icons for the season: Christmas ones through December, the usual ones from 1 January. Both sets are
+# always on the site; this changes only which ones the page, manifest and service worker name, on the days the season
+# turns. Free on GitHub for public repos. An iPhone keeps the icon it had when the app was added to the Home Screen.
+name: Season
+
+on:
+  schedule:
+    - cron: '11 13 * * *'   # just after midnight in Sydney (11pm in winter)
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'xmas or usual (leave empty to go by the date)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: season
+  cancel-in-progress: false
+
+jobs:
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Turn the icons
+        id: turn
+        run: node .github/season/season.mjs . "${{ inputs.season }}"
+      - name: Publish
+        if: steps.turn.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEASON: ${{ steps.turn.outputs.season }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html manifest.json service-worker.js
+          git commit -qm "Season: $SEASON icons"
+          git push -q
+          # A push from this job doesn't start the Pages build by itself, so ask for one.
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" > /dev/null || echo "::warning::Pages build not requested"

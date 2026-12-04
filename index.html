@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF3E4">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32-xmas.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-xmas.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Household">
@@ -884,7 +884,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
 .fb-text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 
 /* ---------- out and about ---------- */
-/* Christmas dress from 1 December to Twelfth Night: a pine-green card with a string of lights, a calendar date in red. */
+/* Christmas dress for December: a pine-green card with a string of lights, a calendar date in red. */
 .nav.six { display: grid; grid-template-columns: 3fr 3fr 72px 2fr 2fr 2fr; align-items: end; }
 .nav.six .nav-add { margin: -28px auto 4px; }
 .nav.six .nav-i { min-width: 0; font-size: 11.5px; }
@@ -965,9 +965,38 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
 .out-day .link { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--ink); text-align: left; }
 .out-day .ic { width: 18px; height: 18px; color: #A8322A; flex: none; }
 .dot.out { background: #A8322A; box-shadow: 0 0 0 1.5px var(--ink); }
-.out-home.xmas { background: #1E5A3D; color: #FFF7EA; border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
-.out-home.xmas .k { color: #F3E6CF; }
+.out-home-l { display: flex; align-items: center; gap: 12px; }
+.out-home-ic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; border: 2px solid var(--ink); background: var(--marigold-soft); }
+.out-home.xmas { background: #A8322A; color: #FFF7EA; border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.out-home.xmas .k { color: #F6D9D3; }
+.out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
 @media (prefers-reduced-motion: reduce) { .lights .b { animation: none; } }
+
+/* ---------- the Christmas look ---------- */
+/* All through December, when it's on: Christmas colours come from the scheme (design/schemes.json, xmas);
+   these add the lights, snow and a few festive touches. */
+html.xmas .nav-add { color: #FFF7EA; }
+.hero.xmas { background: #1E5A3D; color: #FFF7EA; padding-top: 50px; }
+.hero.xmas .hero-k, .hero.xmas .hero-sub, .hero.xmas .hero-foot, .hero.xmas .hint, .hero.xmas .link { color: #F3E6CF; }
+.hero.xmas .hero-v.over { color: #FFB4A8; }
+.hero.xmas .meter { background: #F3E6CF; border-color: #0D2A1C; }
+.hero.xmas .meter > span { background: #F2C14E; border-right: 2px solid #0D2A1C; }
+.hero.xmas .sticker { border-color: #0D2A1C; box-shadow: 0 3px 0 #0D2A1C; }
+.hero.xmas .snow, .loading.xmas .snow { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(circle, #FFF7EA 1.1px, transparent 1.6px), radial-gradient(circle, #FFF7EA .9px, transparent 1.4px);
+  background-size: 44px 44px, 67px 67px; background-position: 6px 30px, 31px 52px; }
+.hero.xmas > :not(.lights):not(.snow) { position: relative; }
+.hero.xmas > .lights { position: absolute; top: 0; left: 0; }
+.hero.xmas > .snow { position: absolute; inset: 0; }
+.hero.xmas .hero-foot > :not(.sticker) { color: #F3E6CF; }
+.xmas-cd { color: #A8322A; white-space: nowrap; }
+.xmas-cd .ic { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
+.cal-day.xday { background: var(--marigold); border-color: var(--ink); }
+.dot.xday { width: 9px; height: 9px; background: var(--marigold); box-shadow: 0 0 0 1.5px var(--ink); }
+.loading.xmas { position: fixed; inset: 0; z-index: 1; min-height: 0; overflow: hidden; background: #1E5A3D; color: #FFF7EA; }
+.loading.xmas > :not(.lights):not(.snow) { position: relative; }
+.loading.xmas .muted { color: #F3E6CF; }
+.loading.xmas .blob { background: #F2C14E; }
 
 </style>
 </head>
@@ -1597,11 +1626,12 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   const toastEl = document.getElementById('toast');
 
   /* Colour schemes: the whole app's palette, plus each person's colour options. Filled in at build time from design/schemes.json. */
-  const SCHEMES = {"warm":{"label":"Warm","vars":{"ground":"#FFF3E4","card":"#FFFAF3","ink":"#2B1B12","ink2":"#6A4F40","line":"#EBD5BF","dash":"#E2C9B0","input":"#9A7C66","track":"#F3E2CF","hi":"#F5B83D","hiSoft":"#FDEBC2","add":"#F07A5A","errSoft":"#FCDCD2","danger":"#A63E24","ok":"#276A49","okSoft":"#D7EEDF","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#F07A5A","soft":"#FCDCD2","on":"#2B1B12","label":"Coral"},"marigold":{"main":"#F5B83D","soft":"#FDEBC2","on":"#2B1B12","label":"Marigold"},"fern":{"main":"#276A49","soft":"#D7EEDF","on":"#FFFFFF","label":"Green"}}},"sea":{"label":"Sea","vars":{"ground":"#EAF3F3","card":"#F6FAFA","ink":"#0F2529","ink2":"#3D575B","line":"#CFE1E1","dash":"#B8D0D0","input":"#6B878B","track":"#DAE9E9","hi":"#6CCFBF","hiSoft":"#D2F1EC","add":"#FF8C6B","errSoft":"#FFE1D8","danger":"#A8361C","ok":"#1F6B5C","okSoft":"#D5EEE8","focus":"#1F5FA8"},"people":{"cobalt":{"main":"#1F5FA8","soft":"#D9E7F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#FF8C6B","soft":"#FFE1D8","on":"#0F2529","label":"Salmon"},"marigold":{"main":"#F2C14E","soft":"#FBEBC4","on":"#0F2529","label":"Sand"},"fern":{"main":"#1F6B5C","soft":"#D5EEE8","on":"#FFFFFF","label":"Teal"}}},"garden":{"label":"Garden","vars":{"ground":"#F2F3E6","card":"#FAFBF3","ink":"#1E2616","ink2":"#4C5841","line":"#DDE2C8","dash":"#C9D1AE","input":"#7C8868","track":"#E5EAD3","hi":"#E9B949","hiSoft":"#F6E6BC","add":"#E07A5F","errSoft":"#F7DDD5","danger":"#9E3B22","ok":"#3B6E35","okSoft":"#DCEBD6","focus":"#2D5A8C"},"people":{"cobalt":{"main":"#2D5A8C","soft":"#DCE5F0","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#E07A5F","soft":"#F7DDD5","on":"#1E2616","label":"Terracotta"},"marigold":{"main":"#E9B949","soft":"#F6E6BC","on":"#1E2616","label":"Mustard"},"fern":{"main":"#3B6E35","soft":"#DCEBD6","on":"#FFFFFF","label":"Olive"}}},"berry":{"label":"Berry","vars":{"ground":"#FBEFF2","card":"#FFF8FA","ink":"#2A1420","ink2":"#654356","line":"#EED3DC","dash":"#E3BFCC","input":"#9A7385","track":"#F4DFE6","hi":"#FFB547","hiSoft":"#FFE9C7","add":"#F25C8A","errSoft":"#FBD9DF","danger":"#A3264D","ok":"#2E6B4F","okSoft":"#D6ECE1","focus":"#5B3FA0"},"people":{"cobalt":{"main":"#5B3FA0","soft":"#E6DDF5","on":"#FFFFFF","label":"Plum"},"coral":{"main":"#F25C8A","soft":"#FCD9E5","on":"#2A1420","label":"Pink"},"marigold":{"main":"#FFB547","soft":"#FFE9C7","on":"#2A1420","label":"Apricot"},"fern":{"main":"#2E6B4F","soft":"#D6ECE1","on":"#FFFFFF","label":"Green"}}}};
+  const SCHEMES = {"warm":{"label":"Warm","vars":{"ground":"#FFF3E4","card":"#FFFAF3","ink":"#2B1B12","ink2":"#6A4F40","line":"#EBD5BF","dash":"#E2C9B0","input":"#9A7C66","track":"#F3E2CF","hi":"#F5B83D","hiSoft":"#FDEBC2","add":"#F07A5A","errSoft":"#FCDCD2","danger":"#A63E24","ok":"#276A49","okSoft":"#D7EEDF","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#F07A5A","soft":"#FCDCD2","on":"#2B1B12","label":"Coral"},"marigold":{"main":"#F5B83D","soft":"#FDEBC2","on":"#2B1B12","label":"Marigold"},"fern":{"main":"#276A49","soft":"#D7EEDF","on":"#FFFFFF","label":"Green"}}},"sea":{"label":"Sea","vars":{"ground":"#EAF3F3","card":"#F6FAFA","ink":"#0F2529","ink2":"#3D575B","line":"#CFE1E1","dash":"#B8D0D0","input":"#6B878B","track":"#DAE9E9","hi":"#6CCFBF","hiSoft":"#D2F1EC","add":"#FF8C6B","errSoft":"#FFE1D8","danger":"#A8361C","ok":"#1F6B5C","okSoft":"#D5EEE8","focus":"#1F5FA8"},"people":{"cobalt":{"main":"#1F5FA8","soft":"#D9E7F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#FF8C6B","soft":"#FFE1D8","on":"#0F2529","label":"Salmon"},"marigold":{"main":"#F2C14E","soft":"#FBEBC4","on":"#0F2529","label":"Sand"},"fern":{"main":"#1F6B5C","soft":"#D5EEE8","on":"#FFFFFF","label":"Teal"}}},"garden":{"label":"Garden","vars":{"ground":"#F2F3E6","card":"#FAFBF3","ink":"#1E2616","ink2":"#4C5841","line":"#DDE2C8","dash":"#C9D1AE","input":"#7C8868","track":"#E5EAD3","hi":"#E9B949","hiSoft":"#F6E6BC","add":"#E07A5F","errSoft":"#F7DDD5","danger":"#9E3B22","ok":"#3B6E35","okSoft":"#DCEBD6","focus":"#2D5A8C"},"people":{"cobalt":{"main":"#2D5A8C","soft":"#DCE5F0","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#E07A5F","soft":"#F7DDD5","on":"#1E2616","label":"Terracotta"},"marigold":{"main":"#E9B949","soft":"#F6E6BC","on":"#1E2616","label":"Mustard"},"fern":{"main":"#3B6E35","soft":"#DCEBD6","on":"#FFFFFF","label":"Olive"}}},"berry":{"label":"Berry","vars":{"ground":"#FBEFF2","card":"#FFF8FA","ink":"#2A1420","ink2":"#654356","line":"#EED3DC","dash":"#E3BFCC","input":"#9A7385","track":"#F4DFE6","hi":"#FFB547","hiSoft":"#FFE9C7","add":"#F25C8A","errSoft":"#FBD9DF","danger":"#A3264D","ok":"#2E6B4F","okSoft":"#D6ECE1","focus":"#5B3FA0"},"people":{"cobalt":{"main":"#5B3FA0","soft":"#E6DDF5","on":"#FFFFFF","label":"Plum"},"coral":{"main":"#F25C8A","soft":"#FCD9E5","on":"#2A1420","label":"Pink"},"marigold":{"main":"#FFB547","soft":"#FFE9C7","on":"#2A1420","label":"Apricot"},"fern":{"main":"#2E6B4F","soft":"#D6ECE1","on":"#FFFFFF","label":"Green"}}},"xmas":{"label":"Christmas","vars":{"ground":"#FBF5EA","card":"#FFFCF6","ink":"#1C2A20","ink2":"#4F5E52","line":"#E6DCC8","dash":"#DCCFB5","input":"#7A8577","track":"#EFE6D3","hi":"#F2C14E","hiSoft":"#F8EACB","add":"#D2473A","errSoft":"#F7DAD4","danger":"#A8322A","ok":"#1E5A3D","okSoft":"#DCEBDD","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#D2473A","soft":"#F7DAD4","on":"#FFFFFF","label":"Cranberry"},"marigold":{"main":"#F2C14E","soft":"#F8EACB","on":"#1C2A20","label":"Gold"},"fern":{"main":"#1E5A3D","soft":"#DCEBDD","on":"#FFFFFF","label":"Pine"}}}};
   /* Your own starting values (names, card, rent). Filled in at build time for the private Claude version only,
      so the public PWA code carries no names or money. */
   const PRESET = null;
-  const SCHEME_KEYS = Object.keys(SCHEMES);
+  /* Christmas is a season, not a pick: it isn't offered with the schemes, it comes on by itself (see xmasOn). */
+  const SCHEME_KEYS = Object.keys(SCHEMES).filter((k) => k !== 'xmas');
   const COLOUR_KEYS = ['cobalt', 'coral', 'marigold', 'fern'];
   const VAR_MAP = { ground: '--ground', card: '--card', ink: '--ink', ink2: '--ink2', line: '--line', dash: '--dash', input: '--input', track: '--track',
     hi: '--marigold', hiSoft: '--marigold-soft', add: '--coral', errSoft: '--coral-soft', danger: '--coral-deep', ok: '--fern', okSoft: '--fern-soft', focus: '--cobalt' };
@@ -1673,8 +1703,10 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
-    { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Out and about', items: [
-      ['tree', 'Out and about.', 'A new tab for things to do around Sydney, dressed up for Christmas. Each month brings new picks, like twilight markets, carols and outdoor films, with the times, the price and how long it takes to get there.'],
+    { id: '2026-12-04', date: '2026-12-04', pilot: 'out', title: 'Christmas in Two of Us', items: [
+      ['tree', 'Christmas in Two of Us.', 'For December the app dresses up in pine green, cranberry and gold, with fairy lights on Home and a countdown to Christmas. It goes back to our usual colours on 1 January, or switch it off any time in Customise.'],
+      ['star', 'A Christmas icon.', 'There\'s a bauble icon for December. To see it on your Home Screen, remove Two of Us and add it again from Safari, then sign in.'],
+      ['pin', 'Out and about.', 'A new tab for things to do around Sydney, dressed up for Christmas. Each month brings new picks, like twilight markets, carols and outdoor films, with the times, the price and how long it takes to get there.'],
       ['heart', 'Let\'s go.', 'Tap Let\'s go on anything you like the look of. It shows on both our phones, and the night gets a dot in the Calendar.'],
       ['cal', 'Into your calendar.', 'Add to calendar puts a pick in Apple or Google Calendar, and Map shows the way there.'],
       ['star', 'Fresh from Sydney.', 'The newest finds from Sydney\'s what\'s-on sites, updated every day.']
@@ -1782,6 +1814,12 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
      "near home"). Other households get it once it's switched on for them. */
   const PILOT_OURS = { out: true };
   const pilotOn = (p, ours, k) => !!(p && typeof p === 'object' && (p[k] === true || (PILOT_OURS[k] && ours === true && p[k] !== false)));
+  /* The household we started with (or the app before households). */
+  function isOurs() {
+    if (!S.hid) return true;
+    if (S.house) return S.house.legacy === true;
+    try { const p = JSON.parse(lsGet('hh.pilot') || 'null'); return !!(p && p._ours === true); } catch (e) { return false; }
+  }
   function pilot(k) {
     if (!S.hid || !PILOTS[k]) return true;
     let p = S.house && S.house.pilot, ours = !!(S.house && S.house.legacy === true);
@@ -1815,7 +1853,9 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
         .slice(0, 30).map((b) => ({ id: b.id.slice(0, 20), name: b.name.slice(0, 40), amount: Math.round(b.amount), every: b.every, from: b.from })) : [],
       billsHide: Array.isArray(s.billsHide) ? s.billsHide.filter((x) => typeof x === 'string').slice(0, 60) : [],
       remember: s.remember !== false,
-      scheme: SCHEMES[s.scheme] ? s.scheme : 'warm',
+      scheme: SCHEMES[s.scheme] && s.scheme !== 'xmas' ? s.scheme : 'warm',
+      /* The Christmas look: on for the household we started with unless switched off, off for others until switched on. */
+      festive: typeof s.festive === 'boolean' ? s.festive : isOurs(),
       moves: s.moves && typeof s.moves === 'object' ? s.moves : {},
       budgetSkip: Array.isArray(s.budgetSkip) ? s.budgetSkip.filter((c) => typeof c === 'string') : [],
       cardFrom: typeof s.cardFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.cardFrom) ? s.cardFrom : '',
@@ -1837,7 +1877,16 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   const nm = (p) => { const n = String(cfg().names[p] || '').trim(); return n || (p === 'a' ? 'Person one' : 'Person two'); };
   const poss = (n) => n + "'s";
   /* The scheme on screen: a draft being previewed in Customise or setup, otherwise the saved one. */
+  /* All through December the app wears Christmas colours, if that's switched on (Customise). Before the
+     data is in, the phone goes by what it last showed. */
+  function xmasOn() {
+    if (!festive(today()) || !SCHEMES.xmas) return false;
+    if (S.view === 'custom' && S.draft && S.settings && S.me) return S.draft.festive !== false;
+    if (S.settings) return cfg().festive;
+    return lsGet('hh.xmas') === '1';
+  }
   function schemeKey() {
+    if (xmasOn()) return 'xmas';
     if (S.view === 'custom' && S.draft && SCHEMES[S.draft.scheme] && S.settings && S.me) return S.draft.scheme;
     if (!S.settings && S.setup && SCHEMES[S.setup.scheme]) return S.setup.scheme;
     if (S.settings) return cfg().scheme;
@@ -1847,6 +1896,8 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   const pal = () => SCHEMES[schemeKey()] || SCHEMES.warm;
   function applyScheme() {
     const k = schemeKey();
+    document.documentElement.classList.toggle('xmas', k === 'xmas');
+    if (S.settings) lsSet('hh.xmas', k === 'xmas' ? '1' : '');
     if (k === S.appliedScheme) return;
     const v = (SCHEMES[k] || SCHEMES.warm).vars, st = document.documentElement.style;
     Object.keys(VAR_MAP).forEach((name) => { if (v[name]) st.setProperty(VAR_MAP[name], v[name]); });
@@ -2714,8 +2765,9 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     const sp = splashGet();
     const pic = sp ? '<div class="twirl' + (sp.cut ? ' cut' : '') + '" aria-hidden="true"><div class="twirl-turn" style="animation-delay:-' + Math.round(performance.now() % TWIRL_MS) + 'ms">' +
       '<img class="twirl-pic" src="' + esc(sp.src) + '" alt=""></div></div>' : '<div class="blob" aria-hidden="true"></div>';
-    return '<div class="loading">' + pic + '<p class="title sm">Opening your household</p>' +
-      (S.slow ? '<p class="muted">This is taking a while. Check your connection.</p>' : '<p class="muted">Just a moment</p>') + '</div>';
+    const xm = xmasOn();
+    return '<div class="loading' + (xm ? ' xmas' : '') + '">' + (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') + pic + '<p class="title sm">Opening your household</p>' +
+      (S.slow ? '<p class="muted">This is taking a while. Check your connection.</p>' : '<p class="muted">' + (xm ? 'Merry Christmas, you two' : 'Just a moment') + '</p>') + '</div>';
   }
   /* ---------- the loading screen's photo ---------- */
   /* The loading screen shows the other one of us: each phone shows the other person. It shows before sign-in
@@ -2914,12 +2966,13 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   function viewHome() {
     const C = cfg(), t = today(), p = curPeriod(), all = spendsIn(p), bt = L.budgetTotals(all, C.budgetSkip), spent = C.budget ? bt.towards : bt.all;
     const daysLeft = L.daysBetweenInclusive(t, p.end);
+    const xm = xmasOn(), cd = xm ? outCountdown(t) : '';
     let hero;
     if (C.budget) {
       const left = C.budget - spent, over = left < 0, pct = Math.min(100, Math.round(spent / C.budget * 100));
       const perDay = !over && daysLeft > 0 ? Math.floor(left / daysLeft / 100) * 100 : 0;
-      hero = '<section class="hero" aria-label="Budget">' +
-        '<span class="blob" aria-hidden="true"></span>' +
+      hero = '<section class="hero' + (xm ? ' xmas' : '') + '" aria-label="Budget">' +
+        (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
         '<p class="hero-k">' + (over ? 'Over budget by' : 'Left to spend') + '</p>' +
         '<p class="hero-v' + (over ? ' over' : '') + '" data-count="' + Math.abs(left) + '" data-ck="home-left">' + L.fmtRound(Math.abs(left)) + '</p>' +
         '<p class="hero-sub">Spent ' + L.fmt(spent) + ' of ' + L.fmtRound(C.budget) + (C.budgetSkip.length ? '<span class="hint" style="display:block;margin-top:2px">Not counting ' + esc(listNames(C.budgetSkip)) + '</span>' : '') +
@@ -2928,13 +2981,13 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
         '<div class="hero-foot"><span class="sticker' + (over ? ' coral' : '') + '">' + (over ? 'Over budget' : 'About ' + L.fmtRound(perDay) + ' a day') + '</span>' +
         '<span class="muted">' + (daysLeft === 1 ? 'Last day' : daysLeft + ' days left') + '</span></div></section>';
     } else {
-      hero = '<section class="hero" aria-label="Spending">' +
-        '<span class="blob" aria-hidden="true"></span>' +
+      hero = '<section class="hero' + (xm ? ' xmas' : '') + '" aria-label="Spending">' +
+        (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
         '<p class="hero-k">Spent so far</p><p class="hero-v" data-count="' + spent + '" data-ck="home-spent">' + L.fmtRound(spent) + '</p>' +
         '<p class="hero-sub">' + esc(L.periodLabel(p, t)) + ' · ' + (daysLeft === 1 ? 'last day' : daysLeft + ' days left') + '</p>' +
         (pilot('insights') ? '<div class="hero-foot"><button class="link" data-act="go" data-arg="custom">Set a monthly budget</button></div>' : '') + '</section>';
     }
-    let out = '<header class="top"><div><p class="eyebrow">Hi ' + esc(nm(S.me)) + '</p><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1></div>' +
+    let out = '<header class="top"><div><p class="eyebrow">Hi ' + esc(nm(S.me)) + (cd ? '<span class="xmas-cd"> · ' + icon('star') + esc(cd) + '</span>' : '') + '</p><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1></div>' +
       '<div class="top-right"><div class="duo" aria-hidden="true">' + av('a') + av('b') + '</div>' +
       '<button class="icon-btn" data-act="go" data-arg="settings" aria-label="Settings">' + icon('gear') + '</button></div></header>' + notices().map(noticeHtml).join('') + stagedCard() + hero;
 
@@ -3032,13 +3085,15 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     saleDays(ym + '-01', ym + '-' + L.pad(L.daysInMonth(c.y, c.m))).forEach((o) => { (sby[o.date] = sby[o.date] || []).push(o); });
     const anySale = Object.keys(sby).length > 0;
     /* And nights out one of us is going to. */
+    const xm = xmasOn();
     const gby = pilot('out') ? goingDays(ym + '-01', ym + '-' + L.pad(L.daysInMonth(c.y, c.m))) : {}, anyOut = Object.keys(gby).length > 0;
     const cells = L.monthGrid(c.y, c.m).map((d) => {
       if (!d) return '<span class="cal-day pad" aria-hidden="true"></span>';
       const i = info[d] || {}, sl = sby[d] || [], keen = sl.some((o) => o.keen), go = gby[d] || [];
-      const cls = ['cal-day', i.total ? 'has' : '', sl.length ? 'sale' : '', keen && d >= t ? 'keen' : '', d === t ? 'today' : '', d === c.sel ? 'sel' : '', d > t ? 'future' : ''].filter(Boolean).join(' ');
+      const xday = xm && d.slice(5) === '12-25';
+      const cls = ['cal-day', xday ? 'xday' : '', i.total ? 'has' : '', sl.length ? 'sale' : '', keen && d >= t ? 'keen' : '', d === t ? 'today' : '', d === c.sel ? 'sel' : '', d > t ? 'future' : ''].filter(Boolean).join(' ');
       const label = L.fmtDayLong(d) + (i.total ? ', ' + L.fmt(i.total) + ' shared' : '') + (i.chk ? ', some to check' : '') + sl.map((o) => ', ' + o.sale.store + ' sale' + (o.keen ? ', keen' : '')).join('') +
-        go.map((o) => ', going to ' + o.title).join('');
+        go.map((o) => ', going to ' + o.title).join('') + (xday ? ', Christmas Day' : '');
       return '<button class="' + cls + '" data-act="selday" data-arg="' + d + '" aria-label="' + esc(label) + '" aria-pressed="' + (d === c.sel) + '">' +
         '<span class="n">' + L.parseYmd(d).getDate() + '</span><span class="v">' + (i.total ? L.fmtShort(i.total) : '') + '</span>' +
         '<span class="dots">' + (i.man ? '<i class="dot man"></i>' : '') + (i.imp ? '<i class="dot imp"></i>' : '') + (i.chk ? '<i class="dot chk"></i>' : '') + (sl.length ? '<i class="dot ' + (keen ? 'keen' : 'sale') + '"></i>' : '') + (go.length ? '<i class="dot out"></i>' : '') + '</span></button>';
@@ -3052,7 +3107,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       '<div class="cal-grid">' + cells + '</div>' +
       '<div class="legend"><span><i class="dot man"></i>Added by you two</span><span><i class="dot imp"></i>From ' + esc(poss(nm(H))) + ' card</span><span><i class="dot chk"></i>To check</span>' +
         (anySale ? '<span><i class="dot keen"></i>Sale day we\'re keen on</span><span><i class="dot sale"></i>Sale day</span>' : '') +
-        (anyOut ? '<span><i class="dot out"></i>Going out</span>' : '') + '</div>' +
+        (anyOut ? '<span><i class="dot out"></i>Going out</span>' : '') + (xm && c.m === 11 ? '<span><i class="dot xday"></i>Christmas Day</span>' : '') + '</div>' +
       '<div class="cal-foot"><span>Shared spend in ' + L.MONTHS_FULL[c.m] + '</span><span class="amt">' + L.fmt(monthTotal) + '</span></div>' +
       (isThisMonth ? '' : '<p style="margin-top:6px"><button class="link sm" data-act="caltoday">Back to this month</button></p>') + '</section>' +
       (c.sel && c.sel.slice(0, 7) === ym ? dayCard(c.sel) : '') + saleMonthCard(c);
@@ -4342,8 +4397,8 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
   const urlOk = (u) => (typeof u === 'string' && u.length <= 400 && URL_OK.test(u) ? u : '');
   const FIND_OK = /^https:\/\/(www\.)?(concreteplayground\.com|secretsydney\.com)\/[^\s"'<>\\`]*$/;
   const txt = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
-  /* Christmas dress from 1 December to Twelfth Night. */
-  const festive = (t) => { const md = (t || today()).slice(5); return md >= '12-01' || md <= '01-06'; };
+  /* Christmas dress for December. Back to normal on 1 January. */
+  const festive = (t) => (t || today()).slice(5, 7) === '12';
   function repoUrl(branch, file) {
     const m = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname || ''), repo = (location.pathname || '').split('/').filter(Boolean)[0];
     return m && repo ? 'https://raw.githubusercontent.com/' + m[1] + '/' + repo + '/' + branch + '/' + file : '';
@@ -4489,7 +4544,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     if (md < '12-25' && md >= '12-01') { const n = L.daysBetweenInclusive(t, y + '-12-25') - 1; return n === 1 ? 'One sleep till Christmas' : n + ' sleeps till Christmas'; }
     if (md === '12-25') return 'Merry Christmas';
     if (md > '12-25') { const n = L.daysBetweenInclusive(t, (y + 1) + '-01-01') - 1; return n === 0 ? 'Happy New Year' : n === 1 ? 'New Year\'s Eve!' : n + ' days till New Year'; }
-    return md <= '01-06' ? 'Happy New Year' : '';
+    return '';
   }
   function outCard(x, t, G) {
     const g = G[x.key], mine = !!(g && g.who.indexOf(S.me) >= 0), d = L.parseYmd(x.date || (x.from > t ? x.from : x.to));
@@ -4577,8 +4632,9 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     const v = go || pick;
     if (!v) return '';
     const when = v.date === t ? 'Tonight' : v.date === L.addDays(t, 1) ? 'Tomorrow' : L.fmtDay(v.date);
-    return '<button class="card row-card out-home' + (festive(t) ? ' xmas' : '') + '" data-act="go" data-arg="out"><span><span class="k">' + (go ? (go.who.length === 2 ? 'You\'re both going' : 'Going out') : 'Out and about this week') + '</span>' +
-      '<span class="row-t">' + esc(v.title) + '</span><span class="k">' + esc(when) + '</span></span>' + icon('arrow') + '</button>';
+    return '<button class="card row-card out-home' + (xmasOn() ? ' xmas' : '') + '" data-act="go" data-arg="out"><span class="out-home-l"><span class="out-home-ic" aria-hidden="true">' + icon(festive(t) ? 'tree' : 'star') + '</span><span>' +
+      '<span class="k">' + (go ? (go.who.length === 2 ? 'You\'re both going' : 'Going out') : 'Out and about this week') + ' · ' + esc(when) + '</span>' +
+      '<span class="row-t">' + esc(v.title) + '</span></span></span>' + icon('arrow') + '</button>';
   }
   function outCalDialog(d) {
     const x = outItems().filter((i) => i.key === d.key)[0];
@@ -6250,7 +6306,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
       },
       home: { week: C.home.week !== false, goal: C.home.goal !== false, spot: C.home.spot !== false, recap: C.home.recap !== false, soon: C.home.soon !== false, fact: C.home.fact !== false, sale: C.home.sale !== false, deals: C.home.deals !== false },
       spot: { type: C.spot.type === 'countdown' ? 'countdown' : 'note', text: String(C.spot.text || ''), date: String(C.spot.date || '') },
-      budgetSkip: C.budgetSkip.slice(), cardFrom: C.cardFrom, scheme: C.scheme,
+      budgetSkip: C.budgetSkip.slice(), cardFrom: C.cardFrom, scheme: C.scheme, festive: C.festive,
       welcome: { note: C.welcome.note || '' },
       rent: { on: C.rent.on, amount: C.rent.amount ? centsToStr(C.rent.amount) : '', from: C.rent.from, day: String(C.rent.day), start: C.rent.start },
       error: null
@@ -6304,7 +6360,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
         home: { week: !!D.home.week, goal: !!D.home.goal, spot: !!D.home.spot, recap: !!D.home.recap, soon: !!D.home.soon, fact: !!D.home.fact, sale: !!D.home.sale, deals: !!D.home.deals },
         spot: { type: D.spot.type, text: String(D.spot.text || '').trim().slice(0, 60), date: spotDate },
         budgetSkip: D.budgetSkip.filter((c) => typeof c === 'string').slice(0, 30),
-        scheme: SCHEMES[D.scheme] ? D.scheme : 'warm',
+        scheme: SCHEMES[D.scheme] && D.scheme !== 'xmas' ? D.scheme : 'warm', festive: D.festive !== false,
         cardFrom: /^\d{4}-\d{2}-\d{2}$/.test(D.cardFrom || '') ? D.cardFrom : '',
         cardFromWhy: D.cardFrom === cfg().cardFrom ? cfg().cardFromWhy : '',
         welcome: { note: welcomeNoteToSave(D) },
@@ -6337,7 +6393,8 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     const unused = SUGGESTED.filter((c) => D.categories.indexOf(c) < 0);
     let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">Make it yours</p><h1 class="title">Customise</h1></div></header>';
     out += '<section class="card"><div class="card-head"><h2>Colour scheme</h2></div>' + schemePicker('cscheme', D.scheme) +
-      '<p class="hint">Tap one to preview the whole app, then save to keep it for both of you.</p></section>';
+      '<p class="hint">Tap one to preview the whole app, then save to keep it for both of you.' + (festive(today()) && D.festive !== false ? ' Christmas colours are on for December, so your pick shows from 1 January.' : '') + '</p>' +
+      '<label class="check-row" style="margin-top:12px"><input type="checkbox" id="dfestive" data-bind="draft.festive" data-change="festivetoggle"' + (D.festive !== false ? ' checked' : '') + ro + '> Christmas look in December</label></section>';
     out += '<section class="card"><div class="card-head"><h2>Money</h2></div>' +
       (pilot('insights') ? '<label class="field"><span>Monthly budget for shared spends</span><div class="money"><input class="input" id="dbudget" inputmode="decimal" placeholder="0" data-bind="draft.budget" data-change="dirty" value="' + esc(D.budget) + '"' + ro + '></div><p class="hint">Leave empty to just track what you spend.</p></label>' : '') +
       '<label class="field"><span>' + (pilot('insights') ? 'Budget resets on the' : 'Each month starts on the') + '</span><select class="input" id="dreset" data-bind="draft.resetDay" data-change="dirty"' + ro + '>' + days.join('') + '</select></label>' +
@@ -7228,6 +7285,7 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
     snapcount: () => { const d = S.dialog, b = document.getElementById('snapGo'); if (d && d.form && b) b.textContent = snapLabel(d.form.items.filter((x) => x.on).length); },
     remember: (el) => { upsert('hh/settings', { remember: !!el.checked }, defaults()); },
     dirty: () => { S.draftSaved = false; },
+    festivetoggle: () => { S.draftSaved = false; render(); },
     /* A different bank changes which points questions show. */
     cbank: () => { const c = S.draft.card; if (c.bank !== 'Westpac' && L.CARD_PRESETS[c.earns]) c.earns = null; if (c.bank === 'Westpac' && c.earns === 'other') c.earns = null; S.draftSaved = false; render(); },
     sbank: () => { const U = S.setup; if (U.bank !== 'Westpac' && L.CARD_PRESETS[U.earns]) U.earns = null; if (U.bank === 'Westpac' && U.earns === 'other') U.earns = null; render(); },
