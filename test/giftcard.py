@@ -92,9 +92,12 @@ try:
         e = e[0] if e else {}
         check(e.get('amount') == 23500 and e.get('gift') == {'bill': 26500, 'face': 20000, 'off': 15, 'saved': 3000}, 'saved at $235, with the bill and the gift card kept: ' + str(e.get('gift')))
         check(e.get('owed') == {'a': 11750, 'b': 11750}, 'the real cost is what gets split')
+        check(a.locator('#giftSaved').count() == 0, 'Home keeps to the day to day')
+        act(a, 'go', 'insights'); a.wait_for_timeout(400)
         t = text(a)
-        check('Saved with gift cards' in t and '$30.00' in a.inner_text('#giftSaved'), 'Home adds up what gift cards saved')
-        a.screenshot(path=str(SHOTS / 'gift02-home.png'), full_page=True)
+        check('Saved with gift cards' in t and '$30.00' in a.inner_text('#giftSaved'), 'Insights adds up what gift cards saved')
+        a.screenshot(path=str(SHOTS / 'gift02-insights.png'), full_page=True)
+        act(a, 'go', 'home')
 
         # it shows on the spend, and editing keeps it
         act(a, 'go', 'cal'); a.wait_for_timeout(300)
@@ -118,7 +121,9 @@ try:
         a.fill('#addOff', '10'); a.wait_for_timeout(150)
         check(a.inner_text('#giftSum') == 'Costs you $45.00: $45.00 for the gift card. $5.00 saved.', 'all on a gift card: ' + a.inner_text('#giftSum'))
         act(a, 'saveadd'); a.wait_for_timeout(400)
-        check('$35.00' in a.inner_text('#giftSaved'), 'Home now says $35 saved')
+        act(a, 'go', 'insights'); a.wait_for_timeout(400)
+        check('$35.00' in a.inner_text('#giftSaved'), 'Insights now says $35 saved')
+        act(a, 'go', 'home')
 
         # lines and gift cards don't mix
         open_add(a)

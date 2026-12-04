@@ -445,24 +445,19 @@ try:
         check(a.locator('.nav [data-arg="deals"] .dot-badge').count() == 1, 'and a dot on Deals')
         a.locator('.notice [data-act="noticex"]').first.click(); a.wait_for_timeout(200)
         t = text(a)
-        check(a.locator('.notice').count() == 0 and 'On special this week' in t and 'Weetbix is on special' in t and a.locator('.nav .dot-badge').count() == 0, 'closed, it settles into the row on Home')
+        check(a.locator('.notice').count() == 0 and 'On special this week' not in t and a.locator('.nav .dot-badge').count() == 0, 'closed, and Home stays day to day: specials are in Deals')
         a.reload(); a.wait_for_timeout(1800)
-        check(a.locator('.notice').count() == 0 and 'On special this week' in text(a), 'and stays closed after reopening')
-        ns = a.locator('.next-sale').inner_text() if a.locator('.next-sale').count() else ''
-        days = (nxt - TODAY).days
-        when = 'Today' if days == 0 else 'Tomorrow' if days == 1 else f'In {days} days'
-        check('Lucky Mart' in ns and when in ns and 'Wilkes Ave' in ns and 'Lucky Mart' not in a.locator('section.soon').inner_text(), f'Home shows the next sale day ({nxt}, {when}), and Coming up is for bills')
+        check(a.locator('.notice').count() == 0, 'and stays closed after reopening')
+        check(a.locator('.next-sale').count() == 0 and 'Lucky Mart' not in a.locator('section.soon').inner_text(), 'no sale day card on Home, and Coming up is for bills')
         shot(a, 'p07-home-deals', full=True)
-        a.locator(f'.next-sale .keen-btn[data-arg$="|{nxt.isoformat()}"]').click(); a.wait_for_timeout(300)
-        sale = a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/deals']")['sales'][0]
-        check(sale['skip'] == [nxt.isoformat()] and nxt.isoformat() not in (a.locator('.next-sale .keen-btn').get_attribute('data-arg') or ''), 'not keen on one month, and Home moves on to the next')
-        shown = a.locator('.next-sale [data-act="salecal"]').get_attribute('data-arg')
-        a.locator('.next-sale [data-act="salecal"]').click(); a.wait_for_timeout(400)
-        check(a.locator('h1.title').inner_text() == 'Calendar' and a.locator(f'.cal-day.sel[data-arg="{shown}"]').count() == 1 and 'Lucky Mart' in a.locator('#dayCard').inner_text(),
-              f'See it in the calendar opens the Calendar on that sale day ({shown})')
-        if shown[:7] != nxt.isoformat()[:7]:
-            act(a, 'calmove', '-1')
+        act(a, 'go', 'cal'); a.wait_for_timeout(400)
+        if nxt.strftime('%Y-%m') != TODAY.strftime('%Y-%m'):
+            act(a, 'calmove', '1'); a.wait_for_timeout(300)
         act(a, 'selday', nxt.isoformat()); a.wait_for_timeout(300)
+        check('Lucky Mart' in a.locator('#dayCard').inner_text(), f'the sale day is in the Calendar ({nxt})')
+        a.locator(f'#dayCard .keen-btn[data-arg$="|{nxt.isoformat()}"]').click(); a.wait_for_timeout(300)
+        sale = a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/deals']")['sales'][0]
+        check(sale['skip'] == [nxt.isoformat()], 'not keen on one month')
         a.locator(f'#dayCard .keen-btn[data-arg$="|{nxt.isoformat()}"]').first.click(); a.wait_for_timeout(300)
         check(a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/deals']")['sales'][0]['skip'] == [], 'keen again, from the Calendar')
         act(a, 'go', 'home')
@@ -503,10 +498,12 @@ try:
         act(b, 'go', 'home'); b.wait_for_timeout(300)
         notes = b.locator('.notice').all_inner_texts()
         check(any('Tong Li sale is tomorrow' in n and '10% off' in n for n in notes), 'a heads-up the day before a sale day: ' + ' | '.join(n.replace('\n', ' ') for n in notes))
-        check('Tong Li' in b.locator('.next-sale').inner_text() and 'Tomorrow' in b.locator('.next-sale').inner_text(), 'and it is the next sale day on Home')
         b.locator('.notice:has-text("Tong Li") [data-act="noticex"]').click(); b.wait_for_timeout(200)
         check(not any('Tong Li' in n for n in b.locator('.notice').all_inner_texts()), 'closed')
-        b.locator('.next-sale [data-act="salecal"]').click(); b.wait_for_timeout(300)
+        act(b, 'go', 'cal'); b.wait_for_timeout(300)
+        if once[:7] != TODAY.strftime('%Y-%m'):
+            act(b, 'calmove', '1'); b.wait_for_timeout(300)
+        act(b, 'selday', once); b.wait_for_timeout(300)
         b.locator(f'#dayCard [data-act="saleopen"][data-arg="{sales[1]["id"]}"]').first.click(); b.wait_for_timeout(200)
         act(b, 'saledel'); b.wait_for_timeout(400)
         check(len(b.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/deals'].sales")) == 1 and b.locator('.dialog').count() == 0, 'removed, from its day in the Calendar')

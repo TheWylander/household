@@ -83,7 +83,8 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
-    { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'Out and about, easier to pick', items: [
+    { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home', items: [
+      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, bills coming up, Out and about and Insights in short. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone.'],
       ['pin', 'One line each.', 'Out and about now lists one pick per line, grouped by day, with the time and price up front. Long-running things like markets and light shows sit together under On for a while.'],
       ['cal', 'Pick a day.', 'Tap a day along the top to see only that night, or use All, Top picks, Near home, Free and Going to narrow it down. December and January each have their own tab.'],
       ['heart', 'Open a pick.', 'Tap a pick to see it on its own card with Let\'s go, Add to calendar and Map. The arrows take you to the next one, so it\'s easy to go through them one by one.']
@@ -1415,17 +1416,12 @@
     if (waiting && waiting.status === 'draft') {
       out += '<button class="card row-card attn" data-act="go" data-arg="newsedit"><span><span class="k">Note for ' + esc(nm(other(S.me))) + '</span><span class="row-t">Claude\'s draft for ' + esc(dateY(waiting.date)) + ' is ready</span></span>' + icon('arrow') + '</button>';
     }
+    /* Home keeps to the day to day: who owes who, the bills coming up, what's on, and Insights in short.
+       Sale days and specials live in Deals, and gift card savings in Insights. */
     out += balanceCard();
     out += outHomeCard();
     if (C.home.recap !== false && pilot('insights')) out += homeInsights(p, t);
-    out += giftSavedCard();
-    if (C.home.sale !== false) out += nextSaleCard();
-    if (C.home.fact !== false) out += factCard();
     if (C.home.soon !== false) out += comingUpCard();
-    if (C.home.deals !== false) out += onSpecialCard();
-    if (C.home.week !== false) out += weekCard();
-    const tiles = (C.home.goal !== false ? goalTile() : '') + (C.home.spot !== false ? spotTile() : '');
-    if (tiles) out += '<div class="grid2">' + tiles + '</div>';
     if (!S.entries.length) {
       out += '<section class="card note-card"><h2>Start with one spend</h2><p>Tap the plus to add what you spent today, or bring in ' + (hasCard() ? esc(poss(nm(holder()))) + ' card statement' : 'a card statement') + ' from Settings, under Upload.</p></section>';
     }
@@ -2404,13 +2400,7 @@
       kpi('Spends', String(list.length), 'biggest ' + L.fmtRound(Math.max.apply(null, list.map((e) => e.amount)))) + kpi('Change', vs, vsSub) + '</div>';
     out += paceCard(p, C.budget ? counted(list) : list, isCurrent, C.budget, days, elapsed);
 
-    if (C.budget && C.goal.name && !S.readOnly) {
-      const left = C.budget - budgetTotal, moved = C.moves[p.start];
-      if (typeof moved === 'number') out += '<section class="card note-card"><h2>Moved ' + L.fmtRound(moved) + ' to ' + esc(C.goal.name) + '</h2><p>Nice work, you two.</p></section>';
-      else if (left > 0 && !isCurrent) out += '<section class="card note-card"><h2>You came in ' + L.fmtRound(left) + ' under</h2><p style="margin-bottom:12px">Put it towards ' + esc(C.goal.name) + '?</p><button class="btn btn-primary" data-act="move">Move ' + L.fmtRound(left) + ' to ' + esc(C.goal.name) + '</button></section>';
-      else if (left > 0) out += '<p class="k" style="margin:0 4px 16px">When ' + esc(L.periodLabel(p, t)) + ' ends you can move what\'s left to ' + esc(C.goal.name) + '.</p>';
-    }
-    out += whoPaidCard(list) + placesCard(list) + rentSummary(p) + pointsCard(list);
+    out += whoPaidCard(list) + placesCard(list) + rentSummary(p) + pointsCard(list) + giftSavedCard();
     const byDay = {};
     list.forEach((e) => { byDay[e.date] = (byDay[e.date] || 0) + e.amount; });
     const top = Object.keys(byDay).sort((a, b) => byDay[b] - byDay[a])[0];
@@ -4098,7 +4088,7 @@
     const first = ymKey(c.y, c.m) + '-01', last = ymKey(c.y, c.m) + '-' + L.pad(L.daysInMonth(c.y, c.m)), t = today(), list = saleDays(first, last);
     return '<section class="card sale-card" id="saleMonth"><div class="card-head"><h2>Sale days in ' + L.MONTHS_FULL[c.m] + '</h2>' + (list.length ? '<span class="k">' + list.length + '</span>' : '') + '</div>' +
       (list.length ? '<ul class="sale-list">' + list.map((o) => saleRow(o, t)).join('') + '</ul>'
-        : '<p class="muted">' + (dealsCfg().sales.length ? 'No sale days this month.' : 'Add the days your shops run sales, like a monthly 20% off Saturday. Mark the ones you\'re keen on: they show on Home, and your phones pop up the evening before.') + '</p>') +
+        : '<p class="muted">' + (dealsCfg().sales.length ? 'No sale days this month.' : 'Add the days your shops run sales, like a monthly 20% off Saturday. Mark the ones you\'re keen on: Home and your phones give you a heads-up the day before.') + '</p>') +
       saleIdeaHtml() + (S.readOnly ? '' : '<button class="btn btn-secondary btn-block" style="margin-top:12px" data-act="saleadd">' + icon('plus') + 'Add a sale day</button>') + '</section>';
   }
   /* The Deals tab: everything on special first, then the watch list and OzBargain. Sale days live in the Calendar. */
@@ -4964,10 +4954,6 @@
       '<div class="add-row" style="grid-template-columns:1fr auto"><label><span class="sr">New category</span><input class="input" id="dnewcat" maxlength="24" placeholder="Add your own" data-bind="draft.newCat" data-enter="caddcat" value="' + esc(D.newCat) + '"' + ro + '></label>' +
       '<button class="btn btn-secondary" data-act="caddcat"' + ro + '>Add</button></div>' +
       (unused.length ? '<p class="k" style="margin:4px 0 8px">Ideas</p><div class="chips">' + unused.map((c) => '<button type="button" class="chip add" data-act="caddsug" data-arg="' + esc(c) + '"' + ro + '>' + icon('plus') + esc(c) + '</button>').join('') + '</div>' : '') + '</section>';
-    out += '<section class="card"><div class="card-head"><h2>Shared goal</h2></div>' +
-      '<label class="field"><span>What are you saving for?</span><input class="input" id="dgname" maxlength="40" placeholder="A trip, a couch, a rainy day" data-bind="draft.goal.name" data-change="dirty" value="' + esc(D.goal.name) + '"' + ro + '></label>' +
-      '<div class="row2"><label class="field"><span>Target</span><div class="money"><input class="input" id="dgtarget" inputmode="decimal" placeholder="0" data-bind="draft.goal.target" data-change="dirty" value="' + esc(D.goal.target) + '"' + ro + '></div></label>' +
-      '<label class="field"><span>Saved so far</span><div class="money"><input class="input" id="dgsaved" inputmode="decimal" placeholder="0" data-bind="draft.goal.saved" data-change="dirty" value="' + esc(D.goal.saved) + '"' + ro + '></div></label></div></section>';
     const dNone = D.card.holder === 'none', dPre = !dNone && D.card.bank === 'Westpac' && L.CARD_PRESETS[D.card.earns];
     out += '<section class="card"><div class="card-head"><h2>Card and points</h2></div>' +
       cardFields('c', { holder: D.card.holder, bank: D.card.bank, earns: D.card.earns, program: D.card.program, rate: D.card.rate, bind: 'draft.card' }) +
@@ -4982,11 +4968,7 @@
       '<label class="field"><span>As of</span><input class="input" id="dpasof" type="date" data-bind="draft.card.pointsAsOf" data-change="dirty" value="' + esc(D.card.pointsAsOf) + '"' + ro + '></label></div>' +
       '<p class="hint" style="margin:-6px 0 16px">From a statement or the bank app. Insights adds an estimate for card spends after that date.</p>') +
       '<label class="field" style="margin:0"><span>Bring in card spends from</span><input class="input" id="dcfrom" type="date" data-bind="draft.cardFrom" data-change="dirty" value="' + esc(D.cardFrom) + '"' + ro + '><p class="hint">Statement imports leave out card spends before this date. Leave it empty to bring in everything.</p></label></section>';
-    out += '<section class="card"><div class="card-head"><h2>Home screen</h2></div>' + sw('week', 'Last 7 days') + sw('goal', 'Our goal') + sw('spot', 'Your spot') + sw('fact', 'Fun fact') + sw('soon', 'Coming up') + sw('sale', 'Next sale day') + sw('deals', 'Specials on our watch list') + sw('recap', 'Insights link') + '</section>';
-    out += '<section class="card"><div class="card-head"><h2>Your spot</h2></div><p class="muted" style="margin-bottom:12px">A space on Home for whatever you like: a note to each other or a countdown.</p>' +
-      '<fieldset><legend class="sr">Type</legend><div class="seg">' + segBtn('cspot', 'note', D.spot.type === 'note', 'Note') + segBtn('cspot', 'countdown', D.spot.type === 'countdown', 'Countdown') + '</div></fieldset>' +
-      '<label class="field"><span>' + (D.spot.type === 'countdown' ? 'Counting down to' : 'Note') + '</span><input class="input" id="dstext" maxlength="60" placeholder="' + (D.spot.type === 'countdown' ? 'Our holiday' : 'No takeaway this week') + '" data-bind="draft.spot.text" data-change="dirty" value="' + esc(D.spot.text) + '"' + ro + '></label>' +
-      (D.spot.type === 'countdown' ? '<label class="field"><span>Date</span><input class="input" id="dsdate" type="date" data-bind="draft.spot.date" data-change="dirty" value="' + esc(D.spot.date) + '"' + ro + '></label>' : '') + '</section>';
+    out += '<section class="card"><div class="card-head"><h2>Home screen</h2></div>' + sw('soon', 'Coming up') + sw('recap', 'Insights') + '</section>';
     out += welcomeCard(D, ro);
     if (!S.readOnly) {
       out += '<div class="savebar above-nav">' + (D.error ? '<p class="err-text" role="alert">' + esc(D.error) + '</p>' : '') +
@@ -5047,8 +5029,6 @@
         (U.categories.length ? '<div class="chips" style="margin-bottom:10px">' + U.categories.map((c) => '<button type="button" class="chip" aria-pressed="true" data-act="scat" data-arg="' + esc(c) + '" aria-label="Remove ' + esc(c) + '">' + esc(c) + icon('close') + '</button>').join('') + '</div>' : '') +
         '<div class="chips" style="margin-bottom:10px">' + unused.map((c) => '<button type="button" class="chip add" data-act="scat" data-arg="' + esc(c) + '">' + icon('plus') + esc(c) + '</button>').join('') + '</div>' +
         '<div class="add-row" style="grid-template-columns:1fr auto"><label><span class="sr">Your own category</span><input class="input" id="snewcat" maxlength="24" placeholder="Add your own" data-bind="setup.newCat" data-enter="saddcat" value="' + esc(U.newCat) + '"></label><button class="btn btn-secondary" data-act="saddcat">Add</button></div></fieldset>' +
-        '<fieldset><legend>A shared goal (optional)</legend><div class="row2"><label><span class="sr">Goal name</span><input class="input" id="sgname" maxlength="40" placeholder="What for?" data-bind="setup.goalName" value="' + esc(U.goalName) + '"></label>' +
-        '<label><span class="sr">Goal target</span><div class="money"><input class="input" id="sgtarget" inputmode="decimal" placeholder="Target" data-bind="setup.goalTarget" value="' + esc(U.goalTarget) + '"></div></label></div></fieldset>' +
         cardFields('s', { holder: U.holder, bank: U.bank, earns: U.earns, program: U.program, rate: U.rate, bind: 'setup', nA, nB, name: U.cardName || '' }) +
         (U.holder !== 'none' && U.bank === 'Westpac' ? '<p class="hint" style="margin-bottom:18px">' + (U.earns ? esc(ratesLine(U.earns)) + ' Westpac\'s published rates.' : esc(EARNS_HINT)) + '</p>' : '') +
         err + '<div class="setup-actions"><button class="btn btn-secondary" data-act="sback">Back</button><button class="btn btn-primary" data-act="sfinish">Start using it</button></div>';
