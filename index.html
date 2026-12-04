@@ -909,9 +909,9 @@ a.match-n { text-decoration: underline; text-decoration-color: var(--line); text
    these add the lights, snow and a few festive touches. */
 html.xmas .nav-add { color: #FFF7EA; }
 .hero.xmas { background: #1E5A3D; color: #FFF7EA; padding-top: 50px; }
-.hero.xmas .hero-k, .hero.xmas .hero-sub, .hero.xmas .hero-foot, .hero.xmas .hint, .hero.xmas .link { color: #F3E6CF; }
+.hero.xmas .hero-k, .hero.xmas .hero-sub, .hero.xmas .hero-foot, .hero.xmas .hint, .hero.xmas .link { color: #FFF1DC; }
 .hero.xmas .hero-v.over { color: #FFB4A8; }
-.hero.xmas .meter { background: #F3E6CF; border-color: #0D2A1C; }
+.hero.xmas .meter { background: #FFF1DC; border-color: #0D2A1C; }
 .hero.xmas .meter > span { background: #F2C14E; border-right: 2px solid #0D2A1C; }
 .hero.xmas .sticker { border-color: #0D2A1C; box-shadow: 0 3px 0 #0D2A1C; }
 .hero.xmas .snow, .loading.xmas .snow { position: absolute; inset: 0; pointer-events: none; opacity: .5;
@@ -920,14 +920,14 @@ html.xmas .nav-add { color: #FFF7EA; }
 .hero.xmas > :not(.lights):not(.snow) { position: relative; }
 .hero.xmas > .lights { position: absolute; top: 0; left: 0; }
 .hero.xmas > .snow { position: absolute; inset: 0; }
-.hero.xmas .hero-foot > :not(.sticker) { color: #F3E6CF; }
+.hero.xmas .hero-foot > :not(.sticker) { color: #FFF1DC; }
 .xmas-cd { color: #A8322A; white-space: nowrap; }
 .xmas-cd .ic { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
 .cal-day.xday { background: var(--marigold); border-color: var(--ink); }
 .dot.xday { width: 9px; height: 9px; background: var(--marigold); box-shadow: 0 0 0 1.5px var(--ink); }
 .loading.xmas { position: fixed; inset: 0; z-index: 1; min-height: 0; overflow: hidden; background: #1E5A3D; color: #FFF7EA; }
 .loading.xmas > :not(.lights):not(.snow) { position: relative; }
-.loading.xmas .muted { color: #F3E6CF; }
+.loading.xmas .muted { color: #FFF1DC; }
 .loading.xmas .blob { background: #F2C14E; }
 
 /* ---------- nav and Home insights ---------- */
@@ -958,7 +958,7 @@ html.xmas .setup h1, html.xmas .welcome h1 { color: #1E5A3D; }
 .hero.xmas .tab-total { color: #FFF7EA; }
 .hero.xmas .entry { border-top-color: rgba(255, 247, 234, .3); }
 .hero.xmas .e-title, .hero.xmas .e-amt { color: #FFF7EA; }
-.hero.xmas .e-meta, .hero.xmas .link { color: #F3E6CF; }
+.hero.xmas .e-meta, .hero.xmas .link { color: #FFF1DC; }
 /* Dialogs and bottom sheets: a string of lights along the top edge */
 .dialog .dlg-garland { position: relative; height: 30px; margin: -22px -18px 4px; overflow: hidden; border-radius: 26px 26px 0 0; background: #1E5A3D; pointer-events: none; }
 .dialog .dlg-garland .lights { height: 34px; }
@@ -1010,7 +1010,7 @@ html.xmas .banner { background: #F8EACB; }
 #insHero .hero-v { font-size: 48px; }
 #insHero .meter { height: 12px; }
 .ins-vs { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--ink2); }
-.hero.xmas .ins-vs { color: #F3E6CF; }
+.hero.xmas .ins-vs { color: #FFF1DC; }
 .ins-cats .ins-row { display: grid; grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 4.2rem; align-items: center; gap: 4px 10px; min-height: 36px; margin: 0; font-size: 14px; font-weight: 700; }
 .ins-row-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ins-row-bar { display: block; height: 12px; border-radius: 999px; background: var(--track); border: 1.5px solid var(--ink); overflow: hidden; }
@@ -1316,6 +1316,19 @@ html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0
 .dialog { bottom: max(10px, calc(var(--sab) - 14px)); width: min(468px, calc(100% - 20px)); max-height: calc(90vh - 10px); border-bottom: 2px solid var(--ink); border-radius: 30px; padding-bottom: 20px; box-shadow: 0 4px 0 var(--ink); }
 .dialog .dlg-garland { border-radius: 28px 28px 0 0; }
 .kb-open .dialog { bottom: var(--kb, 0px); box-shadow: none; }
+
+/* ---------- This month on Home: Insights and Coming up in one card ---------- */
+/* The bills still to come share the chart's scale with what's been spent, hatched so they read as not spent yet. */
+.home-ins-cats li.tocome .hi-n { color: var(--ink2); }
+.hi-bar i.tocome { background: repeating-linear-gradient(135deg, var(--ink2) 0 3px, transparent 3px 7px); border-radius: 999px; }
+.home-soon { margin: 6px 0 8px; padding-top: 10px; border-top: 2px dashed var(--line); }
+.home-soon-h { margin: 0 0 2px; font-size: 17px; }
+.home-soon .soon-row { padding: 8px 0; }
+/* Words that pop on the maroon: the quieter ink is darker in December (7:1 or more on every card), and the Out and
+   about card is gold, so it stands out from the maroon instead of blending into it. */
+html.xmas .out-home.xmas { background: #F2C14E; color: #1C2A20; }
+html.xmas .out-home.xmas .k { color: #3A3418; }
+html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
 
 </style>
 </head>
@@ -1945,7 +1958,7 @@ html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0
   const toastEl = document.getElementById('toast');
 
   /* Colour schemes: the whole app's palette, plus each person's colour options. Filled in at build time from design/schemes.json. */
-  const SCHEMES = {"warm":{"label":"Warm","vars":{"ground":"#FFF3E4","card":"#FFFAF3","ink":"#2B1B12","ink2":"#6A4F40","line":"#EBD5BF","dash":"#E2C9B0","input":"#9A7C66","track":"#F3E2CF","hi":"#F5B83D","hiSoft":"#FDEBC2","add":"#F07A5A","errSoft":"#FCDCD2","danger":"#A63E24","ok":"#276A49","okSoft":"#D7EEDF","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#F07A5A","soft":"#FCDCD2","on":"#2B1B12","label":"Coral"},"marigold":{"main":"#F5B83D","soft":"#FDEBC2","on":"#2B1B12","label":"Marigold"},"fern":{"main":"#276A49","soft":"#D7EEDF","on":"#FFFFFF","label":"Green"}}},"sea":{"label":"Sea","vars":{"ground":"#EAF3F3","card":"#F6FAFA","ink":"#0F2529","ink2":"#3D575B","line":"#CFE1E1","dash":"#B8D0D0","input":"#6B878B","track":"#DAE9E9","hi":"#6CCFBF","hiSoft":"#D2F1EC","add":"#FF8C6B","errSoft":"#FFE1D8","danger":"#A8361C","ok":"#1F6B5C","okSoft":"#D5EEE8","focus":"#1F5FA8"},"people":{"cobalt":{"main":"#1F5FA8","soft":"#D9E7F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#FF8C6B","soft":"#FFE1D8","on":"#0F2529","label":"Salmon"},"marigold":{"main":"#F2C14E","soft":"#FBEBC4","on":"#0F2529","label":"Sand"},"fern":{"main":"#1F6B5C","soft":"#D5EEE8","on":"#FFFFFF","label":"Teal"}}},"garden":{"label":"Garden","vars":{"ground":"#F2F3E6","card":"#FAFBF3","ink":"#1E2616","ink2":"#4C5841","line":"#DDE2C8","dash":"#C9D1AE","input":"#7C8868","track":"#E5EAD3","hi":"#E9B949","hiSoft":"#F6E6BC","add":"#E07A5F","errSoft":"#F7DDD5","danger":"#9E3B22","ok":"#3B6E35","okSoft":"#DCEBD6","focus":"#2D5A8C"},"people":{"cobalt":{"main":"#2D5A8C","soft":"#DCE5F0","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#E07A5F","soft":"#F7DDD5","on":"#1E2616","label":"Terracotta"},"marigold":{"main":"#E9B949","soft":"#F6E6BC","on":"#1E2616","label":"Mustard"},"fern":{"main":"#3B6E35","soft":"#DCEBD6","on":"#FFFFFF","label":"Olive"}}},"berry":{"label":"Berry","vars":{"ground":"#FBEFF2","card":"#FFF8FA","ink":"#2A1420","ink2":"#654356","line":"#EED3DC","dash":"#E3BFCC","input":"#9A7385","track":"#F4DFE6","hi":"#FFB547","hiSoft":"#FFE9C7","add":"#F25C8A","errSoft":"#FBD9DF","danger":"#A3264D","ok":"#2E6B4F","okSoft":"#D6ECE1","focus":"#5B3FA0"},"people":{"cobalt":{"main":"#5B3FA0","soft":"#E6DDF5","on":"#FFFFFF","label":"Plum"},"coral":{"main":"#F25C8A","soft":"#FCD9E5","on":"#2A1420","label":"Pink"},"marigold":{"main":"#FFB547","soft":"#FFE9C7","on":"#2A1420","label":"Apricot"},"fern":{"main":"#2E6B4F","soft":"#D6ECE1","on":"#FFFFFF","label":"Green"}}},"xmas":{"label":"Christmas","vars":{"page":"#5C1322","ground":"#FBF5EA","card":"#FFFCF6","ink":"#1C2A20","ink2":"#4F5E52","line":"#E6DCC8","dash":"#DCCFB5","input":"#7A8577","track":"#EFE6D3","hi":"#F2C14E","hiSoft":"#F8EACB","add":"#D2473A","errSoft":"#F7DAD4","danger":"#A8322A","ok":"#1E5A3D","okSoft":"#DCEBDD","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#CC4234","soft":"#F7DAD4","on":"#FFFFFF","label":"Cranberry"},"marigold":{"main":"#F2C14E","soft":"#F8EACB","on":"#1C2A20","label":"Gold"},"fern":{"main":"#1E5A3D","soft":"#DCEBDD","on":"#FFFFFF","label":"Pine"}}}};
+  const SCHEMES = {"warm":{"label":"Warm","vars":{"ground":"#FFF3E4","card":"#FFFAF3","ink":"#2B1B12","ink2":"#6A4F40","line":"#EBD5BF","dash":"#E2C9B0","input":"#9A7C66","track":"#F3E2CF","hi":"#F5B83D","hiSoft":"#FDEBC2","add":"#F07A5A","errSoft":"#FCDCD2","danger":"#A63E24","ok":"#276A49","okSoft":"#D7EEDF","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#F07A5A","soft":"#FCDCD2","on":"#2B1B12","label":"Coral"},"marigold":{"main":"#F5B83D","soft":"#FDEBC2","on":"#2B1B12","label":"Marigold"},"fern":{"main":"#276A49","soft":"#D7EEDF","on":"#FFFFFF","label":"Green"}}},"sea":{"label":"Sea","vars":{"ground":"#EAF3F3","card":"#F6FAFA","ink":"#0F2529","ink2":"#3D575B","line":"#CFE1E1","dash":"#B8D0D0","input":"#6B878B","track":"#DAE9E9","hi":"#6CCFBF","hiSoft":"#D2F1EC","add":"#FF8C6B","errSoft":"#FFE1D8","danger":"#A8361C","ok":"#1F6B5C","okSoft":"#D5EEE8","focus":"#1F5FA8"},"people":{"cobalt":{"main":"#1F5FA8","soft":"#D9E7F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#FF8C6B","soft":"#FFE1D8","on":"#0F2529","label":"Salmon"},"marigold":{"main":"#F2C14E","soft":"#FBEBC4","on":"#0F2529","label":"Sand"},"fern":{"main":"#1F6B5C","soft":"#D5EEE8","on":"#FFFFFF","label":"Teal"}}},"garden":{"label":"Garden","vars":{"ground":"#F2F3E6","card":"#FAFBF3","ink":"#1E2616","ink2":"#4C5841","line":"#DDE2C8","dash":"#C9D1AE","input":"#7C8868","track":"#E5EAD3","hi":"#E9B949","hiSoft":"#F6E6BC","add":"#E07A5F","errSoft":"#F7DDD5","danger":"#9E3B22","ok":"#3B6E35","okSoft":"#DCEBD6","focus":"#2D5A8C"},"people":{"cobalt":{"main":"#2D5A8C","soft":"#DCE5F0","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#E07A5F","soft":"#F7DDD5","on":"#1E2616","label":"Terracotta"},"marigold":{"main":"#E9B949","soft":"#F6E6BC","on":"#1E2616","label":"Mustard"},"fern":{"main":"#3B6E35","soft":"#DCEBD6","on":"#FFFFFF","label":"Olive"}}},"berry":{"label":"Berry","vars":{"ground":"#FBEFF2","card":"#FFF8FA","ink":"#2A1420","ink2":"#654356","line":"#EED3DC","dash":"#E3BFCC","input":"#9A7385","track":"#F4DFE6","hi":"#FFB547","hiSoft":"#FFE9C7","add":"#F25C8A","errSoft":"#FBD9DF","danger":"#A3264D","ok":"#2E6B4F","okSoft":"#D6ECE1","focus":"#5B3FA0"},"people":{"cobalt":{"main":"#5B3FA0","soft":"#E6DDF5","on":"#FFFFFF","label":"Plum"},"coral":{"main":"#F25C8A","soft":"#FCD9E5","on":"#2A1420","label":"Pink"},"marigold":{"main":"#FFB547","soft":"#FFE9C7","on":"#2A1420","label":"Apricot"},"fern":{"main":"#2E6B4F","soft":"#D6ECE1","on":"#FFFFFF","label":"Green"}}},"xmas":{"label":"Christmas","vars":{"page":"#5C1322","ground":"#FBF5EA","card":"#FFFCF6","ink":"#1C2A20","ink2":"#3F4C42","line":"#E6DCC8","dash":"#DCCFB5","input":"#7A8577","track":"#EFE6D3","hi":"#F2C14E","hiSoft":"#F8EACB","add":"#D2473A","errSoft":"#F7DAD4","danger":"#A8322A","ok":"#1E5A3D","okSoft":"#DCEBDD","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#CC4234","soft":"#F7DAD4","on":"#FFFFFF","label":"Cranberry"},"marigold":{"main":"#F2C14E","soft":"#F8EACB","on":"#1C2A20","label":"Gold"},"fern":{"main":"#1E5A3D","soft":"#DCEBDD","on":"#FFFFFF","label":"Pine"}}}};
   /* Your own starting values (names, card, rent). Filled in at build time for the private Claude version only,
      so the public PWA code carries no names or money. */
   const PRESET = null;
@@ -2023,7 +2036,7 @@ html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
     { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home, and more Christmas', items: [
-      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, bills coming up, Out and about and Insights in short. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone, and the bar at the bottom now floats with round corners.'],
+      ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, Out and about, and This month, which puts Insights and the bills coming up in one card, with the bills still to come on the same chart as what we\'ve spent. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone, and the bar at the bottom now floats with round corners.'],
       ['tree', 'More Christmas.', 'All December the app goes Christmas maroon, with snow falling behind everything and fairy lights that glow and twinkle. It all goes back to normal in January.'],
       ['pin', 'One line each.', 'Out and about now lists one pick per line, grouped by day, with the time and price up front. Long-running things like markets and light shows sit together under On for a while.'],
       ['cal', 'Pick a day.', 'Tap a day along the top to see only that night, or use All, Top picks, Near home, Free and Going to narrow it down. December and January each have their own tab.'],
@@ -3364,8 +3377,8 @@ html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0
        Sale days and specials live in Deals, and gift card savings in Insights. */
     out += balanceCard();
     out += outHomeCard();
-    if (C.home.recap !== false && pilot('insights')) out += homeInsights(p, t);
-    if (C.home.soon !== false) out += comingUpCard();
+    if (C.home.recap !== false && pilot('insights')) out += homeInsights(p, t, C.home.soon !== false);
+    else if (C.home.soon !== false) out += comingUpCard();
     if (!S.entries.length) {
       out += '<section class="card note-card"><h2>Start with one spend</h2><p>Tap the plus to add what you spent today, or bring in ' + (hasCard() ? esc(poss(nm(holder()))) + ' card statement' : 'a card statement') + ' from Settings, under Upload.</p></section>';
     }
@@ -3373,22 +3386,32 @@ html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0
   }
   /* Insights in short, on Home: this month so far against the same stretch of last month, the top three categories,
      and the way into the full page. */
-  function homeInsights(p, t) {
+  /* This month on Home, in one card: how it's going against last month, one chart of where it's gone (the top three
+     categories) with the bills still to come before the month ends hatched on the same scale, then what's coming up. */
+  function homeInsights(p, t, soon) {
     const list = spendsIn(p), total = sumAmt(list);
     const elapsed = Math.min(L.daysBetweenInclusive(p.start, p.end), L.daysBetweenInclusive(p.start, t));
     const prevP = L.shiftPeriod(p, -1), cutEnd = L.addDays(prevP.start, elapsed - 1);
     const prevTotal = sumAmt(spendsIn({ start: prevP.start, end: cutEnd < prevP.end ? cutEnd : prevP.end })), diff = total - prevTotal;
     const prevName = esc(L.periodLabel(prevP, t));
     const line = !total ? 'Nothing shared yet this month.'
-      : 'This month so far ' + L.fmtRound(total) + ' · ' + (!prevTotal ? 'nothing by this time in ' + prevName : Math.abs(diff) < 100 ? 'about the same as this time in ' + prevName
+      : L.fmtRound(total) + ' so far · ' + (!prevTotal ? 'nothing by this time in ' + prevName : Math.abs(diff) < 100 ? 'about the same as this time in ' + prevName
         : '<strong class="' + (diff < 0 ? 'less' : 'more') + '">' + L.fmtRound(Math.abs(diff)) + (diff < 0 ? ' less' : ' more') + '</strong> than this time in ' + prevName);
-    const cats = byCat(list), top = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).slice(0, 3), max = top.length ? cats[top[0]] : 1;
-    return '<section class="card bold home-ins" id="homeIns" aria-labelledby="homeInsH"><div class="card-head"><h2 id="homeInsH">Insights</h2>' +
+    const cats = byCat(list), top = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).slice(0, 3);
+    const rows = soon ? comingUpRows() : [];
+    const toCome = rows.filter((r) => !r.rent && r.when <= p.end).reduce((a, r) => a + r.amount, 0);
+    const approx = rows.some((r) => !r.rent && r.when <= p.end && r.approx);
+    const bars = top.map((c, i) => ({ n: esc(c), v: cats[c], cls: 'c' + i })).concat(toCome ? [{ n: 'Bills to come', v: toCome, cls: 'tocome', approx }] : []);
+    const max = bars.length ? Math.max(...bars.map((b) => b.v)) : 1;
+    const add = S.readOnly || !soon ? '' : '<button class="link sm" data-act="billsopen">Add a bill</button>';
+    return '<section class="card bold home-ins' + (soon ? ' soon' : '') + '" id="homeIns" aria-labelledby="homeInsH"><div class="card-head"><h2 id="homeInsH">This month</h2>' +
       '<button class="link sm" data-act="go" data-arg="insights">See all insights</button></div>' +
       '<p class="home-ins-line">' + line + '</p>' +
-      (top.length ? '<ul class="home-ins-cats">' + top.map((c, i) => '<li><span class="hi-n">' + esc(c) + '</span><span class="hi-bar" aria-hidden="true"><i class="c' + i + '" style="width:' + Math.max(4, Math.round(cats[c] / max * 100)) + '%"></i></span>' +
-        '<span class="hi-a">' + L.fmtRound(cats[c]) + '</span></li>').join('') + '</ul>' : '') +
-      '<p class="home-ins-links"><button class="link sm" data-act="go" data-arg="recap">How ' + prevName + ' went</button></p></section>';
+      (bars.length ? '<ul class="home-ins-cats">' + bars.map((b) => '<li' + (b.cls === 'tocome' ? ' class="tocome"' : '') + '><span class="hi-n">' + b.n + '</span><span class="hi-bar" aria-hidden="true"><i class="' + b.cls + '" style="width:' + Math.max(4, Math.round(b.v / max * 100)) + '%"></i></span>' +
+        '<span class="hi-a">' + (b.approx ? '<span class="sr">about </span><span aria-hidden="true">~</span>' : '') + L.fmtRound(b.v) + '</span></li>').join('') + '</ul>' : '') +
+      (soon ? '<div class="home-soon"><h3 class="home-soon-h">Coming up</h3>' + (rows.length ? soonListHtml(rows, t)
+        : '<p class="muted">Bills that repeat in your spends show up here before they\'re due.</p>') + '</div>' : '') +
+      '<p class="home-ins-links"><button class="link sm" data-act="go" data-arg="recap">How ' + prevName + ' went</button>' + add + '</p></section>';
   }
   function balanceCard() {
     const b = balance();
@@ -4754,10 +4777,13 @@ html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0
     const month = rows.filter((r) => !r.rent && daysTo(t, r.when) <= 30).reduce((a, r) => a + r.amount, 0);
     return '<section class="card soon"><div class="card-head"><h2>Coming up</h2>' + add + '</div>' +
       (month ? '<p class="muted soon-sum">About ' + L.fmtRound(month) + ' in bills over the next 30 days.</p>' : '') +
-      '<ul class="soon-list">' + rows.map((r) => '<li class="soon-row"><span class="soon-when' + (r.due ? ' due' : '') + '">' + esc(r.due ? 'Looks due' : whenLabel(r.when, t)) + '</span>' +
-        '<span class="soon-main"><span class="soon-n">' + esc(r.name) + '</span><span class="k">' + esc(r.sub) + '</span>' +
-        (r.key && !S.readOnly ? '<button class="link sm soon-x" data-act="billhide" data-arg="' + esc(r.key) + '">Not a bill</button>' : '') + '</span>' +
-        '<span class="soon-a">' + (r.approx ? '<span class="sr">about </span><span aria-hidden="true">~</span>' : '') + L.fmtRound(r.amount) + '</span></li>').join('') + '</ul></section>';
+      soonListHtml(rows, t) + '</section>';
+  }
+  function soonListHtml(rows, t) {
+    return '<ul class="soon-list">' + rows.map((r) => '<li class="soon-row"><span class="soon-when' + (r.due ? ' due' : '') + '">' + esc(r.due ? 'Looks due' : whenLabel(r.when, t)) + '</span>' +
+      '<span class="soon-main"><span class="soon-n">' + esc(r.name) + '</span><span class="k">' + esc(r.sub) + '</span>' +
+      (r.key && !S.readOnly ? '<button class="link sm soon-x" data-act="billhide" data-arg="' + esc(r.key) + '">Not a bill</button>' : '') + '</span>' +
+      '<span class="soon-a">' + (r.approx ? '<span class="sr">about </span><span aria-hidden="true">~</span>' : '') + L.fmtRound(r.amount) + '</span></li>').join('') + '</ul>';
   }
   function billsDialog(d) {
     const C = cfg(), t = today(), F = d.form;
