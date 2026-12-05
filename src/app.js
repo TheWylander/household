@@ -84,8 +84,8 @@
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
     { id: '2026-12-05', date: '2026-12-05', pilot: 'wallet', title: 'Loyalty cards', items: [
-      ['tag', 'Loyalty cards.', 'Deals now keeps our rewards cards, like Everyday Rewards and Flybuys. Tap one at the checkout to show its barcode, or copy the number.'],
-      ['heart', 'Whose card.', 'Each card says whose it is, or that it\'s for both of us, so we grab the right one. Airline cards like Qantas show just the number, ready to read out or copy.']
+      ['tag', 'Loyalty cards.', 'Deals now keeps our rewards cards in a little wallet, like Everyday Rewards and Flybuys. Tap a card at the checkout to show its barcode, or copy the number.'],
+      ['heart', 'Whose card.', 'Each card shows whose it is, or that it\'s for both of us, and your own cards sit at the front. Swipe or use the arrows to go to the next card. Airline cards like Qantas show just the number.']
     ] },
     { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home, and more Christmas', items: [
       ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, Out and about, and This month, which puts Insights and the bills coming up in one card, with the bills still to come on the same chart as what we\'ve spent. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone, and the bar at the bottom now floats with round corners.'],
@@ -1058,7 +1058,7 @@
     swipe = null;
     if (ev.pointerType !== 'touch' || !ev.target.closest) return;
     const z = ev.target.closest('[data-swipe]');
-    if (!z || !root.contains(z) || ev.target.closest('.pace, .cols-plot, input, textarea, select, .dialog, .specials')) return;
+    if (!z || !root.contains(z) || ev.target.closest('.pace, .cols-plot, input, textarea, select, .specials, .lc-code') || (ev.target.closest('.dialog') && !z.closest('.dialog'))) return;
     swipe = { x: ev.clientX, y: ev.clientY, t: Date.now(), act: z.getAttribute('data-swipe') };
   });
   document.addEventListener('pointerup', (ev) => {
@@ -3144,7 +3144,7 @@
       (x.near ? '<span class="op-tag t-near">Near home</span>' : '') + (x.kind ? '<span class="op-tag">' + esc(OUT_KINDS[x.kind]) + '</span>' : '') +
       (x.tbc ? '<span class="op-tag t-tbc">Date to be confirmed</span>' : '');
     const cost = x.cost && !(x.free && /^free$/i.test(x.cost)) ? x.cost : x.free ? 'Free' : '';
-    return '<div class="op"><p class="op-when">' + esc(big) + '</p>' + (sub ? '<p class="op-sub">' + esc(sub) + '</p>' : '') +
+    return '<div class="op" data-swipe="outstep"><p class="op-when">' + esc(big) + '</p>' + (sub ? '<p class="op-sub">' + esc(sub) + '</p>' : '') +
       '<h2 id="dlgT">' + esc(x.title) + '</h2>' + (tags ? '<p class="op-tags">' + tags + '</p>' : '') +
       '<dl class="op-facts"><div><dt>' + icon('pin') + '<span class="out-vh">Where</span></dt><dd>' + esc(x.where) + (x.travel ? '<span>' + esc(x.travel) + '</span>' : '') + '</dd></div>' +
         (cost ? '<div><dt><span class="op-dollar" aria-hidden="true">$</span><span class="out-vh">Cost</span></dt><dd>' + esc(cost) + '</dd></div>' : '') + '</dl>' +
@@ -4188,50 +4188,86 @@
   const walletWho = (C, c) => (c.who === 'both' ? 'Both of us' : possName(C.names[c.who] || (c.who === 'a' ? 'Person A' : 'Person B')));
   const possName = (n) => n + '\'s';
   const walletGroups = (n) => n.replace(/(.{4})(?=.)/g, '$1 ');
+  /* The order cards sit in the stack, top to bottom: the other person's, then shared, then yours, so on each phone
+     your own cards sit at the front where the stack ends. The open card's arrows and swipes follow the same order. */
   function walletSorted(C) {
     const order = Object.keys(LOYALTY), mine = S.me || 'a';
-    const rank = (c) => (c.who === mine ? 0 : c.who === 'both' ? 1 : 2);
+    const rank = (c) => (c.who === mine ? 2 : c.who === 'both' ? 1 : 0);
     return C.wallet.slice().sort((x, y) => rank(x) - rank(y) || order.indexOf(x.prog) - order.indexOf(y.prog) || walletName(x).localeCompare(walletName(y)));
+  }
+  const walletOwner = (C, who) => (who === 'both' ? 'Both' : C.names[who] || (who === 'a' ? 'Person A' : 'Person B'));
+  /* One card face, used in the stack, on the open card and as the form's preview. */
+  function walletFace(C, c, tag, extra) {
+    const P = LOYALTY[c.prog] || LOYALTY.other, last = String(c.num || '').replace(/[\s-]/g, '').toUpperCase().slice(-4);
+    const owner = c.who ? '<span class="lc-owner">' + av(c.who === 'both' ? 'both' : c.who, true) + '<span id="' + (tag === 'div' ? 'lcPrevWho' : '') + '">' + esc(walletOwner(C, c.who)) + '</span></span>' : '';
+    const inner = '<span class="lc-top"><span class="lc-name"' + (tag === 'div' ? ' id="lcPrevName"' : '') + '>' + esc(c.prog === 'other' ? c.name || 'Your card' : P[0]) + '</span>' + owner + '</span>' +
+      '<span class="lc-foot"><span class="lc-where">' + esc(P[2]) + '</span><span class="lc-last"' + (tag === 'div' ? ' id="lcPrevLast"' : '') + '>' +
+        (last ? '<span class="sr">ending in </span><span aria-hidden="true">•••• </span>' + esc(last) : '<span aria-hidden="true">•••• ••••</span>') + '</span></span>';
+    return '<' + tag + ' class="lc-face" style="--lc:' + P[1] + '"' + (extra || '') + '>' + inner + '</' + tag + '>';
   }
   function walletCard() {
     if (!pilot('wallet')) return '';
     const C = cfg(), list = walletSorted(C);
-    const tile = (c) => '<button class="lc-tile" style="--lc:' + LOYALTY[c.prog][1] + '" data-act="walletshow" data-arg="' + esc(c.id) + '">' +
-      '<span class="lc-name">' + esc(walletName(c)) + '</span><span class="lc-who">' + esc(walletWho(C, c)) + '</span>' +
-      '<span class="lc-last"><span class="sr">ending in </span><span aria-hidden="true">•••• </span>' + esc(c.num.slice(-4)) + '</span></button>';
-    return '<section class="card lc-card" id="walletCard" aria-labelledby="walletH"><div class="card-head"><h2 id="walletH">Loyalty cards</h2>' +
-      (list.length && !S.readOnly ? '<button class="link sm" data-act="walletadd">Add a card</button>' : '') + '</div>' +
-      (list.length ? '<div class="lc-grid">' + list.map(tile).join('') + '</div>'
-        : '<p class="muted">Keep your rewards cards here, like Everyday Rewards and Flybuys, and show the barcode at the checkout.</p>' +
-          (S.readOnly ? '' : '<button class="btn btn-secondary btn-block" data-act="walletadd">' + icon('plus') + 'Add a card</button>')) + '</section>';
+    const add = list.length && !S.readOnly ? '<button class="link sm" data-act="walletadd">Add a card</button>' : '';
+    const stack = '<ul class="lc-stack" aria-label="Our loyalty cards">' + list.map((c) => '<li>' + walletFace(C, c, 'button',
+      ' data-act="walletshow" data-arg="' + esc(c.id) + '" aria-label="' + esc(walletName(c) + ', ' + walletWho(C, c) + ', ending in ' + c.num.slice(-4)) + '"') + '</li>').join('') + '</ul>';
+    const empty = S.readOnly ? '<p class="muted">No loyalty cards saved yet.</p>'
+      : '<button class="lc-ghost" data-act="walletadd">' + icon('plus') + '<span class="lc-ghost-t">Add your first card</span><span class="lc-ghost-s">Everyday Rewards, Flybuys, Qantas and more. Tap it at the checkout to show the barcode.</span></button>';
+    return '<section class="card lc-card" id="walletCard" aria-labelledby="walletH"><div class="card-head"><h2 id="walletH">Loyalty cards</h2>' + add + '</div>' +
+      (list.length ? stack : empty) + '</section>';
   }
   function walletDialog(d) {
-    const C = cfg(), c = C.wallet.filter((x) => x.id === d.id)[0];
+    const C = cfg(), order = walletSorted(C), i = order.map((x) => x.id).indexOf(d.id), c = order[i], n = order.length;
     if (!c) return '<h2 id="dlgT">That card\'s gone</h2><p class="muted">It may have been removed on the other phone.</p><div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">OK</button></div>';
-    const P = LOYALTY[c.prog], svg = barcodeSvg(c.num, walletFmt(c));
-    return '<div class="lc-head" style="--lc:' + P[1] + '"><h2 id="dlgT">' + esc(walletName(c)) + '</h2><p>' + esc(walletWho(C, c)) + (P[2] ? ' · ' + esc(P[2]) : '') + '</p></div>' +
+    const svg = barcodeSvg(c.num, walletFmt(c));
+    return '<div class="lc-sheet" data-swipe="walletstep"><h2 id="dlgT" class="sr">' + esc(walletName(c)) + '</h2>' + walletFace(C, c, 'div', ' aria-hidden="true"').replace(/ id="lcPrev\w+"/g, '') +
       (svg ? '<div class="lc-code">' + svg + '</div>' : '') +
       '<p class="lc-num" id="lcNum">' + esc(walletGroups(c.num)) + '</p>' +
       (c.note ? '<p class="lc-note">' + esc(c.note) + '</p>' : '') +
-      (svg ? '<p class="hint">Won\'t scan? Turn your screen brightness up, or read out the number.</p>' : '') +
-      '<div class="dialog-actions">' + (S.readOnly ? '' : '<button class="btn btn-secondary" data-act="walletedit" data-arg="' + esc(c.id) + '">Edit</button>') +
-      '<button class="btn btn-secondary" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy</button>' +
-      '<button class="btn btn-primary" data-act="dlgclose">Done</button></div>';
+      '<p class="lc-tip">' + (svg ? 'Won\'t scan? Turn your screen brightness up, or read out the number.' : 'Read out or copy the number when you book or pay.') + '</p>' +
+      (n > 1 ? '<div class="op-nav lc-nav"><button type="button" class="op-step" data-act="walletstep" data-arg="-1" aria-label="Previous card"' + (i > 0 ? '' : ' disabled') + '>' + icon('left') + '<span>Previous</span></button>' +
+        '<span class="op-pos" aria-live="polite">' + (i + 1) + ' of ' + n + '</span>' +
+        '<button type="button" class="op-step" data-act="walletstep" data-arg="1" aria-label="Next card"' + (i < n - 1 ? '' : ' disabled') + '><span>Next</span>' + icon('right') + '</button></div>' : '') +
+      '<div class="lc-acts"><button class="btn btn-secondary" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy number</button>' +
+        (S.readOnly ? '' : '<button class="btn btn-secondary" data-act="walletedit" data-arg="' + esc(c.id) + '">' + icon('pencil') + 'Edit</button>') + '</div>' +
+      '<button class="btn btn-primary btn-block" data-act="dlgclose">Done</button></div>';
+  }
+  /* What the number will show as, said as you type. */
+  function walletHint(F) {
+    const num = String(F.num || '').replace(/[\s-]/g, '').toUpperCase();
+    if (F.fmt === 'none') return 'Shows just the number.';
+    if (!num) return 'Type it as it\'s printed on the card.';
+    if (!/^[A-Z0-9]+$/.test(num)) return 'Letters and numbers only.';
+    if (F.fmt === 'ean13') return ean13Ok(num) ? 'Shows as a shop barcode (EAN-13).' : 'Not an EAN-13 number yet. Choose Barcode and the app picks the right type.';
+    if (F.fmt === 'code128') return 'Shows as a barcode (Code 128).';
+    return ean13Ok(num) ? 'Shows as a shop barcode (EAN-13).' : 'Shows as a barcode (Code 128).';
+  }
+  function walletPreview() {
+    const d = S.dialog, F = d && d.form;
+    if (!F) return;
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    const num = String(F.num || '').replace(/[\s-]/g, '').toUpperCase();
+    set('lcPrevLast', num ? '•••• ' + num.slice(-4) : '•••• ••••');
+    if (F.prog === 'other') set('lcPrevName', String(F.name || '').trim() || 'Your card');
+    set('lcHint', walletHint(F));
   }
   function walletEditDialog(d) {
-    const C = cfg(), F = d.form;
+    const C = cfg(), F = d.form, E = d.error || {};
     const opt = (v, label, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(label) + '</option>';
-    const who = [['a', C.names.a || 'Person A'], ['b', C.names.b || 'Person B'], ['both', 'Both of us']];
+    const err = (f) => (E.f === f ? '<p class="field-err" id="lcErr" role="alert">' + esc(E.m) + '</p>' : '');
+    const bad = (f) => (E.f === f ? ' aria-invalid="true" aria-describedby="lcErr"' : '');
     return '<h2 id="dlgT">' + (F.id ? 'Edit card' : 'Add a card') + '</h2>' +
+      '<div class="lc-preview">' + walletFace(C, F, 'div', ' aria-hidden="true"') + '</div>' +
       '<label class="field"><span>Card</span><select class="input" id="lcProg" data-bind="dialog.form.prog" data-change="walletprog">' +
-        Object.keys(LOYALTY).map((k) => opt(k, LOYALTY[k][0] + (LOYALTY[k][2] ? ' (' + LOYALTY[k][2] + ')' : ''), F.prog === k)).join('') + '</select></label>' +
-      (F.prog === 'other' ? '<label class="field"><span>Name</span><input class="input" id="lcName" maxlength="30" placeholder="Like Boost Juice" autocomplete="off" data-bind="dialog.form.name" value="' + esc(F.name) + '"></label>' : '') +
+        Object.keys(LOYALTY).map((k) => opt(k, k === 'other' ? 'Another card' : LOYALTY[k][0], F.prog === k)).join('') + '</select></label>' +
+      (F.prog === 'other' ? '<label class="field"><span>Name</span><input class="input" id="lcName" maxlength="30" placeholder="Like Boost Juice" autocomplete="off" data-bind="dialog.form.name" data-input="walletform" value="' + esc(F.name) + '"' + bad('name') + '></label>' + err('name') : '') +
       '<label class="field"><span>Card number</span><input class="input lc-in" id="lcNumIn" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"' +
-        (F.prog === 'other' ? '' : ' inputmode="numeric"') + ' placeholder="As it\'s printed on the card" data-bind="dialog.form.num" value="' + esc(F.num) + '"></label>' +
-      '<div class="row2"><label class="field"><span>Whose</span><select class="input" id="lcWho" data-bind="dialog.form.who">' + who.map((w) => opt(w[0], w[1], F.who === w[0])).join('') + '</select></label>' +
-      '<label class="field"><span>Show it as</span><select class="input" id="lcFmt" data-bind="dialog.form.fmt">' + Object.keys(WALLET_FMT).map((k) => opt(k, WALLET_FMT[k], F.fmt === k)).join('') + '</select></label></div>' +
+        (F.prog === 'other' ? '' : ' inputmode="numeric"') + ' placeholder="As it\'s printed on the card" data-bind="dialog.form.num" data-input="walletform" value="' + esc(F.num) + '"' + bad('num') + '></label>' +
+      (E.f === 'num' ? err('num') : '<p class="field-hint" id="lcHint" role="status">' + esc(walletHint(F)) + '</p>') +
+      '<fieldset class="field"><legend>Whose card</legend><div class="seg seg3">' + ['a', 'b', 'both'].map((w) => segBtn('walletwho', w, F.who === w, w === 'both' ? 'Both of us' : walletOwner(C, w), w === 'both' ? null : w)).join('') + '</div></fieldset>' +
+      '<label class="field"><span>Show it as</span><select class="input" id="lcFmt" data-bind="dialog.form.fmt" data-change="walletfmt">' + Object.keys(WALLET_FMT).map((k) => opt(k, WALLET_FMT[k], F.fmt === k)).join('') + '</select></label>' +
       '<label class="field"><span>Note <span class="k">(optional)</span></span><input class="input" id="lcNote" maxlength="80" placeholder="Like: linked to Qantas" autocomplete="off" data-bind="dialog.form.note" value="' + esc(F.note) + '"></label>' +
-      (d.error ? '<p class="err-text" role="alert">' + esc(d.error) + '</p>' : '') +
+      (E.f === 'all' ? '<p class="err-text" role="alert">' + esc(E.m) + '</p>' : '') +
       '<div class="dialog-actions">' + (F.id ? '<button class="btn btn-danger" data-act="walletdel" data-arg="' + esc(F.id) + '">Remove</button>' : '<button class="btn btn-secondary" data-act="dlgclose">Cancel</button>') +
       '<button class="btn btn-primary" data-act="walletsave">Save card</button></div>';
   }
@@ -4239,12 +4275,12 @@
     const d = S.dialog, F = d && d.form, C = cfg();
     if (!F) return;
     const num = String(F.num || '').replace(/[\s-]/g, '').toUpperCase(), prog = LOYALTY[F.prog] ? F.prog : 'other', fmt = WALLET_FMT[F.fmt] ? F.fmt : 'auto';
-    const name = String(F.name || '').trim().slice(0, 30), err = (m) => { d.error = m; render(); };
-    if (prog === 'other' && !name) return err('Give the card a name, like Boost Juice.');
-    if (!/^[A-Z0-9]{4,30}$/.test(num)) return err('Type the card number as it\'s printed: letters and numbers, 4 to 30 of them.');
-    if (fmt === 'ean13' && !ean13Ok(num)) return err('That number isn\'t an EAN-13 barcode. Choose Barcode and the app will work out the right one.');
-    if (C.wallet.some((c) => c.id !== F.id && c.prog === prog && c.num === num)) return err('That card\'s already saved.');
-    if (!F.id && C.wallet.length >= 40) return err('That\'s the most cards this can keep.');
+    const name = String(F.name || '').trim().slice(0, 30), err = (f, m) => { d.error = { f, m }; render(); const e = document.getElementById(f === 'name' ? 'lcName' : 'lcNumIn'); if (e && f !== 'all') e.focus(); };
+    if (prog === 'other' && !name) return err('name', 'Give the card a name, like Boost Juice.');
+    if (!/^[A-Z0-9]{4,30}$/.test(num)) return err('num', 'Type the number as it\'s printed: letters and numbers, 4 to 30 of them.');
+    if (fmt === 'ean13' && !ean13Ok(num)) return err('num', 'That isn\'t an EAN-13 number. Choose Barcode under Show it as and the app picks the right type.');
+    if (C.wallet.some((c) => c.id !== F.id && c.prog === prog && c.num === num)) return err('num', 'That card\'s already saved.');
+    if (!F.id && C.wallet.length >= 40) return err('all', 'That\'s the most cards this can keep. Remove one you don\'t use first.');
     const card = { id: F.id || uid('lc'), prog, name: prog === 'other' ? name : '', num, who: ['a', 'b', 'both'].indexOf(F.who) >= 0 ? F.who : 'both', fmt, note: String(F.note || '').trim().slice(0, 80) };
     const list = F.id ? C.wallet.map((c) => (c.id === F.id ? card : c)) : C.wallet.concat([card]);
     upsert('hh/settings', { wallet: list }, defaults()).then((ok) => { if (ok) toast(F.id ? 'Card saved' : 'Added ' + walletName(card)); });
@@ -5893,6 +5929,11 @@
     walletshow: (id) => openDialog({ type: 'wallet', id }),
     walletedit: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) openDialog({ type: 'walletedit', form: Object.assign({}, c), error: null }); },
     walletsave: () => walletSave(),
+    walletstep: (n) => {
+      const d = S.dialog, o = walletSorted(cfg()).map((c) => c.id), i = d && d.type === 'wallet' ? o.indexOf(d.id) : -1, j = i + (Number(n) > 0 ? 1 : -1);
+      if (i >= 0 && j >= 0 && j < o.length) { d.id = o[j]; render(); }
+    },
+    walletwho: (w) => { const d = S.dialog; if (d && d.type === 'walletedit' && ['a', 'b', 'both'].indexOf(w) >= 0) { d.form.who = w; render(); } },
     walletdel: (id) => { const C = cfg(), c = C.wallet.filter((x) => x.id === id)[0]; upsert('hh/settings', { wallet: C.wallet.filter((x) => x.id !== id) }, defaults()).then((ok) => { if (ok && c) toast('Removed ' + walletName(c)); }); closeDialog(); },
     walletcopy: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) copyText(c.num, 'Copied the ' + walletName(c) + ' number'); },
     billsopen: () => openDialog({ type: 'bills', form: { name: '', amount: '', every: 'quarter', from: '' }, error: null }),
@@ -5984,6 +6025,7 @@
   }
   const CHANGE = {
     /* A new card type: airline and hotel numbers show as just the number, shop cards as a barcode. */
+    walletfmt: () => walletPreview(),
     walletprog: () => { const d = S.dialog; if (d && d.type === 'walletedit' && !d.form.id) d.form.fmt = LOY_NUM_ONLY[d.form.prog] ? 'none' : 'auto'; render(); },
     adddate: (el) => {
       if (!S.add) return;
@@ -6039,6 +6081,7 @@
   };
 
   const INPUT = {
+    walletform: () => walletPreview(),
     addgift: () => { if (S.add) updateAmount(); },
     /* Typing a name updates the "Which one are you?" buttons in place, without redrawing the field being typed in. */
     snames: () => {

@@ -1313,21 +1313,50 @@ html.xmas .out-home.xmas .k { color: #3A3418; }
 html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
 
 /* ---------- loyalty cards (Deals) ---------- */
-/* Each card is a coloured tile, like the card in your wallet: the program, whose it is and the last four digits.
-   A tap opens it with its barcode on white, big enough to scan, and the number below it. */
-.lc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
-.lc-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 100px; padding: 12px 12px 10px; text-align: left; color: #fff;
-  background: var(--lc); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); font: inherit; cursor: pointer; min-width: 0; }
-.lc-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.lc-tile:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
-.lc-name { font-weight: 800; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
-.lc-who { font-size: 13px; font-weight: 600; }
-.lc-last { margin-top: auto; padding-top: 8px; font-weight: 700; font-size: 14px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
-.lc-head { background: var(--lc); color: #fff; border: 2px solid var(--ink); border-radius: 20px; padding: 14px 16px; margin: 0 0 14px; }
-.lc-head h2 { color: #fff; margin: 0; }
-.lc-head p { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
-.lc-code { background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 18px 14px; }
-.lc-bars { display: block; width: 100%; height: 112px; }
-.lc-num { margin: 12px 0 4px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
-.lc-note { margin: 0 0 6px; text-align: center; color: var(--ink2); }
+/* A wallet: the cards stack like the real thing, each showing a strip with its name and whose it is, and the card at
+   the front showing in full. A tap on any strip opens that card with its barcode on white, ready to scan. */
+.lc-card { --lch: 188px; --strip: 56px; }
+.lc-stack { list-style: none; margin: 8px 0 4px; padding: 0; }
+.lc-stack li { position: relative; }
+.lc-stack li + li { margin-top: calc(var(--strip) - var(--lch)); }
+.lc-face { position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: var(--lch); padding: 14px 16px 14px;
+  border: 2px solid var(--ink); border-radius: 18px; color: #fff; text-align: left; font: inherit; overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 42%), var(--lc);
+  box-shadow: 0 -6px 14px rgba(28, 42, 32, .16), 0 3px 0 var(--ink); }
+button.lc-face { cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+button.lc-face:hover { transform: translateY(-4px); }
+button.lc-face:active { transform: translateY(-8px); }
+button.lc-face:focus-visible { outline: 3px solid var(--hi); outline-offset: 3px; z-index: 2; }
+.lc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.lc-name { font-weight: 800; font-size: 17px; line-height: 1.2; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lc-owner { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 2px 10px 2px 2px; border-radius: 999px; background: #FFFCF6; color: #1C2A20;
+  font-size: 13px; font-weight: 800; border: 2px solid var(--ink); }
+.lc-owner .av.sm { width: 22px; height: 22px; border-width: 1.5px; font-size: 11px; }
+.lc-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.lc-where { font-size: 13px; font-weight: 600; line-height: 1.3; max-width: 60%; }
+.lc-last { font-weight: 800; font-size: 16px; letter-spacing: .1em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { button.lc-face { transition: none; } button.lc-face:hover, button.lc-face:active { transform: none; } }
+/* No cards yet: a card-shaped space to fill */
+.lc-ghost { display: grid; justify-items: start; align-content: center; gap: 4px; width: 100%; min-height: 150px; margin-top: 8px; padding: 18px; border: 2px dashed var(--ink2);
+  border-radius: 18px; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.lc-ghost svg { width: 26px; height: 26px; margin-bottom: 4px; }
+.lc-ghost-t { font-weight: 800; font-size: 17px; }
+.lc-ghost-s { color: var(--ink2); font-size: 14px; line-height: 1.4; }
+.lc-ghost:active { background: var(--track); }
+.lc-ghost:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+/* The open card */
+.lc-sheet .lc-face { --lch: 132px; box-shadow: 0 3px 0 var(--ink); }
+.lc-code { margin-top: 12px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 16px 14px; }
+.lc-bars { display: block; width: 100%; height: 108px; }
+.lc-num { margin: 12px 0 2px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+.lc-note { margin: 0; text-align: center; font-weight: 700; color: var(--ink); }
+.lc-tip { margin: 4px 0 0; text-align: center; color: var(--ink2); font-size: 14px; line-height: 1.4; }
+.lc-nav { margin-top: 10px; }
+.lc-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
+.lc-acts .btn { width: 100%; }
+/* The form's live preview */
+.lc-preview { margin: 4px 0 14px; }
+.lc-preview .lc-face { --lch: 116px; box-shadow: 0 3px 0 var(--ink); }
 .lc-in { letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.field-hint { margin: -12px 0 16px; color: var(--ink2); font-size: 14px; }
+.field-err { margin: -12px 0 16px; color: var(--coral-deep); font-size: 14px; font-weight: 700; }

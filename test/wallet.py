@@ -94,7 +94,7 @@ try:
                 a.fill('#lcName', name)
             a.fill('#lcNumIn', num)
             if who:
-                a.select_option('#lcWho', who)
+                act(a, 'walletwho', who)
             if fmt:
                 a.select_option('#lcFmt', fmt)
             if note:
@@ -103,19 +103,23 @@ try:
 
         act(a, 'go', 'deals'); a.wait_for_timeout(400)
         sec = a.locator('#walletCard')
-        check(sec.count() == 1 and 'Keep your rewards cards here' in sec.inner_text(), 'Deals has a Loyalty cards section, with a note on what it is for')
+        check(sec.count() == 1 and 'Add your first card' in sec.locator('.lc-ghost').inner_text(), 'Deals has a Loyalty cards section, with a card-shaped space to add the first one')
+        sec.screenshot(path=str(SHOTS / 'wallet00-empty.png'))
 
         # mistakes it catches
         act(a, 'walletadd')
+        a.fill('#lcNumIn', '9355 0000 0001 9'); a.wait_for_timeout(100)
+        check(a.inner_text('#lcPrevLast').endswith('0019') and 'EAN-13' in a.inner_text('#lcHint'), 'the preview card and the hint update as you type: ' + a.inner_text('#lcHint'))
         a.fill('#lcNumIn', '12'); act(a, 'walletsave')
-        check('4 to 30' in a.locator('.dialog .err-text').inner_text(), 'too short a number is caught')
+        check('4 to 30' in a.inner_text('#lcErr') and a.get_attribute('#lcNumIn', 'aria-invalid') == 'true', 'too short a number is caught, under the field')
         a.fill('#lcNumIn', '9355 0000 0001 8'); a.select_option('#lcFmt', 'ean13'); act(a, 'walletsave')
-        check('EAN-13' in a.locator('.dialog .err-text').inner_text(), 'a number with the wrong check digit is not drawn as EAN-13')
+        check('EAN-13' in a.inner_text('#lcErr'), 'a number with the wrong check digit is not drawn as EAN-13')
+        a.screenshot(path=str(SHOTS / 'wallet03-form.png'))
         close(a)
 
         # Everyday Rewards: 13 digits with a valid check digit, drawn as EAN-13
         add('everyday', '9355 0000 0001 9', note='Linked to Qantas')
-        check(a.locator('.dialog .lc-head h2').inner_text() == 'Everyday Rewards' and "Robin's" in a.locator('.dialog .lc-head p').inner_text(), 'saved, it opens straight away: the program and whose card it is')
+        check(a.locator('.dialog .lc-name').inner_text() == 'Everyday Rewards' and a.locator('.dialog .lc-owner').inner_text().strip().endswith('Robin'), 'saved, it opens straight away: the program and whose card it is')
         check(a.locator('#lcNum').inner_text() == '9355 0000 0001 9' and 'Linked to Qantas' in a.locator('.dialog').inner_text(), 'the number in groups of four, and the note')
         r = scan(a)
         check(r == [('9355000000019', 'EAN13')], 'the barcode scans as the card number, as EAN-13: ' + str(r))
@@ -126,7 +130,7 @@ try:
         add('flybuys', '6008943012345678', who='b')
         r = scan(a)
         check(r == [('6008943012345678', 'Code128')], 'a 16-digit card scans as Code 128: ' + str(r))
-        check("Jules's" in a.locator('.dialog .lc-head p').inner_text(), "and it says it is Jules's card")
+        check(a.locator('.dialog .lc-owner').inner_text().strip().endswith('Jules'), "and it says it is Jules's card")
         close(a)
 
         # an odd number of digits, and letters
@@ -136,7 +140,7 @@ try:
         close(a)
         add('other', 'ab12-cd34', name='Boost Juice')
         r = scan(a)
-        check(r == [('AB12CD34', 'Code128')] and a.locator('.dialog .lc-head h2').inner_text() == 'Boost Juice', 'letters scan too, and Other takes its own name: ' + str(r))
+        check(r == [('AB12CD34', 'Code128')] and a.locator('.dialog .lc-name').inner_text() == 'Boost Juice', 'letters scan too, and Other takes its own name: ' + str(r))
         close(a)
 
         # Qantas: just the number
@@ -148,14 +152,18 @@ try:
 
         # the same card twice
         act(a, 'walletadd'); a.select_option('#lcProg', 'flybuys'); a.wait_for_timeout(150); a.fill('#lcNumIn', '6008 9430 1234 5678'); act(a, 'walletsave')
-        check("already saved" in a.locator('.dialog .err-text').inner_text(), 'the same card twice is caught')
+        check("already saved" in a.inner_text('#lcErr'), 'the same card twice is caught')
         close(a)
 
         # the tiles: mine first, then both, then Jules's
-        tiles = [t.replace('\n', ' | ') for t in sec.locator('.lc-tile').all_inner_texts()]
-        check(len(tiles) == 5 and tiles[0].startswith('Everyday Rewards | Robin') and tiles[-1].startswith('Flybuys | Jules') and all('••••' in t for t in tiles),
-              "five tiles, mine first and Jules's last, each with the last four digits: " + str(tiles))
-        check(tiles[0].endswith('0019') and '6008943012345678' not in sec.inner_text(), 'only the last four digits show on Deals')
+        faces = sec.locator('.lc-stack .lc-face')
+        labels = [faces.nth(i).get_attribute('aria-label') for i in range(faces.count())]
+        check(len(labels) == 5 and labels[0].startswith('Flybuys, Jules') and labels[1].startswith("My Dan's, Both") and labels[-1].startswith('Boost Juice, Robin')
+              and all(l.split('ending in ')[-1] for l in labels), "a stack of five: Jules's at the back, shared next, mine at the front: " + str(labels))
+        check('0019' in sec.inner_text() and '6008943012345678' not in sec.inner_text() and '9355000000019' not in sec.inner_text(), 'only the last four digits show on Deals')
+        hs = a.evaluate("() => [...document.querySelectorAll('#walletCard .lc-stack li')].map((li) => Math.round(li.getBoundingClientRect().top))")
+        gaps = [hs[i + 1] - hs[i] for i in range(len(hs) - 1)]
+        check(all(54 <= g <= 58 for g in gaps), 'each card shows a strip of the same height above the next: ' + str(gaps))
         db = a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))")
         w = db['hh/settings'].get('wallet') or []
         check(len(w) == 5 and {c['num'] for c in w} == {'9355000000019', '6008943012345678', '123456789', 'AB12CD34', '1234567890'}, 'saved in the household settings, without spaces')
@@ -164,11 +172,24 @@ try:
         # copy, edit, remove
         a.evaluate("() => { window.__copied = null; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; }")
         everyday = [c['id'] for c in w if c['prog'] == 'everyday'][0]
-        act(a, 'walletshow', everyday); act(a, 'walletcopy', everyday); a.wait_for_timeout(200)
+        # a tap on the card's strip in the stack opens it
+        a.locator(f'#walletCard .lc-face[data-arg="{everyday}"]').click(position={'x': 60, 'y': 24}); a.wait_for_timeout(250)
+        check(a.locator('.dialog .lc-name').inner_text() == 'Everyday Rewards', 'a tap on its strip opens the card')
+        pos = a.inner_text('.dialog .op-pos')
+        act(a, 'walletstep', '1')
+        check(a.inner_text('.dialog .op-pos') != pos and a.locator('.dialog .lc-name').inner_text() != 'Everyday Rewards', 'Next goes to the next card in the stack: ' + pos + ' then ' + a.inner_text('.dialog .op-pos'))
+        box = a.locator('.dialog .lc-sheet .lc-face').bounding_box()
+        a.evaluate('''([x, y]) => { const el = document.querySelector('.dialog .lc-sheet .lc-face');
+          const ev = (t, cx) => el.dispatchEvent(new PointerEvent(t, { pointerType: 'touch', clientX: cx, clientY: y, bubbles: true }));
+          ev('pointerdown', x - 20); ev('pointerup', x + 120); }''', [box['x'] + 100, box['y'] + 40])
+        a.wait_for_timeout(200)
+        check(a.inner_text('.dialog .op-pos') == pos, 'a swipe to the right goes back to the card before: ' + a.inner_text('.dialog .op-pos'))
+        a.screenshot(path=str(SHOTS / 'wallet04-sheet.png'))
+        act(a, 'walletcopy', everyday); a.wait_for_timeout(200)
         check(a.evaluate('window.__copied') == '9355000000019', 'Copy puts the number on the clipboard')
         act(a, 'walletedit', everyday)
-        a.select_option('#lcWho', 'both'); act(a, 'walletsave'); a.wait_for_timeout(300)
-        check('Both of us' in a.locator('.dialog .lc-head p').inner_text(), 'an edit sticks')
+        act(a, 'walletwho', 'both'); act(a, 'walletsave'); a.wait_for_timeout(300)
+        check(a.locator('.dialog .lc-owner').inner_text().strip().endswith('Both'), 'an edit sticks')
         act(a, 'walletedit', everyday); act(a, 'walletdel', everyday); a.wait_for_timeout(300)
         db = a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))")
         check(len(db['hh/settings']['wallet']) == 4 and a.locator('.dialog').count() == 0 and 'Everyday Rewards' not in sec.inner_text(), 'Remove takes it off')
