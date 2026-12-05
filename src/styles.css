@@ -1311,3 +1311,23 @@ html.xmas .out-dchip.today { border-color: var(--page-gold); box-shadow: inset 0
 html.xmas .out-home.xmas { background: #F2C14E; color: #1C2A20; }
 html.xmas .out-home.xmas .k { color: #3A3418; }
 html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
+
+/* ---------- loyalty cards (Deals) ---------- */
+/* Each card is a coloured tile, like the card in your wallet: the program, whose it is and the last four digits.
+   A tap opens it with its barcode on white, big enough to scan, and the number below it. */
+.lc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.lc-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 100px; padding: 12px 12px 10px; text-align: left; color: #fff;
+  background: var(--lc); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); font: inherit; cursor: pointer; min-width: 0; }
+.lc-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.lc-tile:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+.lc-name { font-weight: 800; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
+.lc-who { font-size: 13px; font-weight: 600; }
+.lc-last { margin-top: auto; padding-top: 8px; font-weight: 700; font-size: 14px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.lc-head { background: var(--lc); color: #fff; border: 2px solid var(--ink); border-radius: 20px; padding: 14px 16px; margin: 0 0 14px; }
+.lc-head h2 { color: #fff; margin: 0; }
+.lc-head p { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
+.lc-code { background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 18px 14px; }
+.lc-bars { display: block; width: 100%; height: 112px; }
+.lc-num { margin: 12px 0 4px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+.lc-note { margin: 0 0 6px; text-align: center; color: var(--ink2); }
+.lc-in { letter-spacing: .06em; font-variant-numeric: tabular-nums; }

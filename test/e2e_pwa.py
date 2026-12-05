@@ -249,7 +249,7 @@ try:
 
         # Robin shows Claude's draft note to Jules
         act(a, 'go', 'home'); act(a, 'go', 'newsedit'); act(a, 'newspublish'); a.wait_for_timeout(300)
-        check(a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/news'].notes['2026-12-04-2'].status") == 'published', 'the update note is saved to Firestore')
+        check(a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/news'].notes['2026-12-05'].status") == 'published', 'the update note is saved to Firestore')
         act(a, 'go', 'home')
 
         # ---------- Jules's phone ----------
@@ -285,8 +285,8 @@ try:
         act(a, 'go', 'deals'); a.wait_for_timeout(500)
         t = text(a)
         cards = a.evaluate("[...document.querySelectorAll('#app .main > section, #app .main > button.card')].map((e) => e.id || e.className)")
-        check(cards[0].startswith('hero deals-hero') and cards[1] == 'spCard' and 'Everything on special' in t and 'Rarely this cheap' in t and 'Sale days' not in t and a.locator('[data-act="salemonth"]').count() == 0,
-              "This week's specials first, then everything on special, and sale days have moved to the Calendar: " + ', '.join(cards[:4]))
+        check(cards[0].startswith('hero deals-hero') and cards[1] == 'walletCard' and cards[2] == 'spCard' and 'Everything on special' in t and 'Rarely this cheap' in t and 'Sale days' not in t and a.locator('[data-act="salemonth"]').count() == 0,
+              "This week's specials first, then our loyalty cards, then everything on special, and sale days have moved to the Calendar: " + ', '.join(cards[:4]))
         hero = a.locator('.deals-hero').inner_text()
         check("This week's specials" in hero and '22 on special at 5 shops' in hero, 'the week in a card at the top: ' + hero.replace('\n', ' | '))
         check(a.locator('.nav [data-arg="deals"]').count() == 1 and a.locator('.nav [data-arg="inbox"]').count() == 0, 'the tab bar has Deals where Inbox was')
