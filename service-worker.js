@@ -1,7 +1,7 @@
 /* Lets the app open from the home screen quickly and without a connection.
    The page itself is fetched fresh when online, so a new upload shows up the next time the app opens. */
-const VERSION = 'household-7479d80595-x';
-const FILES = ["./", "apple-touch-icon-xmas.png", "apple-touch-icon.png", "firebase-ai.js", "firebase-app-check.js", "firebase-app-compat.js", "firebase-app.js", "firebase-auth-compat.js", "firebase-config.js", "firebase-firestore-compat.js", "icon-192-xmas.png", "icon-192.png", "icon-32-xmas.png", "icon-32.png", "icon-512-xmas.png", "icon-512.png", "icon-maskable-512-xmas.png", "icon-maskable-512.png", "index.html", "manifest.json"];
+const VERSION = 'household-3d37c01d3e-x';
+const FILES = ["./", "apple-touch-icon-xmas.png", "apple-touch-icon.png", "firebase-ai.js", "firebase-app-check.js", "firebase-app-compat.js", "firebase-app.js", "firebase-auth-compat.js", "firebase-config.js", "firebase-firestore-compat.js", "fonts/mountains-of-christmas-700.woff2", "icon-192-xmas.png", "icon-192.png", "icon-32-xmas.png", "icon-32.png", "icon-512-xmas.png", "icon-512.png", "icon-maskable-512-xmas.png", "icon-maskable-512.png", "index.html", "manifest.json"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
