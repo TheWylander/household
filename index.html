@@ -1330,6 +1330,26 @@ html.xmas .out-home.xmas { background: #F2C14E; color: #1C2A20; }
 html.xmas .out-home.xmas .k { color: #3A3418; }
 html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
 
+/* ---------- loyalty cards (Deals) ---------- */
+/* Each card is a coloured tile, like the card in your wallet: the program, whose it is and the last four digits.
+   A tap opens it with its barcode on white, big enough to scan, and the number below it. */
+.lc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.lc-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 100px; padding: 12px 12px 10px; text-align: left; color: #fff;
+  background: var(--lc); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); font: inherit; cursor: pointer; min-width: 0; }
+.lc-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.lc-tile:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+.lc-name { font-weight: 800; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
+.lc-who { font-size: 13px; font-weight: 600; }
+.lc-last { margin-top: auto; padding-top: 8px; font-weight: 700; font-size: 14px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.lc-head { background: var(--lc); color: #fff; border: 2px solid var(--ink); border-radius: 20px; padding: 14px 16px; margin: 0 0 14px; }
+.lc-head h2 { color: #fff; margin: 0; }
+.lc-head p { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
+.lc-code { background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 18px 14px; }
+.lc-bars { display: block; width: 100%; height: 112px; }
+.lc-num { margin: 12px 0 4px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+.lc-note { margin: 0 0 6px; text-align: center; color: var(--ink2); }
+.lc-in { letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+
 </style>
 </head>
 <body>
@@ -2035,6 +2055,10 @@ html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-05', date: '2026-12-05', pilot: 'wallet', title: 'Loyalty cards', items: [
+      ['tag', 'Loyalty cards.', 'Deals now keeps our rewards cards, like Everyday Rewards and Flybuys. Tap one at the checkout to show its barcode, or copy the number.'],
+      ['heart', 'Whose card.', 'Each card says whose it is, or that it\'s for both of us, so we grab the right one. Airline cards like Qantas show just the number, ready to read out or copy.']
+    ] },
     { id: '2026-12-04-2', date: '2026-12-04', pilot: 'out', title: 'A calmer Home, and more Christmas', items: [
       ['home', 'A calmer Home.', 'Home now keeps to the day to day: what\'s left to spend, who owes who, Out and about, and This month, which puts Insights and the bills coming up in one card, with the bills still to come on the same chart as what we\'ve spent. Specials are in Deals, sale days are in the Calendar, and what we\'ve saved with gift cards is in Insights. The goal and Your spot are gone, and the bar at the bottom now floats with round corners.'],
       ['tree', 'More Christmas.', 'All December the app goes Christmas maroon, with snow falling behind everything and fairy lights that glow and twinkle. It all goes back to normal in January.'],
@@ -2136,7 +2160,7 @@ html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
       categories: [],
       goal: { name: '', target: null, saved: 0 },
       card: PRESET && PRESET.card ? clone(PRESET.card) : { name: '', holder: 'b', program: '', earns: null, rates: null, ratio: 1, rate: null },
-      home: { week: true, goal: true, spot: true, recap: true, soon: true, fact: true, sale: true, deals: true }, bills: [], billsHide: [],
+      home: { week: true, goal: true, spot: true, recap: true, soon: true, fact: true, sale: true, deals: true }, bills: [], billsHide: [], wallet: [],
       spot: { type: 'note', text: '', date: '' },
       remember: true, scheme: 'warm',
       moves: {},
@@ -2149,10 +2173,20 @@ html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
   /* Pilot features are switched on for a household by whoever runs the app. Before households, everything is on.
      The last switches seen are kept on the phone so nothing flickers while the household loads. */
   const BANKS = ['Westpac', 'CommBank', 'ANZ', 'NAB', 'Amex', 'Macquarie', 'ING', 'St.George', 'Bankwest', 'Other'];
-  const PILOTS = { insights: 'Insights and budgets', out: 'What\'s on in Sydney' };
+  /* Loyalty cards: each program's name, tile colour and where it's used (see the loyalty cards section further down). */
+  const LOYALTY = {
+    everyday: ['Everyday Rewards', '#9E3D0B', 'Woolworths, BWS, Big W'], flybuys: ['Flybuys', '#22376B', 'Coles, Kmart, Target, Officeworks'],
+    qantas: ['Qantas Frequent Flyer', '#A8131D', ''], velocity: ['Velocity', '#7A1F4A', ''], asiamiles: ['Asia Miles', '#0B5E59', 'Cathay'],
+    mydans: ['My Dan\'s', '#1F4E3A', 'Dan Murphy\'s'], priceline: ['Sister Club', '#A3164E', 'Priceline'], chemist: ['Chemist Warehouse', '#1B56A0', ''],
+    mecca: ['Beauty Loop', '#1C1C1C', 'MECCA'], sephora: ['Beauty Pass', '#3C2A5C', 'Sephora'], ikea: ['IKEA Family', '#1A55A0', ''],
+    myer: ['MYER one', '#2B2B2B', ''], accor: ['ALL Accor', '#22376B', ''], other: ['Other', '#4A5550', '']
+  };
+  const LOY_NUM_ONLY = { qantas: 1, velocity: 1, asiamiles: 1, accor: 1 };
+  const WALLET_FMT = { auto: 'Barcode', code128: 'Barcode (Code 128)', ean13: 'Barcode (EAN-13)', none: 'Just the number' };
+  const PILOTS = { insights: 'Insights and budgets', out: 'What\'s on in Sydney', wallet: 'Loyalty cards' };
   /* On for the household we started with unless it's switched off: Out and about is made for us (our city, our
      "near home"). Other households get it once it's switched on for them. */
-  const PILOT_OURS = { out: true };
+  const PILOT_OURS = { out: true, wallet: true };
   const pilotOn = (p, ours, k) => !!(p && typeof p === 'object' && (p[k] === true || (PILOT_OURS[k] && ours === true && p[k] !== false)));
   /* The household we started with (or the app before households). */
   function isOurs() {
@@ -2192,6 +2226,10 @@ html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
       bills: Array.isArray(s.bills) ? s.bills.filter((b) => b && typeof b === 'object' && typeof b.id === 'string' && typeof b.name === 'string' && num(b.amount) > 0 && EVERY_DAYS[b.every] && /^\d{4}-\d{2}-\d{2}$/.test(b.from || ''))
         .slice(0, 30).map((b) => ({ id: b.id.slice(0, 20), name: b.name.slice(0, 40), amount: Math.round(b.amount), every: b.every, from: b.from })) : [],
       billsHide: Array.isArray(s.billsHide) ? s.billsHide.filter((x) => typeof x === 'string').slice(0, 60) : [],
+      /* Loyalty cards: the program, the number (letters and digits only), whose it is and how to show it. */
+      wallet: Array.isArray(s.wallet) ? s.wallet.filter((c) => c && typeof c === 'object' && typeof c.id === 'string' && typeof c.num === 'string' && /^[A-Za-z0-9]{4,30}$/.test(c.num))
+        .slice(0, 40).map((c) => ({ id: c.id.slice(0, 20), prog: LOYALTY[c.prog] ? c.prog : 'other', name: String(c.name || '').slice(0, 30), num: c.num,
+          who: ['a', 'b', 'both'].indexOf(c.who) >= 0 ? c.who : 'both', fmt: WALLET_FMT[c.fmt] ? c.fmt : 'auto', note: String(c.note || '').slice(0, 80) })) : [],
       remember: s.remember !== false,
       scheme: SCHEMES[s.scheme] && s.scheme !== 'xmas' ? s.scheme : 'warm',
       /* The Christmas look: on for the household we started with unless switched off, off for others until switched on. */
@@ -6067,12 +6105,130 @@ html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
     const n = dealsCfg().list.filter((i) => !i.done).length;
     return '<button class="icon-btn list-btn" data-act="shoplist" aria-label="Weekend shopping list' + (n ? ', ' + n + ' to get' : '') + '">' + icon('cart') + (n ? '<span class="list-n" aria-hidden="true">' + n + '</span>' : '') + '</button>';
   }
+  /* ---------- loyalty cards ----------
+     Our rewards cards, kept in the household's settings (only the two of us can read them), on Deals. A tap shows the
+     card's barcode, drawn here from its number, to scan at the checkout. A 13-digit number with a valid check digit is
+     drawn as EAN-13 like a shop's barcode; anything else as Code 128, which checkout scanners read too. Airline and hotel
+     numbers default to just the number, to read out or copy. */
+  const C128 = '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232'.split(' ');
+  const EAN_L = '0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 0110111 0001011'.split(' ');
+  const EAN_G = '0100111 0110011 0011011 0100001 0011101 0111001 0000101 0010001 0001001 0010111'.split(' ');
+  const EAN_R = '1110010 1100110 1101100 1000010 1011100 1001110 1010000 1000100 1001000 1110100'.split(' ');
+  const EAN_P = 'AAAAAA AABABB AABBAB AABBBA ABAABB ABBAAB ABBBAA ABABAB ABABBA ABBABA'.split(' ');
+  const eanCheck = (d) => { let n = 0; for (let i = 0; i < 12; i++) n += Number(d[i]) * (i % 2 ? 3 : 1); return (10 - n % 10) % 10; };
+  const ean13Ok = (s) => /^\d{13}$/.test(s) && eanCheck(s) === Number(s[12]);
+  /* Code 128 as bar and space widths: digits in pairs (set C), a last odd digit or any letters in set B. */
+  function code128Widths(s) {
+    let v;
+    if (/^\d{4,}$/.test(s)) {
+      v = [105];
+      for (let i = 0; i + 1 < s.length; i += 2) v.push(Number(s.slice(i, i + 2)));
+      if (s.length % 2) v.push(100, s.charCodeAt(s.length - 1) - 32);
+    } else if (/^[\x20-\x7e]+$/.test(s)) v = [104].concat(s.split('').map((ch) => ch.charCodeAt(0) - 32));
+    else return '';
+    const check = v.reduce((a, x, i) => a + x * (i || 1), 0) % 103;
+    return v.concat([check]).map((x) => C128[x]).join('') + '2331112';
+  }
+  function ean13Bits(s) {
+    const p = EAN_P[Number(s[0])];
+    let b = '101';
+    for (let i = 1; i <= 6; i++) b += (p[i - 1] === 'A' ? EAN_L : EAN_G)[Number(s[i])];
+    b += '01010';
+    for (let i = 7; i <= 12; i++) b += EAN_R[Number(s[i])];
+    return b + '101';
+  }
+  const walletFmt = (c) => (c.fmt === 'auto' ? (ean13Ok(c.num) ? 'ean13' : 'code128') : c.fmt);
+  /* The barcode as black bars on white, with the quiet space either side that scanners need. */
+  function barcodeSvg(num, fmt) {
+    const runs = [];
+    let x = 0;
+    if (fmt === 'ean13') {
+      if (!ean13Ok(num)) return '';
+      const b = ean13Bits(num);
+      for (let i = 0; i < b.length; i++) { if (b[i] === '1') { if (i && b[i - 1] === '1') runs[runs.length - 1][1]++; else runs.push([i, 1]); } }
+      x = b.length;
+    } else if (fmt === 'code128') {
+      const w = code128Widths(num);
+      if (!w) return '';
+      for (let i = 0; i < w.length; i++) { const n = Number(w[i]); if (i % 2 === 0) runs.push([x, n]); x += n; }
+    } else return '';
+    const q = 12, W = x + 2 * q;
+    return '<svg class="lc-bars" viewBox="0 0 ' + W + ' 50" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Barcode for the card number">' +
+      '<rect width="' + W + '" height="50" fill="#fff"/><g fill="#000">' + runs.map((r) => '<rect x="' + (r[0] + q) + '" width="' + r[1] + '" height="50"/>').join('') + '</g></svg>';
+  }
+  const walletName = (c) => (c.prog === 'other' ? c.name || 'Card' : LOYALTY[c.prog][0]);
+  const walletWho = (C, c) => (c.who === 'both' ? 'Both of us' : possName(C.names[c.who] || (c.who === 'a' ? 'Person A' : 'Person B')));
+  const possName = (n) => n + '\'s';
+  const walletGroups = (n) => n.replace(/(.{4})(?=.)/g, '$1 ');
+  function walletSorted(C) {
+    const order = Object.keys(LOYALTY), mine = S.me || 'a';
+    const rank = (c) => (c.who === mine ? 0 : c.who === 'both' ? 1 : 2);
+    return C.wallet.slice().sort((x, y) => rank(x) - rank(y) || order.indexOf(x.prog) - order.indexOf(y.prog) || walletName(x).localeCompare(walletName(y)));
+  }
+  function walletCard() {
+    if (!pilot('wallet')) return '';
+    const C = cfg(), list = walletSorted(C);
+    const tile = (c) => '<button class="lc-tile" style="--lc:' + LOYALTY[c.prog][1] + '" data-act="walletshow" data-arg="' + esc(c.id) + '">' +
+      '<span class="lc-name">' + esc(walletName(c)) + '</span><span class="lc-who">' + esc(walletWho(C, c)) + '</span>' +
+      '<span class="lc-last"><span class="sr">ending in </span><span aria-hidden="true">•••• </span>' + esc(c.num.slice(-4)) + '</span></button>';
+    return '<section class="card lc-card" id="walletCard" aria-labelledby="walletH"><div class="card-head"><h2 id="walletH">Loyalty cards</h2>' +
+      (list.length && !S.readOnly ? '<button class="link sm" data-act="walletadd">Add a card</button>' : '') + '</div>' +
+      (list.length ? '<div class="lc-grid">' + list.map(tile).join('') + '</div>'
+        : '<p class="muted">Keep your rewards cards here, like Everyday Rewards and Flybuys, and show the barcode at the checkout.</p>' +
+          (S.readOnly ? '' : '<button class="btn btn-secondary btn-block" data-act="walletadd">' + icon('plus') + 'Add a card</button>')) + '</section>';
+  }
+  function walletDialog(d) {
+    const C = cfg(), c = C.wallet.filter((x) => x.id === d.id)[0];
+    if (!c) return '<h2 id="dlgT">That card\'s gone</h2><p class="muted">It may have been removed on the other phone.</p><div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">OK</button></div>';
+    const P = LOYALTY[c.prog], svg = barcodeSvg(c.num, walletFmt(c));
+    return '<div class="lc-head" style="--lc:' + P[1] + '"><h2 id="dlgT">' + esc(walletName(c)) + '</h2><p>' + esc(walletWho(C, c)) + (P[2] ? ' · ' + esc(P[2]) : '') + '</p></div>' +
+      (svg ? '<div class="lc-code">' + svg + '</div>' : '') +
+      '<p class="lc-num" id="lcNum">' + esc(walletGroups(c.num)) + '</p>' +
+      (c.note ? '<p class="lc-note">' + esc(c.note) + '</p>' : '') +
+      (svg ? '<p class="hint">Won\'t scan? Turn your screen brightness up, or read out the number.</p>' : '') +
+      '<div class="dialog-actions">' + (S.readOnly ? '' : '<button class="btn btn-secondary" data-act="walletedit" data-arg="' + esc(c.id) + '">Edit</button>') +
+      '<button class="btn btn-secondary" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy</button>' +
+      '<button class="btn btn-primary" data-act="dlgclose">Done</button></div>';
+  }
+  function walletEditDialog(d) {
+    const C = cfg(), F = d.form;
+    const opt = (v, label, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(label) + '</option>';
+    const who = [['a', C.names.a || 'Person A'], ['b', C.names.b || 'Person B'], ['both', 'Both of us']];
+    return '<h2 id="dlgT">' + (F.id ? 'Edit card' : 'Add a card') + '</h2>' +
+      '<label class="field"><span>Card</span><select class="input" id="lcProg" data-bind="dialog.form.prog" data-change="walletprog">' +
+        Object.keys(LOYALTY).map((k) => opt(k, LOYALTY[k][0] + (LOYALTY[k][2] ? ' (' + LOYALTY[k][2] + ')' : ''), F.prog === k)).join('') + '</select></label>' +
+      (F.prog === 'other' ? '<label class="field"><span>Name</span><input class="input" id="lcName" maxlength="30" placeholder="Like Boost Juice" autocomplete="off" data-bind="dialog.form.name" value="' + esc(F.name) + '"></label>' : '') +
+      '<label class="field"><span>Card number</span><input class="input lc-in" id="lcNumIn" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"' +
+        (F.prog === 'other' ? '' : ' inputmode="numeric"') + ' placeholder="As it\'s printed on the card" data-bind="dialog.form.num" value="' + esc(F.num) + '"></label>' +
+      '<div class="row2"><label class="field"><span>Whose</span><select class="input" id="lcWho" data-bind="dialog.form.who">' + who.map((w) => opt(w[0], w[1], F.who === w[0])).join('') + '</select></label>' +
+      '<label class="field"><span>Show it as</span><select class="input" id="lcFmt" data-bind="dialog.form.fmt">' + Object.keys(WALLET_FMT).map((k) => opt(k, WALLET_FMT[k], F.fmt === k)).join('') + '</select></label></div>' +
+      '<label class="field"><span>Note <span class="k">(optional)</span></span><input class="input" id="lcNote" maxlength="80" placeholder="Like: linked to Qantas" autocomplete="off" data-bind="dialog.form.note" value="' + esc(F.note) + '"></label>' +
+      (d.error ? '<p class="err-text" role="alert">' + esc(d.error) + '</p>' : '') +
+      '<div class="dialog-actions">' + (F.id ? '<button class="btn btn-danger" data-act="walletdel" data-arg="' + esc(F.id) + '">Remove</button>' : '<button class="btn btn-secondary" data-act="dlgclose">Cancel</button>') +
+      '<button class="btn btn-primary" data-act="walletsave">Save card</button></div>';
+  }
+  function walletSave() {
+    const d = S.dialog, F = d && d.form, C = cfg();
+    if (!F) return;
+    const num = String(F.num || '').replace(/[\s-]/g, '').toUpperCase(), prog = LOYALTY[F.prog] ? F.prog : 'other', fmt = WALLET_FMT[F.fmt] ? F.fmt : 'auto';
+    const name = String(F.name || '').trim().slice(0, 30), err = (m) => { d.error = m; render(); };
+    if (prog === 'other' && !name) return err('Give the card a name, like Boost Juice.');
+    if (!/^[A-Z0-9]{4,30}$/.test(num)) return err('Type the card number as it\'s printed: letters and numbers, 4 to 30 of them.');
+    if (fmt === 'ean13' && !ean13Ok(num)) return err('That number isn\'t an EAN-13 barcode. Choose Barcode and the app will work out the right one.');
+    if (C.wallet.some((c) => c.id !== F.id && c.prog === prog && c.num === num)) return err('That card\'s already saved.');
+    if (!F.id && C.wallet.length >= 40) return err('That\'s the most cards this can keep.');
+    const card = { id: F.id || uid('lc'), prog, name: prog === 'other' ? name : '', num, who: ['a', 'b', 'both'].indexOf(F.who) >= 0 ? F.who : 'both', fmt, note: String(F.note || '').trim().slice(0, 80) };
+    const list = F.id ? C.wallet.map((c) => (c.id === F.id ? card : c)) : C.wallet.concat([card]);
+    upsert('hh/settings', { wallet: list }, defaults()).then((ok) => { if (ok) toast(F.id ? 'Card saved' : 'Added ' + walletName(card)); });
+    openDialog({ type: 'wallet', id: card.id });
+  }
+
   function dealsView() {
     const F = S.feed, t = today(), rep = F && F.sources.report, hf = F && F.sources.harris;
     const wk = F ? (rep.to >= t ? rep : hf.to >= t ? hf : null) : null;
     return '<header class="top"><div><p class="eyebrow">Specials for us</p><h1 class="title">Deals</h1></div>' +
       '<div class="top-right"><button class="link deals-gc" data-act="go" data-arg="tcn">Gift cards</button>' + listBtn() + '</div></header>' +
-      dealsHero(wk) + everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
+      dealsHero(wk) + walletCard() + everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
   }
   /* The week's dates, without the month twice: Wed 2 to Tue 8 Dec. */
   function weekSpan(a, b) {
@@ -7325,6 +7481,10 @@ html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
       body = swTrimDialog(d);
     } else if (d.type === 'bills') {
       body = billsDialog(d);
+    } else if (d.type === 'wallet') {
+      body = walletDialog(d);
+    } else if (d.type === 'walletedit') {
+      body = walletEditDialog(d);
     } else if (d.type === 'sale') {
       body = saleDialog(d);
     } else if (d.type === 'watch') {
@@ -7701,6 +7861,12 @@ html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
       }) });
       render();
     },
+    walletadd: () => openDialog({ type: 'walletedit', form: { id: '', prog: 'everyday', name: '', num: '', who: S.me || 'both', fmt: 'auto', note: '' }, error: null }),
+    walletshow: (id) => openDialog({ type: 'wallet', id }),
+    walletedit: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) openDialog({ type: 'walletedit', form: Object.assign({}, c), error: null }); },
+    walletsave: () => walletSave(),
+    walletdel: (id) => { const C = cfg(), c = C.wallet.filter((x) => x.id === id)[0]; upsert('hh/settings', { wallet: C.wallet.filter((x) => x.id !== id) }, defaults()).then((ok) => { if (ok && c) toast('Removed ' + walletName(c)); }); closeDialog(); },
+    walletcopy: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) copyText(c.num, 'Copied the ' + walletName(c) + ' number'); },
     billsopen: () => openDialog({ type: 'bills', form: { name: '', amount: '', every: 'quarter', from: '' }, error: null }),
     billadd: () => {
       const d = S.dialog, F = d && d.form, C = cfg();
@@ -7789,6 +7955,8 @@ html.xmas .out-home.xmas .out-home-ic { background: #FFF7EA; color: #A8322A; }
     T.newCat = '';
   }
   const CHANGE = {
+    /* A new card type: airline and hotel numbers show as just the number, shop cards as a barcode. */
+    walletprog: () => { const d = S.dialog; if (d && d.type === 'walletedit' && !d.form.id) d.form.fmt = LOY_NUM_ONLY[d.form.prog] ? 'none' : 'auto'; render(); },
     adddate: (el) => {
       if (!S.add) return;
       if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) S.add.date = el.value; else el.value = S.add.date;
