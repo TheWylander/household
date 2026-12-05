@@ -7,6 +7,8 @@
 
   /* Colour schemes: the whole app's palette, plus each person's colour options. Filled in at build time from design/schemes.json. */
   const SCHEMES = /*__SCHEMES__*/{};
+  /* December's drawings (design/xmas-art), filled in by the build: name to SVG. */
+  const XART = /*__XART__*/{};
   /* Your own starting values (names, card, rent). Filled in at build time for the private Claude version only,
      so the public PWA code carries no names or money. */
   const PRESET = /*__PRESET__*/null;
@@ -14,7 +16,8 @@
   const SCHEME_KEYS = Object.keys(SCHEMES).filter((k) => k !== 'xmas');
   const COLOUR_KEYS = ['cobalt', 'coral', 'marigold', 'fern'];
   const VAR_MAP = { ground: '--ground', card: '--card', ink: '--ink', ink2: '--ink2', line: '--line', dash: '--dash', input: '--input', track: '--track',
-    hi: '--marigold', hiSoft: '--marigold-soft', add: '--coral', errSoft: '--coral-soft', danger: '--coral-deep', ok: '--fern', okSoft: '--fern-soft', focus: '--cobalt' };
+    hi: '--marigold', hiSoft: '--marigold-soft', add: '--coral', errSoft: '--coral-soft', danger: '--coral-deep', ok: '--fern', okSoft: '--fern-soft', focus: '--cobalt',
+    text: '--text', text2: '--text2', onInk: '--on-ink' };
   const SUGGESTED = ['Groceries', 'Eating out', 'Date night', 'Home', 'Bills', 'Transport', 'Travel', 'Health', 'Gifts', 'Pets'];
 
   /* ---------- small helpers ---------- */
@@ -83,6 +86,11 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-06', date: '2026-12-06', pilot: 'out', title: 'Christmas, all the way', items: [
+      ['tree', 'Christmas, all the way.', 'The cards have gone Christmas green, with snow piled on top of them, on the buttons and on the big headings, which are now in a festive hand.'],
+      ['star', 'Christmas Eve on Home.', 'Home\'s card is a night sky with the moon, and a sleigh flies in when you open the app.'],
+      ['heart', 'Friends at the bottom.', 'Scroll to the end of a page to find a snowman, a reindeer, a gingerbread friend, presents, a tree or a stocking on a snowy hill.']
+    ] },
     { id: '2026-12-05', date: '2026-12-05', pilot: 'wallet', title: 'Loyalty cards', items: [
       ['tag', 'Loyalty cards.', 'Deals now keeps our rewards cards in a little wallet, like Everyday Rewards and Flybuys. Tap a card at the checkout to show its barcode, or copy the number.'],
       ['heart', 'Whose card.', 'Each card shows whose it is, or that it\'s for both of us, and your own cards sit at the front. Swipe or use the arrows to go to the next card. Airline cards like Qantas show just the number.']
@@ -308,7 +316,8 @@
     if (S.settings) lsSet('hh.xmas', k === 'xmas' ? '1' : '');
     if (k === S.appliedScheme) return;
     const v = (SCHEMES[k] || SCHEMES.warm).vars, st = document.documentElement.style;
-    Object.keys(VAR_MAP).forEach((name) => { if (v[name]) st.setProperty(VAR_MAP[name], v[name]); });
+    /* A colour the scheme doesn't set goes back to the default (the words follow the inks unless a scheme says otherwise). */
+    Object.keys(VAR_MAP).forEach((name) => { if (v[name]) st.setProperty(VAR_MAP[name], v[name]); else st.removeProperty(VAR_MAP[name]); });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', v.page || v.ground);
     S.appliedScheme = k;
@@ -591,6 +600,7 @@
     /* The soft glow behind each Christmas light: one blur, shared by every string of lights. */
     /* December's snow: a layer of its own at the very back of the page, behind the whole app. */
     if (!document.querySelector('.snowfall')) document.body.insertAdjacentHTML('afterbegin', '<div class="snowfall" aria-hidden="true"></div>');
+    if (XART.holly) document.documentElement.style.setProperty('--holly', 'url("data:image/svg+xml,' + encodeURIComponent(XART.holly) + '")');
     if (!document.getElementById('hhGlow')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="hhGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs></svg>');
     S.factN = (Number(lsGet('hh.factN')) || 0) + 1; lsSet('hh.factN', String(S.factN));
     try { S.feed = cleanFeed(JSON.parse(lsGet('hh.deals') || 'null')); } catch (e) { S.feed = null; }
@@ -981,6 +991,7 @@
      screen without one, like signing in), the other big totals in pine green with lights, and lights along the top of
      a dialog. Done here, on the finished page, so each screen gets it without its own code. */
   const GARLAND = () => '<div class="garland" aria-hidden="true">' + LIGHTS + '</div>';
+  const XSCENE = { home: 'snowman', cal: 'gingerbread', out: 'reindeer', deals: 'presents', insights: 'tree', settings: 'stocking' };
   function dress(html) {
     if (!xmasOn()) return html;
     /* A screen that already hangs its own lights (Home, Out and about, Deals' week card) gets no second string. */
@@ -988,6 +999,14 @@
     let out = html.replace(/<section class="hero"([^>]*)><span class="blob" aria-hidden="true"><\/span>/g,
       (m, rest) => '<section class="hero xmas"' + rest + '>' + LIGHTS + '<span class="snow" aria-hidden="true"></span>');
     out = out.replace(/(<div class="dialog" [^>]*>)/, '$1<div class="dlg-garland" aria-hidden="true">' + LIGHTS + '</div>');
+    /* Snow on the tops of the big headings' letters: the heading's words, copied into data-snow for the white top. */
+    out = out.replace(/<h1 class="title"([^>]*)>([^<]+)<\/h1>/g, (m, a, t) => '<h1 class="title"' + a + ' data-snow="' + t + '">' + t + '</h1>')
+      .replace(/(<div class="card-head"><h2)([^>]*)>([^<]+)<\/h2>/g, (m, a, b, t) => a + b + ' data-snow="' + t + '">' + t + '</h2>');
+    /* Home's card is Christmas Eve: the moon, and a sleigh that flies in when Home opens. */
+    if (XART.moon && XART.sleigh) out = out.replace(/(<section id="homeHero" class="hero xmas"[^>]*>)/, '$1<span class="xart xmoon" aria-hidden="true">' + XART.moon + '</span><span class="xart xsleigh" aria-hidden="true">' + XART.sleigh + '</span>');
+    /* Each main page ends on a snowy hill with its own character. */
+    const who = XSCENE[S.view];
+    if (who && XART.hills && XART[who]) out = out.replace(/<\/main>/, '<div class="xscene xs-' + who + '" aria-hidden="true"><span class="xs-c">' + XART[who] + '</span><span class="xs-h">' + XART.hills + '</span></div></main>');
     if (ownLights || /class="(hero|out-hero) xmas"/.test(out)) return out;
     let done = false;
     out = out.replace(/<header class="top[^"]*"[^>]*>[\s\S]*?<\/header>/, (m) => { done = true; return m + GARLAND(); });

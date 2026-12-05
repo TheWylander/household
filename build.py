@@ -25,6 +25,10 @@ logic = (src / 'logic.js').read_text()
 app_src = (src / 'app.js').read_text()
 shell = (src / 'shell.html').read_text()
 schemes = json.dumps(json.load(open(root / 'design' / 'schemes.json')), separators=(',', ':'))
+# December's drawings (design/xmas-art): each SVG as a string, whitespace squeezed, for the app to place.
+import re as _re
+_art = root / 'design' / 'xmas-art'
+xart = json.dumps({f.stem: _re.sub(r'>\s+<', '><', _re.sub(r'\s+', ' ', f.read_text().strip())) for f in sorted(_art.glob('*.svg'))} if _art.exists() else {}, separators=(',', ':'))
 
 
 def private(name):
@@ -34,8 +38,8 @@ def private(name):
 
 def page(preset_js, head_extra='', before_scripts='', after_scripts=''):
     app = app_src
-    assert app.count('/*__SCHEMES__*/{}') == 1 and app.count('/*__PRESET__*/null') == 1
-    app = app.replace('/*__SCHEMES__*/{}', schemes).replace('/*__PRESET__*/null', preset_js)
+    assert app.count('/*__SCHEMES__*/{}') == 1 and app.count('/*__PRESET__*/null') == 1 and app.count('/*__XART__*/{}') == 1
+    app = app.replace('/*__SCHEMES__*/{}', schemes).replace('/*__PRESET__*/null', preset_js).replace('/*__XART__*/{}', xart)
     for name, text in (('logic.js', logic), ('app.js', app)):
         assert '</script' not in text.lower(), name + ' contains a closing script tag'
     html = shell
@@ -161,7 +165,11 @@ assert not appcheck or re.fullmatch(r'[A-Za-z0-9_-]{20,64}', appcheck), 'appChec
     ('/* The reCAPTCHA key App Check uses, so Gemini knows receipt requests come from this app. Also not secret. */\n'
      'window.HH_APPCHECK = ' + json.dumps(appcheck) + ';\n' if appcheck else ''))
 
-files = sorted(p.relative_to(site).as_posix() for p in site.rglob('*') if p.is_file() and p.name != 'FIREBASE-LICENSE.txt')
+# December's heading face (Mountains of Christmas, Apache 2.0), served from the site so it works offline too.
+(site / 'fonts').mkdir(exist_ok=True)
+for f in (src / 'fonts').iterdir():
+    shutil.copy(f, site / 'fonts' / f.name)
+files = sorted(p.relative_to(site).as_posix() for p in site.rglob('*') if p.is_file() and not p.name.endswith('LICENSE.txt'))
 version = hashlib.sha256(b''.join((site / f).read_bytes() for f in files)).hexdigest()[:10]
 sw = (src / 'pwa' / 'service-worker.js').read_text()
 assert sw.count('__VERSION__') == 1 and sw.count('__FILES__') == 1

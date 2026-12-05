@@ -532,7 +532,8 @@ try:
             check(eb.startswith('Hi Robin') and countdown(TODAY) in eb, 'the greeting carries the countdown: ' + eb)
             ground = a.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ground').trim()")
             add = a.evaluate("getComputedStyle(document.querySelector('.nav-add')).backgroundColor")
-            check(ground.upper() == '#FBF5EA' and add == 'rgb(210, 71, 58)', 'Christmas colours: snow cream ground, a cranberry + (' + ground + ', ' + add + ')')
+            card = a.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--card').trim()")
+            check(ground.upper() == '#102C1F' and card.upper() == '#173D2B' and add == 'rgb(210, 71, 58)', 'Christmas colours: pine cards on a dark pine ground, a cranberry + (' + ground + ', ' + card + ', ' + add + ')')
             act(a, 'go', 'cal', wait=300)
             if TODAY.month == 12:
                 xd = a.locator('.cal-day.xday')

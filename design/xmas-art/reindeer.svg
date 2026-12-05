@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<g transform="translate(-6 0)" stroke="#1C2A20" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M102 40C100 30 96 22 90 14M98 29C92 28 87 25 84 20M95 22C98 18 99 14 99 9M116 38C119 29 122 21 128 13M120 28C126 28 131 25 134 20M122 21C120 16 119 12 119 8" fill="none" stroke-width="10"/>
+<path d="M102 40C100 30 96 22 90 14M98 29C92 28 87 25 84 20M95 22C98 18 99 14 99 9M116 38C119 29 122 21 128 13M120 28C126 28 131 25 134 20M122 21C120 16 119 12 119 8" fill="none" stroke="#B07A4A" stroke-width="5"/>
+<path d="M39 96C30 94 26 87 28 81C34 82 41 88 44 93Z" fill="#FFF4E2"/>
+<rect x="55" y="104" width="11" height="42" rx="5.5" fill="#7A4A2A"/>
+<rect x="83" y="104" width="11" height="42" rx="5.5" fill="#7A4A2A"/>
+<rect x="44" y="104" width="12" height="45" rx="6" fill="#7A4A2A"/>
+<rect x="93" y="104" width="12" height="45" rx="6" fill="#7A4A2A"/>
+<g fill="#1C2A20">
+<rect x="55" y="138" width="11" height="8" rx="3"/>
+<rect x="83" y="138" width="11" height="8" rx="3"/>
+<rect x="44" y="141" width="12" height="8" rx="3"/>
+<rect x="93" y="141" width="12" height="8" rx="3"/>
+</g>
+<path d="M46 86C62 80 80 80 90 84C94 78 97 72 100 66L120 68C121 80 116 90 110 96C116 106 112 118 102 121C88 127 58 127 46 121C34 115 32 92 46 86Z" fill="#7A4A2A"/>
+<path d="M54 118C66 123 88 123 100 116C92 111 62 111 54 118Z" fill="#B07A4A" stroke="none"/>
+<path d="M96 48C86 40 78 40 74 44C78 51 88 55 96 55Z" fill="#7A4A2A"/>
+<path d="M91 49C86 46 82 45 80 46C83 49 87 51 91 51Z" fill="#B07A4A" stroke="none"/>
+<circle cx="110" cy="54" r="19" fill="#7A4A2A"/>
+<ellipse cx="128" cy="63" rx="14" ry="10.5" fill="#B07A4A"/>
+<ellipse cx="140" cy="58" rx="6" ry="5" fill="#1C2A20"/>
+<circle cx="138.5" cy="56.3" r="1.4" fill="#FFFFFF" stroke="none"/>
+<path d="M127 68Q132 71.5 137 68" fill="none"/>
+<circle cx="112" cy="48" r="3.3" fill="#1C2A20" stroke="none"/>
+<circle cx="113.2" cy="46.8" r="1.1" fill="#FFFFFF" stroke="none"/>
+<ellipse cx="104" cy="60" rx="4" ry="2.5" fill="#F2A0A0" stroke="none"/>
+<path d="M92 80Q104 90 118 84" fill="none" stroke-width="11"/>
+<path d="M92 80Q104 90 118 84" fill="none" stroke="#C8332B" stroke-width="6"/>
+<circle cx="105" cy="94" r="5.5" fill="#F2C14E"/>
+<path d="M102 96H108" fill="none" stroke-width="2"/>
+</g>
+</svg>

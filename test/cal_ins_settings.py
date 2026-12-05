@@ -127,7 +127,7 @@ try:
                   and a.locator('.cal .legend .lg-xday svg').count() == 1, 'Christmas Day: gold with a star, and in the key')
         act(a, 'selday', GO, wait=300)
         sel = a.locator('.cal-day.sel')
-        check(sel.get_attribute('data-arg') == GO and a.evaluate("getComputedStyle(document.querySelector('.cal-day.sel')).backgroundColor") in ('rgb(28, 42, 32)', 'rgb(43, 27, 18)'), 'the chosen day is filled in ink')
+        check(sel.get_attribute('data-arg') == GO and a.evaluate("getComputedStyle(document.querySelector('.cal-day.sel')).backgroundColor") in ('rgb(28, 42, 32)', 'rgb(43, 27, 18)', 'rgb(10, 26, 16)'), 'the chosen day is filled in ink')
         dc = a.locator('#dayCard').inner_text()
         check("You're going to Carols by the river" in dc and '5pm to 9.30pm · Riverside Park' in dc and 'No spends on this day yet.' in dc
               and a.locator('#dayCard [data-act="addon"]').count() == 1, 'the night out with its time and place, and Add a spend on this day: ' + dc.replace('\n', ' | ')[:160])

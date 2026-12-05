@@ -158,11 +158,11 @@ try:
               snow: (() => { const f = document.querySelector('.snowfall'), app = document.getElementById('app');
                 return !!f && getComputedStyle(f, '::before').backgroundImage.includes('radial-gradient') && getComputedStyle(f).position === 'fixed' && Number(getComputedStyle(f).zIndex) === 0
                   && getComputedStyle(app).position === 'relative' && Number(getComputedStyle(app).zIndex) === 1 && f.compareDocumentPosition(app) & Node.DOCUMENT_POSITION_FOLLOWING; })(),
-              cardsClear: [...document.querySelectorAll('#app .hero .snow, #app .out-strip .snow')].every((e) => getComputedStyle(e).display === 'none'),
+              cardsClear: [...document.querySelectorAll('#app .hero .snow, #app .out-strip .snow')].every((e) => getComputedStyle(e).display === 'none' || getComputedStyle(e).animationName === 'none'),
               fall: getComputedStyle(document.body, '::before').animationName, glow: document.querySelectorAll('#app .lights .h[filter]').length > 0 && !!document.getElementById('hhGlow'),
               theme: document.querySelector('meta[name=theme-color]').content, bar: getComputedStyle(document.querySelector('.nav')).borderRadius })""")
             check(look['page'] == 'rgb(92, 19, 34)' and look['theme'].upper() == '#5C1322', 'a maroon page, and a maroon status bar: ' + json.dumps(look))
-            check(look['snow'] and look['cardsClear'] and look['glow'], 'snow on its own layer behind the app, none on the cards, and lights that glow: ' + json.dumps(look))
+            check(look['snow'] and look['cardsClear'] and look['glow'], 'snow on its own layer behind the app, none falling on the cards (Home\'s card has still stars), and lights that glow: ' + json.dumps(look))
             check(look['bar'] == '30px', 'the tab bar is rounded all round: ' + look['bar'])
             # every page in the app
             for view, want in [('cal', 'garland'), ('deals', 'hero'), ('tcn', 'garland'), ('out', 'hero'), ('insights', 'hero'), ('settings', 'garland'),
