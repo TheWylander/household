@@ -233,10 +233,12 @@ try:
         a.evaluate("(d) => localStorage.setItem('__fbdb', JSON.stringify(d))", db)
         a.reload(); a.wait_for_timeout(900); no_news(a)
 
-        # ---------- December: no Home card, but the action opens it as a preview ----------
-        check(a.locator('.ys-home').count() == 0, 'no story card on Home in December')
+        # ---------- December: this year's story so far, on Home and in Insights ----------
+        hd = a.locator('.ys-home')
+        check(hd.count() == 1 and hd.get_attribute('data-arg') == '2026' and 'Our 2026 so far' in hd.inner_text(), 'in December, Home has "Our 2026 so far": ' + (hd.inner_text().replace('\n', ' | ') if hd.count() else 'none'))
         act(a, 'go', 'insights', wait=300); run(a, 'insmode', 'year', wait=400)
-        check(a.locator('[data-act="yearstory"]').count() == 0, "Insights' Year view has no story for 2026 while it's still going")
+        cy = a.locator('.ys-card[data-act="yearstory"][data-arg="2026"]')
+        check(cy.count() == 1 and 'Our 2026 so far' in cy.inner_text(), "and Insights' Year view has it for 2026 so far")
         run(a, 'insyear', '-1', wait=400)
         card25 = a.locator('.ys-card[data-act="yearstory"][data-arg="2025"]')
         check(card25.count() == 1 and 'Our 2025' in card25.inner_text(), 'a finished year (2025) has its way in: ' + (card25.inner_text().replace('\n', ' | ') if card25.count() else ''))

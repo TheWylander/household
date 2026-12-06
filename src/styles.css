@@ -1628,3 +1628,5 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
 .again-row { padding: 2px 16px 4px 2px; margin-left: -2px; }
 .again-chip { gap: 8px; }
 .again-t { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* In December the blue is the pale focus blue, so the story card keeps a deep blue under its white words. */
+html.xmas .card.ys-home { background: #22406F; }
