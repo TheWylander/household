@@ -145,6 +145,11 @@ manifest = {
         {'src': 'icon-512%s.png' % SFX, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
         {'src': 'icon-maskable-512%s.png' % SFX, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
     ],
+    # A long press on the app's icon (Android) offers My cards: Deals, with this phone's own loyalty card open to scan.
+    'shortcuts': [
+        {'name': 'My cards', 'short_name': 'My cards', 'description': 'Your loyalty cards, ready to scan.', 'url': './?open=cards',
+         'icons': [{'src': 'icon-192%s.png' % SFX, 'sizes': '192x192', 'type': 'image/png'}]},
+    ],
 }
 (site / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 

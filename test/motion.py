@@ -92,6 +92,9 @@ try:
         e2 = a.evaluate("parseFloat(document.getElementById('app').style.getPropertyValue('--enter'))")
         check(e1 > -100 and e2 <= -300, f'a redraw mid-entrance picks up where it was instead of restarting ({e1}ms, then {e2}ms)')
         check(a.locator('.pace .pc-line[pathLength="1"]').count() == 1, 'the pace line is set up to draw itself in')
+        a.wait_for_timeout(1700)
+        op = a.evaluate("[...document.querySelectorAll('.pace .pc-area, .pace .pc-proj')].map((e) => Number(getComputedStyle(e).opacity))")
+        check(op and op[0] <= 0.15 and all(o < 0.9 for o in op), f'once drawn, the shaded area stays faint and the projection half strength ({op})')
         # swipe sideways: right goes back a month, left comes forward, and it can't go past this month
         head = a.inner_text('.period-nav h2')
         a.evaluate(SWIPE, [100, 300, 420]); a.wait_for_timeout(200)

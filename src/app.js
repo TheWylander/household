@@ -16,7 +16,7 @@
   const SCHEME_KEYS = Object.keys(SCHEMES).filter((k) => k !== 'xmas');
   const COLOUR_KEYS = ['cobalt', 'coral', 'marigold', 'fern'];
   const VAR_MAP = { ground: '--ground', card: '--card', ink: '--ink', ink2: '--ink2', line: '--line', dash: '--dash', input: '--input', track: '--track',
-    hi: '--marigold', hiSoft: '--marigold-soft', add: '--coral', errSoft: '--coral-soft', danger: '--coral-deep', ok: '--fern', okSoft: '--fern-soft', focus: '--cobalt',
+    hi: '--marigold', hiSoft: '--marigold-soft', add: '--coral', errSoft: '--coral-soft', danger: '--coral-deep', ok: '--fern', okSoft: '--fern-soft', focus: '--cobalt', focusSoft: '--cobalt-soft',
     text: '--text', text2: '--text2', onInk: '--on-ink' };
   const SUGGESTED = ['Groceries', 'Eating out', 'Date night', 'Home', 'Bills', 'Transport', 'Travel', 'Health', 'Gifts', 'Pets'];
 
@@ -86,6 +86,11 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-06-2', date: '2026-12-06', pilot: 'wallet', title: 'Easier to read, and cards first', items: [
+      ['chart', 'Charts you can see.', 'In Christmas green, the Insights charts had gone dark on dark. Your spending is now drawn in gold and the budget in soft green, with a key for each line.'],
+      ['cal', 'Clearer picks.', 'What you\'ve picked now shows in gold: Month or Year, who paid, the split, and the tab you\'re on. In the Calendar, today has a gold ring and spend days have a cream dot.'],
+      ['tag', 'Cards first.', 'Loyalty cards are now the first thing on Deals, with your own card in front. On Android, press and hold the app icon and pick My cards to open yours straight away.']
+    ] },
     { id: '2026-12-06', date: '2026-12-06', pilot: 'out', title: 'Christmas, all the way', items: [
       ['tree', 'Christmas, all the way.', 'The cards have gone Christmas green, with snow piled on top of them, on the buttons and on the big headings, which are now in a festive hand.'],
       ['star', 'Christmas Eve on Home.', 'Home\'s card is a night sky with the moon, and a sleigh flies in when you open the app.'],
@@ -620,6 +625,12 @@
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine either way */ }
       if (!S.signin) S.signin = { mode: 'create', email: '', password: '', error: null, note: null, busy: false };
     }
+    /* The home screen's My cards shortcut: ?open=cards opens Deals with a card ready to scan (cardsPending). Taken off
+       the address so a reload doesn't open it again. */
+    if (/(?:^|[?&])open=cards(?:&|$)/.test(location.search || '')) {
+      S.view = 'deals'; S.openCards = true;
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine either way */ }
+    }
     window.addEventListener('hashchange', () => { if (webHash()) { webPending(); safeRender(); } });
     setTimeout(() => loadFeed(), 1200);
     render();
@@ -965,14 +976,16 @@
     }
     if (!S.me) { const w = welcomeFor(); return bn + (w ? viewWelcome(w, false) : viewWho()) + dialogHtml(); }
     if (S.welcomePreview) return bn + viewWelcome(other(S.me), true) + dialogHtml();
+    if (S.openCards) cardsPending();
     if (!S.dialog && !S.newsShown && !S.readOnly && S.view === 'home' && S.live.hh) {
       const due = newsDue();
       if (due) { S.newsShown = true; S.dialog = { type: 'news', id: due.id }; }
     }
     const nav = ['home', 'cal', 'deals', 'tcn', 'out', 'insights', 'settings', 'upload', 'custom', 'profile', 'newsedit', 'recap', 'tab', 'help', 'admin', 'feedback'].indexOf(S.view) >= 0;
     const sw = S.view === 'insights' || S.view === 'recap' ? (S.insMode === 'year' ? 'insyear' : 'recapmove') : S.view === 'cal' ? 'calmove' : '';
-    return bn + '<main class="main' + (nav ? '' : ' no-nav') + '" style="' + meVars() + '"' + (sw ? ' data-swipe="' + sw + '"' : '') + '>' + viewFor(S.view) + '</main>' +
-      (nav ? '<div data-live="nav">' + navBar() + '</div>' : '') + dialogHtml();
+    const dlg = dialogHtml(), behind = dlg ? ' inert' : '';
+    return bn + '<main class="main' + (nav ? '' : ' no-nav') + '" style="' + meVars() + '"' + (sw ? ' data-swipe="' + sw + '"' : '') + behind + '>' + viewFor(S.view) + '</main>' +
+      (nav ? '<div data-live="nav"' + behind + '>' + navBar() + '</div>' : '') + dlg;
   }
   /* While someone types, refresh only the marked live regions that don't hold the field in use. */
   function patchLive(active) {
@@ -2494,7 +2507,7 @@
     for (let i = 0; i < elapsed; i++) if (byDay[i]) rows.push([L.fmtDay(dates[i]), L.fmt(byDay[i]), L.fmt(cum[i])]);
     return '<section class="card"><div class="card-head"><h2>' + (isCurrent ? 'Pace' : 'How it built up') + '</h2></div>' +
       '<p class="pc-read" id="paceRead">' + def + '</p><div class="pace">' + svg + '</div>' +
-      ((budget || proj != null) ? '<div class="keys">' + (budget ? '<p class="cols-key"><span class="cols-key-l" aria-hidden="true"></span>Even pace to the ' + esc(L.fmtRound(budget)) + ' budget</p>' : '') +
+      ((budget || proj != null) ? '<div class="keys"><p class="cols-key"><span class="cols-key-s" aria-hidden="true"></span>' + (isCurrent ? 'Spent so far' : 'Spent') + '</p>' + (budget ? '<p class="cols-key"><span class="cols-key-l" aria-hidden="true"></span>Even pace to the ' + esc(L.fmtRound(budget)) + ' budget</p>' : '') +
         (proj != null ? '<p class="cols-key"><span class="cols-key-d" aria-hidden="true"></span>Where this pace ends up</p>' : '') + '</div>' : '') +
       '<p class="hint">Touch the chart to see any day.</p>' +
       tableView(['Day', 'Spent', 'Running total'], rows) + '</section>';
@@ -2655,7 +2668,7 @@
     const top = sums.indexOf(max);
     return '<section class="card ins-week"><div class="card-head"><h2>By day of the week</h2></div>' +
       '<div class="wk-bars" role="img" aria-label="' + esc('Spend by day of the week: ' + WEEKDAYS[top] + ' is the biggest, ' + L.fmtRound(max)) + '">' + sums.map((v, i) =>
-        '<div class="wk-col"><div class="wk-track"><div class="wk-bar' + (i === top ? ' top' : '') + '" style="height:' + (v ? Math.max(6, Math.round(v / max * 100)) : 0) + '%"></div></div><span>' + WEEKDAYS[i].slice(0, 3) + '</span></div>').join('') + '</div>' +
+        '<div class="wk-col"><div class="wk-track"><div class="wk-bar' + (i === top ? ' top' : v ? '' : ' zero') + '" style="height:' + (v ? Math.max(6, Math.round(v / max * 100)) : 0) + '%"></div></div><span>' + WEEKDAYS[i].slice(0, 3) + '</span></div>').join('') + '</div>' +
       '<p class="wk-read">' + WEEKDAYS[top] + 's are your biggest day: <strong>' + L.fmtRound(max) + '</strong>' + (isCurrent ? ' so far' : '') + '.</p>' +
       tableView(['Day', 'Spent'], sums.map((v, i) => [WEEKDAYS[i], L.fmt(v)])) + '</section>';
   }
@@ -4147,7 +4160,8 @@
         : '<p class="muted">' + (dealsCfg().sales.length ? 'No sale days this month.' : 'Add the days your shops run sales, like a monthly 20% off Saturday. Mark the ones you\'re keen on: Home and your phones give you a heads-up the day before.') + '</p>') +
       saleIdeaHtml() + (S.readOnly ? '' : '<button class="btn btn-secondary btn-block" style="margin-top:12px" data-act="saleadd">' + icon('plus') + 'Add a sale day</button>') + '</section>';
   }
-  /* The Deals tab: everything on special first, then the watch list and OzBargain. Sale days live in the Calendar. */
+  /* The Deals tab: our loyalty cards first, quick to reach at the checkout, then everything on special, the watch list
+     and OzBargain. Sale days live in the Calendar. */
   function listBtn() {
     const n = dealsCfg().list.filter((i) => !i.done).length;
     return '<button class="icon-btn list-btn" data-act="shoplist" aria-label="Weekend shopping list' + (n ? ', ' + n + ' to get' : '') + '">' + icon('cart') + (n ? '<span class="list-n" aria-hidden="true">' + n + '</span>' : '') + '</button>';
@@ -4214,6 +4228,8 @@
     const rank = (c) => (c.who === mine ? 2 : c.who === 'both' ? 1 : 0);
     return C.wallet.slice().sort((x, y) => rank(x) - rank(y) || order.indexOf(x.prog) - order.indexOf(y.prog) || walletName(x).localeCompare(walletName(y)));
   }
+  /* The open card's order: from the front of the stack back, so your own card is 1 of however many. */
+  const walletDeck = (C) => walletSorted(C).reverse();
   const walletOwner = (C, who) => (who === 'both' ? 'Both' : C.names[who] || (who === 'a' ? 'Person A' : 'Person B'));
   /* One card face, used in the stack, on the open card and as the form's preview. */
   function walletFace(C, c, tag, extra) {
@@ -4236,7 +4252,7 @@
       (list.length ? stack : empty) + '</section>';
   }
   function walletDialog(d) {
-    const C = cfg(), order = walletSorted(C), i = order.map((x) => x.id).indexOf(d.id), c = order[i], n = order.length;
+    const C = cfg(), order = walletDeck(C), i = order.map((x) => x.id).indexOf(d.id), c = order[i], n = order.length;
     if (!c) return '<h2 id="dlgT">That card\'s gone</h2><p class="muted">It may have been removed on the other phone.</p><div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">OK</button></div>';
     const svg = barcodeSvg(c.num, walletFmt(c));
     return '<div class="lc-sheet" data-swipe="walletstep"><h2 id="dlgT" class="sr">' + esc(walletName(c)) + '</h2>' + walletFace(C, c, 'div', ' aria-hidden="true"').replace(/ id="lcPrev\w+"/g, '') +
@@ -4250,6 +4266,13 @@
       '<div class="lc-acts"><button class="btn btn-secondary" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy number</button>' +
         (S.readOnly ? '' : '<button class="btn btn-secondary" data-act="walletedit" data-arg="' + esc(c.id) + '">' + icon('pencil') + 'Edit</button>') + '</div>' +
       '<button class="btn btn-primary btn-block" data-act="dlgclose">Done</button></div>';
+  }
+  /* The My cards shortcut, once the cards have loaded: the card at the front of the stack (this phone's own, when
+     there is one) opens ready to scan. With none saved, Deals just opens, with the cards at the top. */
+  function cardsPending() {
+    S.openCards = false;
+    const list = pilot('wallet') ? walletDeck(cfg()) : [];
+    if (list.length && !S.dialog) S.dialog = { type: 'wallet', id: list[0].id };
   }
   /* What the number will show as, said as you type. */
   function walletHint(F) {
@@ -4311,7 +4334,7 @@
     const wk = F ? (rep.to >= t ? rep : hf.to >= t ? hf : null) : null;
     return '<header class="top"><div><p class="eyebrow">Specials for us</p><h1 class="title">Deals</h1></div>' +
       '<div class="top-right"><button class="link deals-gc" data-act="go" data-arg="tcn">Gift cards</button>' + listBtn() + '</div></header>' +
-      dealsHero(wk) + walletCard() + everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
+      walletCard() + dealsHero(wk) + everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
   }
   /* The week's dates, without the month twice: Wed 2 to Tue 8 Dec. */
   function weekSpan(a, b) {
@@ -5949,7 +5972,7 @@
     walletedit: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) openDialog({ type: 'walletedit', form: Object.assign({}, c), error: null }); },
     walletsave: () => walletSave(),
     walletstep: (n) => {
-      const d = S.dialog, o = walletSorted(cfg()).map((c) => c.id), i = d && d.type === 'wallet' ? o.indexOf(d.id) : -1, j = i + (Number(n) > 0 ? 1 : -1);
+      const d = S.dialog, o = walletDeck(cfg()).map((c) => c.id), i = d && d.type === 'wallet' ? o.indexOf(d.id) : -1, j = i + (Number(n) > 0 ? 1 : -1);
       if (i >= 0 && j >= 0 && j < o.length) { d.id = o[j]; render(); }
     },
     walletwho: (w) => { const d = S.dialog; if (d && d.type === 'walletedit' && ['a', 'b', 'both'].indexOf(w) >= 0) { d.form.who = w; render(); } },

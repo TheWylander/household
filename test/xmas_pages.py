@@ -91,8 +91,49 @@ CONTRAST = """() => {
 }"""
 
 
+MARKS = """() => {
+  const rgb = (c) => (String(c).match(/[\\d.]+/g) || []).map(Number);
+  const lum = (c) => { const [r, g, b] = rgb(c).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  const solid = (c) => { const a = rgb(c); return a.length >= 3 && (a.length < 4 || a[3] > 0.5); };
+  const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (solid(c)) return c; } return getComputedStyle(document.documentElement).backgroundColor; };
+  const shown = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const bd = (s) => (parseFloat(s.borderTopWidth) > 0 ? [s.borderTopColor] : []);
+  const ring = (s) => { const m = String(s.boxShadow).match(/rgba?\\([^)]*\\)/g); return m ? m.filter(solid) : []; };
+  const out = [], seen = {};
+  const need = (name, fgs, bg, min) => { const best = Math.max.apply(null, fgs.filter(solid).map((f) => ratio(f, bg)).concat([0]));
+    if (best < (min || 3) && !seen[name]) { seen[name] = 1; out.push(name + ' ' + best.toFixed(2)); } };
+  const q = (sel, fn) => document.querySelectorAll('#app ' + sel).forEach((el) => { if (shown(el)) fn(el, getComputedStyle(el)); });
+  q('.pace .pc-line', (el, s) => need('pace line', [s.stroke], bgOf(el.closest('.card'))));
+  q('.pace .pc-budget', (el, s) => need('pace budget line', [s.stroke], bgOf(el.closest('.card'))));
+  q('.pace .pc-dot:not(#pcHairDot)', (el, s) => need('pace dot', [s.fill], bgOf(el.closest('.card'))));
+  q('.pace .pc-t', (el, s) => need('pace axis label', [s.fill], bgOf(el.closest('.card')), 4.5));
+  q('.col-fill', (el, s) => { if (el.getBoundingClientRect().height > 2) need((el.closest('.col.on') ? 'picked column' : 'column'), [s.backgroundColor], bgOf(el.closest('.card'))); });
+  q('.cols-ref', (el, s) => need('reference line', [s.borderTopColor], bgOf(el.closest('.card'))));
+  q('.col-tip', (el, s) => need('column value tag', [s.color], s.backgroundColor, 4.5));
+  q('.cols-key span[class^="cols-key-"]', (el, s) => need('chart key ' + el.className, [s.borderTopColor], bgOf(el.closest('.card'))));
+  q('.wk-bar', (el, s) => { if (el.getBoundingClientRect().height > 2) need('day of the week bar', [s.backgroundColor], bgOf(el.closest('.card'))); });
+  q('.meter > span', (el, s) => { if (el.getBoundingClientRect().width > 3) need('budget bar: spent against what is left', [s.backgroundColor], bgOf(el.parentElement)); });
+  q('.seg button[aria-pressed="true"]', (el, s) => need('picked segment "' + el.textContent.trim().slice(0, 14) + '"', [s.backgroundColor].concat(ring(s)), bgOf(el.parentElement)));
+  q('.chip[aria-pressed="true"]', (el, s) => need('picked chip "' + el.textContent.trim().slice(0, 14) + '"', [s.backgroundColor].concat(bd(s)), bgOf(el.parentElement)));
+  q('.nav-i.on', (el) => need('this tab, in the tab bar', [getComputedStyle(el, '::before').backgroundColor], bgOf(el.parentElement)));
+  q('.cal-day.today', (el, s) => need('today in the calendar', bd(s).concat([s.backgroundColor]), bgOf(el.parentElement)));
+  q('.cal-day.sel', (el, s) => need('the picked day', [s.backgroundColor].concat(bd(s)), bgOf(el.parentElement)));
+  q('.dot', (el, s) => need('a calendar dot (' + el.className + ')', [s.backgroundColor].concat(bd(s), ring(s)), bgOf(el.parentElement)));
+  return out;
+}"""
+
+
+def marks(page, name):
+    low = page.evaluate(MARKS)
+    check(not low, f'{name}: chart lines, bars, dots and picked states stand out at 3:1 or more: ' + '; '.join(low[:8]))
+
+
 def screen(page, name, want='garland'):
     page.wait_for_timeout(250)
+    marks(page, name)
+    small = page.evaluate("[...document.querySelectorAll('#app .link.sm, #app .back-link')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 43.5; }).map((e) => e.textContent.trim().slice(0, 20))")
+    check(not small, f'{name}: small links and Back are 44px tall to tap: ' + '; '.join(small))
     low = page.evaluate(CONTRAST)
     check(not low, f'{name}: every word reads on the maroon page and in the cards: ' + '; '.join(low[:6]))
     d = dressed(page)
@@ -151,6 +192,13 @@ try:
         if DECEMBER:
             screen(a, 'setup-card')
         act(a, 'sfinish', wait=600)
+        if DECEMBER:
+            # two spends today, so Insights has a pace line, a month column and a day of the week to draw
+            for amount in ['84.20', '127']:
+                act(a, 'addpick'); act(a, 'pickadd')
+                for k in amount:
+                    act(a, 'key', k, wait=60)
+                act(a, 'saveadd', wait=350)
 
         if DECEMBER:
             screen(a, 'home', 'hero')
@@ -169,20 +217,36 @@ try:
                                ('custom', 'garland'), ('profile', 'garland'), ('help', 'garland'), ('newsedit', 'garland'), ('upload', 'garland'), ('tab', 'garland')]:
                 go(a, view); a.wait_for_timeout(450)
                 screen(a, view, want)
+            # Insights by year, and the Calendar with another day picked so today shows its ring and its dots
+            go(a, 'insights'); a.wait_for_timeout(300); run(a, 'insmode', 'year'); a.wait_for_timeout(450)
+            screen(a, 'insights-year', 'hero')
+            run(a, 'insmode', 'month'); a.wait_for_timeout(200)
+            go(a, 'cal'); a.wait_for_timeout(300); run(a, 'selday', TODAY.replace(day=1).isoformat()); a.wait_for_timeout(300)
+            screen(a, 'cal-day1')
             go(a, 'home'); a.wait_for_timeout(300)
             run(a, 'add'); a.wait_for_timeout(400)
             screen(a, 'add')
             act(a, 'closeadd', wait=300)
             # a dialog, and a toast
+            # the snowy copy of a heading isn't read out a second time
+            go(a, 'insights'); a.wait_for_timeout(300)
+            check(a.get_by_role('heading', name='Pace', exact=True).count() == 1 and a.get_by_role('heading', name='PacePace').count() == 0,
+                  'a snowy heading is read out once ("Pace", not "PacePace")')
+            check(a.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--cobalt-soft').trim().toUpperCase()") == '#22406F',
+                  'the soft blue behind tags like Near home is dark in December, so its cream words read')
+            go(a, 'home'); a.wait_for_timeout(300)
             act(a, 'billsopen', wait=300)
             d = dressed(a)
             check(d['dialog'] == 12, 'a dialog has lights along its top: ' + json.dumps(d))
+            check(a.evaluate("document.querySelector('main.main').inert && document.querySelector('[data-live=nav]').inert"),
+                  'with a sheet open, the page and tab bar behind it are out of reach (Tab stays in the sheet)')
             a.screenshot(path=str(SHOTS / 'xmas-dialog.png'))
             a.fill('#billName', 'Strata'); a.fill('#billAmt', '650') if a.locator('#billAmt').count() else None
             act(a, 'billadd', wait=150)
             bg = a.evaluate("getComputedStyle(document.querySelector('.toast')).backgroundColor")
             check(bg == 'rgb(30, 90, 61)', 'toasts are pine green: ' + bg)
             run(a, 'dlgclose'); a.wait_for_timeout(200)
+            check(not a.evaluate("document.querySelector('main.main').inert"), 'and back in reach once it closes')
             # starting a day tab: its total is green with lights, like Home's
             go(a, 'tab'); a.wait_for_timeout(300)
             if a.locator('[data-act="tabstart"]').count():

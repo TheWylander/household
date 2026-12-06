@@ -37,7 +37,7 @@ t('turning the season renames every icon the page, manifest and pop-ups use, and
     assert.ok(want.test(x), 'turned: ' + x);
     assert.ok(existsSync(join(SITE, x)), 'and the file is there: ' + x);
   }
-  assert.ok(named(p).length === 2 && named(m).length === 3 && named(w.replace(/const FILES = .*?;/, '')).length === 2, 'two links, three manifest icons, the pop-up icon and badge');
+  assert.ok(named(p).length === 2 && named(m).length === 4 && named(w.replace(/const FILES = .*?;/, '')).length === 2, 'two links, four manifest icons (one for the My cards shortcut), the pop-up icon and badge');
   assert.deepStrictEqual(files(w), files(sw), "the service worker's file list is left alone");
   assert.notStrictEqual(/VERSION = '([^']+)'/.exec(w)[1], /VERSION = '([^']+)'/.exec(sw)[1], 'the cache gets a new name');
   assert.strictEqual(p.replace(/(apple-touch-icon|icon-32)(-xmas)?\.png/g, ''), page.replace(/(apple-touch-icon|icon-32)(-xmas)?\.png/g, ''), 'nothing else in the page changes');

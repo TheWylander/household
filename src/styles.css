@@ -2,6 +2,8 @@
   --ground: #FFF3E4; --card: #FFFAF3; --ink: #2B1B12; --ink2: #6A4F40;
   /* Words, separately from edges: the same as the inks, except in a scheme (December) where cards go dark. */
   --text: var(--ink); --text2: var(--ink2); --on-ink: var(--card);
+  /* Chart marks: the lines, bars and dots in Insights. They follow the words, so they stay visible when cards go dark. */
+  --mark: var(--text); --mark2: var(--text2);
   --line: #EBD5BF; --dash: #E2C9B0; --input: #9A7C66; --track: #F3E2CF;
   --cobalt: #2F57A4; --cobalt-soft: #DCE6F7;
   --coral: #F07A5A; --coral-soft: #FCDCD2; --coral-deep: #A63E24;
@@ -111,7 +113,7 @@ button.card { font: inherit; color: inherit; }
   .chip:hover { border-color: var(--ink); }
 }
 .link { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0 4px; min-height: 44px; font-weight: 800; color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--marigold); }
-.link.sm { font-size: 14px; min-height: 36px; padding: 6px 4px; }
+.link.sm { font-size: 14px; min-height: 44px; padding: 6px 4px; }
 .link.danger { color: var(--coral-deep); text-decoration-color: var(--coral); }
 .icon-btn { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--ink); background: var(--card); display: grid; place-items: center; box-shadow: 0 2px 0 var(--ink); padding: 0; }
 .icon-btn:active { transform: translateY(2px); box-shadow: none; }
@@ -126,6 +128,7 @@ button.card { font: inherit; color: inherit; }
 .seg { display: flex; gap: 4px; padding: 4px; border: 2px solid var(--ink); border-radius: 999px; background: var(--track); }
 .seg button { flex: 1; min-height: 44px; min-width: 0; border: 0; border-radius: 999px; background: transparent; font-weight: 800; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 0 0 2px var(--ink); }
+.seg3 button { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; padding: 4px 6px; text-overflow: clip; }
 .stepper { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .stepper output { flex: 1; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
 
@@ -392,7 +395,7 @@ textarea.input.wl-text { min-height: 160px; font: 600 16px/1.5 var(--body); resi
 
 /* ---------- header extras ---------- */
 .top-right { display: flex; align-items: center; gap: 10px; }
-.back-link { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin: 0 0 2px -6px; padding: 0 6px; border: 0; background: none; font-weight: 800; font-size: 15px; color: var(--text); }
+.back-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -2px 0 0 -6px; padding: 0 6px; border: 0; background: none; font-weight: 800; font-size: 15px; color: var(--text); }
 .back-link .ic { width: 18px; height: 18px; }
 
 /* ---------- insights ---------- */
@@ -406,12 +409,12 @@ textarea.input.wl-text { min-height: 160px; font: 600 16px/1.5 var(--body); resi
 .cols-plot { position: relative; height: 128px; margin-top: 34px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; column-gap: 2px; border-bottom: 1px solid var(--line); }
 .col { position: relative; height: 100%; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; border-radius: 6px 6px 0 0; background: none; }
 .col.off { pointer-events: none; }
-.col-fill { display: block; width: min(24px, 72%); background: var(--ink2); border-radius: 4px 4px 0 0; }
-.col.on .col-fill { background: var(--ink); }
+.col-fill { display: block; width: min(24px, 72%); background: var(--mark2); border-radius: 4px 4px 0 0; }
+.col.on .col-fill { background: var(--mark); }
 .col-tip { position: absolute; left: 50%; transform: translateX(-50%); margin-bottom: 6px; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 999px; background: var(--marigold); color: var(--text); font-weight: 800; font-size: 12px; line-height: 1.35; white-space: nowrap; pointer-events: none; z-index: 2; }
 .col-tip.l { left: 0; transform: none; }
 .col-tip.r { left: auto; right: 0; transform: none; }
-.cols-ref { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink); pointer-events: none; z-index: 1; }
+.cols-ref { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--mark2); pointer-events: none; z-index: 1; }
 .cols-ref-l { position: absolute; right: 0; bottom: 3px; padding-left: 4px; background: var(--card); color: var(--text2); font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .cols-x { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 2px; margin-top: 6px; text-align: center; font-size: 12px; font-weight: 700; color: var(--text2); }
 .cols-x .on { color: var(--text); }
@@ -419,13 +422,13 @@ textarea.input.wl-text { min-height: 160px; font: 600 16px/1.5 var(--body); resi
 .pc-read { min-height: 24px; margin: -4px 0 6px; }
 .pace svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
 .pc-base { stroke: var(--line); stroke-width: 1; }
-.pc-budget { stroke: var(--ink2); stroke-width: 1.5; stroke-dasharray: 6 5; }
-.pc-area { fill: var(--ink); opacity: .08; }
-.pc-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.pc-proj { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 0.1 5; stroke-linecap: round; opacity: .55; }
-.pc-dot { fill: var(--ink); stroke: var(--card); stroke-width: 2; }
-.pc-hair { stroke: var(--ink2); stroke-width: 1; }
-.pc-t { fill: var(--ink2); font: 700 12px var(--body); }
+.pc-budget { stroke: var(--mark2); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.pc-area { fill: var(--mark); opacity: .1; }
+.pc-line { fill: none; stroke: var(--mark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pc-proj { stroke: var(--mark); stroke-width: 2.5; stroke-dasharray: 0.1 5; stroke-linecap: round; opacity: .55; }
+.pc-dot { fill: var(--mark); stroke: var(--card); stroke-width: 2; }
+.pc-hair { stroke: var(--mark2); stroke-width: 1; }
+.pc-t { fill: var(--text2); font: 700 12px var(--body); }
 .tv { margin-top: 10px; }
 .tv summary { font-size: 15px; }
 .tv table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -439,9 +442,10 @@ textarea.input.wl-text { min-height: 160px; font: 600 16px/1.5 var(--body); resi
 .place-c { color: var(--text2); font-size: 14px; white-space: nowrap; }
 .place-t { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cols-key { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--text2); }
-.cols-key-l { width: 22px; border-top: 1.5px dashed var(--ink); }
+.cols-key-l { width: 22px; border-top: 1.5px dashed var(--mark2); }
 .keys { display: flex; flex-wrap: wrap; column-gap: 16px; }
-.cols-key-d { width: 22px; border-top: 3px dotted var(--ink); opacity: .55; }
+.cols-key-d { width: 22px; border-top: 3px dotted var(--mark); opacity: .55; }
+.cols-key-s { width: 22px; border-top: 2.5px solid var(--mark); border-radius: 2px; }
 
 /* ---------- profiles ---------- */
 .av.ph { background-size: cover; background-position: center; }
@@ -537,7 +541,8 @@ input[type="date"].input::-webkit-datetime-edit { padding: 0; }
 @keyframes growUp { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes growRight { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* From nothing to the element's own opacity (the pace area stays faint, the projection half strength). */
+@keyframes fadeIn { from { opacity: 0; } }
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @keyframes stickerPop { 0% { transform: rotate(-3deg) scale(.6); opacity: 0; } 60% { transform: rotate(-3deg) scale(1.12); opacity: 1; } 100% { transform: rotate(-3deg) scale(1); } }
 .enter .main > * { animation: rise .45s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--enter, 0ms) + var(--i, 0) * 45ms); }
@@ -1007,6 +1012,7 @@ html.xmas .banner { background: #F8EACB; }
 .wk-track { width: 100%; height: 70px; display: flex; align-items: flex-end; }
 .wk-bar { width: 100%; border-radius: 8px 8px 3px 3px; background: var(--marigold); border: 1.5px solid var(--ink); box-sizing: border-box; }
 .wk-bar.top { background: var(--coral); }
+.wk-bar.zero { height: 4px !important; background: var(--dash); border: 0; border-radius: 2px; }
 .wk-read { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text2); }
 .wk-read strong { color: var(--text); }
 
@@ -1401,7 +1407,7 @@ html.xmas .nav::after { content: ''; position: absolute; left: 30px; right: 30px
   background: var(--snowL) no-repeat left top / 14px 18px, var(--snowR) no-repeat right top / 14px 18px, var(--snowcap) round no-repeat 0 0 / 56px 18px content-box; }
 /* Snow on the tops of the letters: a white copy of the heading, showing only its top edge, wavy like a drift */
 html.xmas [data-snow] { position: relative; }
-html.xmas [data-snow]::after { content: attr(data-snow); position: absolute; left: 0; top: 0; right: 0; color: #FFFFFF; pointer-events: none; white-space: inherit;
+html.xmas [data-snow]::after { content: attr(data-snow); content: attr(data-snow) / ""; position: absolute; left: 0; top: 0; right: 0; color: #FFFFFF; pointer-events: none; white-space: inherit;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H30V30C25 40 20 40 15 32C10 25 5 26 0 34Z' fill='%23000'/%3E%3C/svg%3E") repeat-x 0 0 / 30px 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H30V30C25 40 20 40 15 32C10 25 5 26 0 34Z' fill='%23000'/%3E%3C/svg%3E") repeat-x 0 0 / 30px 100%; filter: drop-shadow(0 1px 0 rgba(10, 26, 16, .45)); }
 html.xmas .card-head h2[data-snow]::after { -webkit-mask-size: 30px 135%; mask-size: 30px 135%; }
 /* Home's card: Christmas Eve */
@@ -1440,3 +1446,39 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
 @media (min-width: 380px) { .out-days { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; } }
 /* The hill stays put when a page slides in: it runs edge to edge, so sliding it would push the page sideways. */
 .enter .main > .xscene { animation: none !important; }
+
+/* December charts: what you've spent in gold, the budget and other months in soft sage */
+html.xmas { --mark: var(--marigold); --mark2: #A9C7B1; }
+html.xmas .cols-plot { border-bottom-color: var(--dash); }
+html.xmas .pc-base { stroke: var(--dash); }
+
+/* ---------- December, readable at a glance (critique, 6 Dec) ----------
+   Anything that shows a value or a choice is drawn in gold or cream, never in the dark edge colour, which vanishes
+   on the pine cards. */
+/* The budget bar on the night-sky card: a dark groove with what's been spent in gold */
+html.xmas .hero.xmas .meter { background: #26324F; border-color: rgba(255, 241, 220, .6); }
+html.xmas .hero.xmas .meter > span { background: #F2C14E; border-right: 0; }
+/* A picked segment is gold; one in a person's own colour keeps a cream ring */
+html.xmas .seg button[aria-pressed="true"] { background: var(--marigold); color: #1C2A20; box-shadow: 0 0 0 2px var(--ink); }
+html.xmas .seg button[aria-pressed="true"][style] { box-shadow: 0 0 0 2px var(--text); }
+html.xmas .chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #1C2A20; }
+/* This tab: a gold pill behind its icon */
+html.xmas .nav-i.on::before { background: var(--marigold); }
+html.xmas .nav-i.on .ic { color: #1C2A20; }
+/* Calendar: today ringed in gold, the picked day in cream, spend dots in cream */
+html.xmas .cal-day.today { border-color: var(--marigold); }
+html.xmas .cal-day.sel, html.xmas .cal-day.keen.sel { background: var(--text); border-color: var(--text); color: #1C2A20; }
+html.xmas .cal-day.sel .n, html.xmas .cal-day.sel .v, html.xmas .cal-day.future.sel .n { color: #1C2A20; }
+html.xmas .dot.man { background: var(--text); }
+html.xmas .dot.imp, html.xmas .dot.sale { border-color: var(--text); background: transparent; }
+html.xmas .dot.chk, html.xmas .dot.keen, html.xmas .dot.out, html.xmas .dot.xday { box-shadow: 0 0 0 1.5px var(--text); }
+html.xmas .cal-day.sel .dot { box-shadow: 0 0 0 1.5px var(--card); }
+html.xmas .cal-day.sel .dot.man { background: #1C2A20; }
+html.xmas .cal-day.sel .dot.imp, html.xmas .cal-day.sel .dot.sale { border-color: #1C2A20; }
+/* Charts: the biggest day in gold and the rest in sage, the picked month's value in dark on its gold tag */
+html.xmas .wk-bar { background: var(--mark2); }
+html.xmas .wk-bar.top { background: var(--mark); }
+html.xmas .wk-bar.zero { background: var(--input); }
+html.xmas .col-tip { color: #1C2A20; }
+/* Page titles keep the festive font, but a small title stays small, so "Add a spend" sits on one line */
+html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
