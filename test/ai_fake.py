@@ -13,6 +13,7 @@ export class GoogleAIBackend {}
 export function getAI(app, opts) { window.__aiOpts = { app: app.name, limited: !!(opts && opts.useLimitedUseAppCheckTokens) }; return { app, opts }; }
 export function getGenerativeModel(ai, params) {
   return { generateContent: async (parts) => {
+    parts = Array.isArray(parts) ? parts : [parts];
     const img = parts[1] && parts[1].inlineData;
     window.__aiCalls = (window.__aiCalls || []).concat([{ model: params.model, config: params.generationConfig, prompt: parts[0], mime: img && img.mimeType, size: img ? img.data.length : 0 }]);
     await new Promise((r) => setTimeout(r, 150));
