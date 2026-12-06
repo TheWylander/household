@@ -197,9 +197,7 @@ try:
         a.evaluate('''() => { window.__locks = []; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: (t) => {
           const l = { type: t, released: false, release() { this.released = true; return Promise.resolve(); }, addEventListener() {} }; window.__locks.push(l); return Promise.resolve(l); } } }); }''')
         run(a, 'walletshow', everyday)
-        wl = a.locator('.dialog .lc-wallet')
-        check(wl.count() == 1 and wl.get_attribute('href') == 'https://www.everyday.com.au/iphone' and wl.get_attribute('target') == '_blank' and wl.inner_text().strip() in ('Add to Apple Wallet', 'Add to Google Wallet'),
-              "an Everyday Rewards card links to Woolworths' own Add to Wallet page: " + (wl.inner_text() if wl.count() else 'none'))
+        check(a.locator('.dialog a[href*="everyday.com.au"], .dialog .lc-wallet').count() == 0, 'no Add to Wallet link on the card')
         a.locator('.dialog [data-act="walletscan"]').click(); a.wait_for_timeout(300)
         sc = a.evaluate('''() => { const d = document.querySelector('.dialog.scan'), b = d && d.querySelector('.lc-bars'), r = d && d.getBoundingClientRect();
           return d && { bg: getComputedStyle(d).backgroundColor, full: Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, bars: b ? b.getBoundingClientRect().width / innerWidth : 0,
@@ -216,7 +214,6 @@ try:
         check(a.locator('.dialog .lc-sheet').count() == 1 and a.locator('.dialog.scan').count() == 0, 'Escape does the same')
         other_id = [c['id'] for c in w if c['prog'] != 'everyday' and c['prog'] in ('flybuys', 'mydans', 'other')][0]
         run(a, 'walletshow', other_id)
-        check(a.locator('.dialog .lc-wallet').count() == 0, 'cards without an official Wallet page get no link')
         run(a, 'walletshow', everyday)
         act(a, 'walletcopy', everyday); a.wait_for_timeout(200)
         check(a.evaluate('window.__copied') == '9355000000019', 'Copy puts the number on the clipboard')

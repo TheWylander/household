@@ -99,8 +99,7 @@
       ['star', 'Brand colours found for you.', 'Add Another card and type its name, like Boost Juice: the app asks Gemini for that brand\'s colour and the card turns it. Only the name is sent, never the number.']
     ] },
     { id: '2026-12-06-4', date: '2026-12-06', pilot: 'wallet', title: 'Scan mode', items: [
-      ['scan', 'Scan mode.', 'At the checkout, tap a loyalty card\'s barcode. It fills the screen with white, which scanners read best, and the screen stays on until you tap Done. Turn your brightness up from Control Centre if it\'s dim.'],
-      ['tag', 'Everyday Rewards in Apple Wallet.', 'An Everyday Rewards card now has an Add to Apple Wallet link. It opens Woolworths\' own page, which puts the card in your Wallet.']
+      ['scan', 'Scan mode.', 'At the checkout, tap a loyalty card\'s barcode. It fills the screen with white, which scanners read best, and the screen stays on until you tap Done. Turn your brightness up from Control Centre if it\'s dim.']
     ] },
     { id: '2026-12-06-3', date: '2026-12-06', title: 'Sharper photos', items: [
       ['camera', 'Sharper photos.', 'Photos now save at twice the size, so the one of you turning round while the app opens is sharp instead of blocky. Go to Settings, then Profiles, and pick your photo again from Photos. It only takes a moment, once each.']
@@ -4496,11 +4495,8 @@
         '<button type="button" class="op-step" data-act="walletstep" data-arg="1" aria-label="Next card"' + (i < n - 1 ? '' : ' disabled') + '><span>Next</span>' + icon('right') + '</button></div>' : '') +
       '<div class="lc-acts"><button class="btn btn-secondary" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy number</button>' +
         (S.readOnly ? '' : '<button class="btn btn-secondary" data-act="walletedit" data-arg="' + esc(c.id) + '">' + icon('pencil') + 'Edit</button>') + '</div>' +
-      (WALLET_PAGES[c.prog] ? '<a class="link sm lc-wallet" href="' + WALLET_PAGES[c.prog] + '" target="_blank" rel="noopener" aria-label="' + (isIOS() ? 'Add to Apple Wallet' : 'Add to Google Wallet') + ', on the ' + esc(walletName(c)) + ' site">' + (isIOS() ? 'Add to Apple Wallet' : 'Add to Google Wallet') + '</a>' : '') +
       '<button class="btn btn-primary btn-block" data-act="dlgclose">Done</button></div>';
   }
-  /* Programs with their own way into Apple Wallet and Google Wallet: their official page, which takes it from there. */
-  const WALLET_PAGES = { everyday: 'https://www.everyday.com.au/iphone' };
   /* Scan mode: the barcode as big as it goes on a white screen, which reads best on a checkout scanner. A web app can't
      turn the brightness up, so it says how, and keeps the screen from dimming or locking while it's open. */
   function walletScan(d) {
