@@ -73,6 +73,8 @@
     up: '<path d="M12 19V6M6 11.5 12 5.5l6 6"/>',
     sort: '<path d="M8 19V5M4.5 8.5 8 5l3.5 3.5"/><path d="M16 5v14M12.5 15.5 16 19l3.5-3.5"/>',
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7"/>',
+    sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/>',
     camera: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.6"/>',
     image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16.5 15 11l-8 8.5"/>',
     pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -86,6 +88,10 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-06-4', date: '2026-12-06', pilot: 'wallet', title: 'Scan mode', items: [
+      ['scan', 'Scan mode.', 'At the checkout, tap a loyalty card\'s barcode. It fills the screen with white, which scanners read best, and the screen stays on until you tap Done. Turn your brightness up from Control Centre if it\'s dim.'],
+      ['tag', 'Everyday Rewards in Apple Wallet.', 'An Everyday Rewards card now has an Add to Apple Wallet link. It opens Woolworths\' own page, which puts the card in your Wallet.']
+    ] },
     { id: '2026-12-06-3', date: '2026-12-06', title: 'Sharper photos', items: [
       ['camera', 'Sharper photos.', 'Photos now save at twice the size, so the one of you turning round while the app opens is sharp instead of blocky. Go to Settings, then Profiles, and pick your photo again from Photos. It only takes a moment, once each.']
     ] },
@@ -1046,6 +1052,7 @@
     root.classList.toggle('from-l', entering && S.enterDirNow < 0);
     root.style.setProperty('--enter', (entering ? -Math.round(since) : 0) + 'ms');
     root.innerHTML = html;
+    scanAwake();
     runCounts();
     outStripKeep();
     if (S.dialog && !S.dialog.focused) {
@@ -4300,17 +4307,40 @@
     if (!c) return '<h2 id="dlgT">That card\'s gone</h2><p class="muted">It may have been removed on the other phone.</p><div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">OK</button></div>';
     const svg = barcodeSvg(c.num, walletFmt(c));
     return '<div class="lc-sheet" data-swipe="walletstep"><h2 id="dlgT" class="sr">' + esc(walletName(c)) + '</h2>' + walletFace(C, c, 'div', ' aria-hidden="true"').replace(/ id="lcPrev\w+"/g, '') +
-      (svg ? '<div class="lc-code">' + svg + '</div>' : '') +
+      (svg ? '<button type="button" class="lc-code" data-act="walletscan" data-arg="' + esc(c.id) + '" aria-label="Scan mode: the barcode on a bright white screen">' + svg + '<span class="lc-code-k">' + icon('scan') + 'Tap for scan mode</span></button>' : '') +
       '<p class="lc-num" id="lcNum">' + esc(walletGroups(c.num)) + '</p>' +
       (c.note ? '<p class="lc-note">' + esc(c.note) + '</p>' : '') +
-      '<p class="lc-tip">' + (svg ? 'Won\'t scan? Turn your screen brightness up, or read out the number.' : 'Read out or copy the number when you book or pay.') + '</p>' +
+      '<p class="lc-tip">' + (svg ? 'Scan mode fills the screen with white and keeps it on. Still won\'t scan? Read out the number.' : 'Read out or copy the number when you book or pay.') + '</p>' +
       (n > 1 ? '<div class="op-nav lc-nav"><button type="button" class="op-step" data-act="walletstep" data-arg="-1" aria-label="Previous card"' + (i > 0 ? '' : ' disabled') + '>' + icon('left') + '<span>Previous</span></button>' +
         '<span class="op-pos" aria-live="polite">' + (i + 1) + ' of ' + n + '</span>' +
         '<button type="button" class="op-step" data-act="walletstep" data-arg="1" aria-label="Next card"' + (i < n - 1 ? '' : ' disabled') + '><span>Next</span>' + icon('right') + '</button></div>' : '') +
       '<div class="lc-acts"><button class="btn btn-secondary" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy number</button>' +
         (S.readOnly ? '' : '<button class="btn btn-secondary" data-act="walletedit" data-arg="' + esc(c.id) + '">' + icon('pencil') + 'Edit</button>') + '</div>' +
+      (WALLET_PAGES[c.prog] ? '<a class="link sm lc-wallet" href="' + WALLET_PAGES[c.prog] + '" target="_blank" rel="noopener" aria-label="' + (isIOS() ? 'Add to Apple Wallet' : 'Add to Google Wallet') + ', on the ' + esc(walletName(c)) + ' site">' + (isIOS() ? 'Add to Apple Wallet' : 'Add to Google Wallet') + '</a>' : '') +
       '<button class="btn btn-primary btn-block" data-act="dlgclose">Done</button></div>';
   }
+  /* Programs with their own way into Apple Wallet and Google Wallet: their official page, which takes it from there. */
+  const WALLET_PAGES = { everyday: 'https://www.everyday.com.au/iphone' };
+  /* Scan mode: the barcode as big as it goes on a white screen, which reads best on a checkout scanner. A web app can't
+     turn the brightness up, so it says how, and keeps the screen from dimming or locking while it's open. */
+  function walletScan(d) {
+    const C = cfg(), c = C.wallet.filter((x) => x.id === d.id)[0], svg = c ? barcodeSvg(c.num, walletFmt(c)) : '';
+    if (!c || !svg) return '<div class="scan-in"><h2 id="dlgT">That card\'s gone</h2><button class="btn btn-primary btn-block" data-act="dlgclose">Done</button></div>';
+    return '<div class="scan-in"><h2 id="dlgT" class="scan-name">' + esc(walletName(c)) + '</h2><p class="scan-who">' + esc(c.who === 'both' ? 'Both of us' : poss(walletOwner(C, c.who))) + '</p>' +
+      '<div class="scan-code">' + svg + '</div><p class="scan-num">' + esc(walletGroups(c.num)) + '</p>' +
+      '<p class="scan-tip">' + icon('sun') + (isIOS() ? 'Screen dim? Swipe down from the top right corner and drag the sun all the way up.' : 'Screen dim? Pull down from the top of the screen and slide the brightness all the way up.') + '</p>' +
+      '<button class="btn btn-primary btn-block scan-done" data-act="dlgclose">Done</button></div>';
+  }
+  let scanLock = null;
+  function scanAwake() {
+    const want = !!(S.dialog && S.dialog.type === 'walletscan') && document.visibilityState === 'visible';
+    if (want && !scanLock && navigator.wakeLock && navigator.wakeLock.request) {
+      scanLock = 'asking';
+      navigator.wakeLock.request('screen').then((l) => { scanLock = l; l.addEventListener('release', () => { if (scanLock === l) scanLock = null; }); if (!(S.dialog && S.dialog.type === 'walletscan')) { l.release(); scanLock = null; } },
+        () => { scanLock = null; });
+    } else if (!want && scanLock && scanLock !== 'asking') { const l = scanLock; scanLock = null; l.release().catch(noop); }
+  }
+  document.addEventListener('visibilitychange', () => scanAwake());
   /* The My cards shortcut, once the cards have loaded: the card at the front of the stack (this phone's own, when
      there is one) opens ready to scan. With none saved, Deals just opens, with the cards at the top. */
   function cardsPending() {
@@ -5583,6 +5613,8 @@
   /* ---------- dialogs ---------- */
   function openDialog(d) { S.dialog = d; render(); }
   function closeDialog() {
+    /* Scan mode closes back to the card it came from. */
+    if (S.dialog && S.dialog.type === 'walletscan') { S.dialog = { type: 'wallet', id: S.dialog.id }; render(); return; }
     if (S.dialog && S.dialog.type === 'news' && !S.dialog.preview) markNewsSeen(S.dialog.id);
     S.dialog = S.dialog && S.dialog.back ? (typeof S.dialog.back === 'object' ? { type: S.dialog.back.type, key: S.dialog.back.key } : { type: S.dialog.back }) : null;
     render();
@@ -5634,6 +5666,8 @@
       body = billsDialog(d);
     } else if (d.type === 'wallet') {
       body = walletDialog(d);
+    } else if (d.type === 'walletscan') {
+      return '<div class="dialog scan" role="dialog" aria-modal="true" aria-labelledby="dlgT">' + walletScan(d) + '</div>';
     } else if (d.type === 'walletedit') {
       body = walletEditDialog(d);
     } else if (d.type === 'sale') {
@@ -6022,6 +6056,7 @@
     },
     walletwho: (w) => { const d = S.dialog; if (d && d.type === 'walletedit' && ['a', 'b', 'both'].indexOf(w) >= 0) { d.form.who = w; render(); } },
     walletdel: (id) => { const C = cfg(), c = C.wallet.filter((x) => x.id === id)[0]; upsert('hh/settings', { wallet: C.wallet.filter((x) => x.id !== id) }, defaults()).then((ok) => { if (ok && c) toast('Removed ' + walletName(c)); }); closeDialog(); },
+    walletscan: (id) => { if (cfg().wallet.some((x) => x.id === id)) { S.dialog = { type: 'walletscan', id }; render(); } },
     walletcopy: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) copyText(c.num, 'Copied the ' + walletName(c) + ' number'); },
     billsopen: () => openDialog({ type: 'bills', form: { name: '', amount: '', every: 'quarter', from: '' }, error: null }),
     billadd: () => {

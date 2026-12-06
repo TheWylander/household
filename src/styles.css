@@ -1483,3 +1483,24 @@ html.xmas .col-tip { color: #1C2A20; }
 /* Page titles keep the festive font, but a small title stays small, so "Add a spend" sits on one line */
 html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
 .photo-soft { margin-top: 12px; }
+
+/* ---------- loyalty cards: scan mode ---------- */
+.lc-code { display: block; width: 100%; font: inherit; color: #1C2A20; text-align: center; cursor: pointer; }
+.lc-code-k { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 800; color: #3B4A40; }
+.lc-code-k .ic { width: 16px; height: 16px; }
+.lc-wallet { display: flex; justify-content: center; width: 100%; margin-top: 6px; }
+/* A plain white screen, nothing festive: it's there to be read by a scanner. */
+.dialog.scan, html.xmas .dialog.scan { left: 0; right: 0; top: 0; bottom: 0; transform: none; width: auto; max-width: none; max-height: none; z-index: 70; margin: 0;
+  border: 0; border-radius: 0; box-shadow: none; background: #FFFFFF; color: #111111; display: flex; align-items: center; justify-content: center;
+  padding: calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom)); }
+.dialog.scan::before, .dialog.scan::after { display: none; }
+.scan-in { width: 100%; max-width: 520px; text-align: center; }
+.dialog.scan h2#dlgT, html.xmas .dialog.scan h2#dlgT { font: 800 22px/1.2 var(--display); color: #111111; margin: 0; letter-spacing: 0; }
+.dialog.scan .scan-who { margin: 4px 0 0; font-size: 15px; font-weight: 700; color: #444444; }
+.scan-code { margin: 28px -6px 0; padding: 0 12px; background: #FFFFFF; }
+.scan-code .lc-bars { width: 100%; height: min(34vh, 220px); }
+.scan-num { margin: 14px 0 0; font-size: 30px; font-weight: 800; letter-spacing: .08em; color: #111111; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scan-tip { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 26px auto 0; max-width: 340px; font-size: 14px; line-height: 1.4; color: #444444; text-align: left; }
+.scan-tip .ic { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.dialog.scan .scan-done { margin-top: 26px; background: #111111; color: #FFFFFF; border-color: #111111; box-shadow: none; }
+.dialog.scan .scan-done::before { display: none; }

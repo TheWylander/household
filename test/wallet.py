@@ -1,5 +1,6 @@
 """Loyalty cards on Deals: add them, see whose each is, open one to show a barcode that really scans (checked by
 decoding a screenshot of it), copy the number, edit, remove, and the mistakes it catches."""
+import json
 import pathlib
 import subprocess
 import sys
@@ -30,6 +31,12 @@ def check(cond, msg):
     print(('ok   ' if cond else 'FAIL ') + msg)
     if not cond:
         failures.append(msg)
+
+
+def run(page, a, arg=None):
+    """An action by its name, wherever its button lives (even behind an open sheet)."""
+    page.evaluate("([a, v]) => { const b = document.createElement('button'); b.setAttribute('data-act', a); if (v !== null) b.setAttribute('data-arg', v); document.getElementById('app').appendChild(b); b.click(); }", [a, arg])
+    page.wait_for_timeout(250)
 
 
 def act(page, a, arg=None):
@@ -185,6 +192,32 @@ try:
         a.wait_for_timeout(200)
         check(a.inner_text('.dialog .op-pos') == pos, 'a swipe to the right goes back to the card before: ' + a.inner_text('.dialog .op-pos'))
         a.screenshot(path=str(SHOTS / 'wallet04-sheet.png'))
+
+        # scan mode: tap the barcode for a white screen that stays on, and back to the same card
+        a.evaluate('''() => { window.__locks = []; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: (t) => {
+          const l = { type: t, released: false, release() { this.released = true; return Promise.resolve(); }, addEventListener() {} }; window.__locks.push(l); return Promise.resolve(l); } } }); }''')
+        run(a, 'walletshow', everyday)
+        wl = a.locator('.dialog .lc-wallet')
+        check(wl.count() == 1 and wl.get_attribute('href') == 'https://www.everyday.com.au/iphone' and wl.get_attribute('target') == '_blank' and wl.inner_text().strip() in ('Add to Apple Wallet', 'Add to Google Wallet'),
+              "an Everyday Rewards card links to Woolworths' own Add to Wallet page: " + (wl.inner_text() if wl.count() else 'none'))
+        a.locator('.dialog [data-act="walletscan"]').click(); a.wait_for_timeout(300)
+        sc = a.evaluate('''() => { const d = document.querySelector('.dialog.scan'), b = d && d.querySelector('.lc-bars'), r = d && d.getBoundingClientRect();
+          return d && { bg: getComputedStyle(d).backgroundColor, full: Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, bars: b ? b.getBoundingClientRect().width / innerWidth : 0,
+            name: d.querySelector('#dlgT').textContent, num: d.querySelector('.scan-num').textContent, lights: d.querySelectorAll('.lights, .dlg-garland').length,
+            inert: document.querySelector('main.main').inert, locks: window.__locks.length, held: window.__locks.filter((l) => !l.released).length }; }''')
+        check(sc and sc['bg'] == 'rgb(255, 255, 255)' and sc['full'] and sc['bars'] >= 0.85 and sc['name'] == 'Everyday Rewards' and sc['num'] == '9355 0000 0001 9' and sc['lights'] == 0,
+              'scan mode fills the whole screen with white, the barcode at least 85% of its width and the number in big type, no Christmas lights: ' + json.dumps(sc))
+        check(sc and sc['locks'] == 1 and sc['held'] == 1 and sc['inert'], 'and asks the phone to keep the screen on: ' + json.dumps(sc))
+        a.screenshot(path=str(SHOTS / 'wallet05-scan.png'))
+        a.locator('.dialog.scan [data-act="dlgclose"]').click(); a.wait_for_timeout(300)
+        check(a.locator('.dialog .lc-sheet').count() == 1 and a.locator('.dialog .lc-name').inner_text() == 'Everyday Rewards' and a.evaluate('window.__locks.every((l) => l.released)'),
+              'Done goes back to the same card, and lets the screen sleep again')
+        a.locator('.dialog [data-act="walletscan"]').click(); a.wait_for_timeout(250); a.keyboard.press('Escape'); a.wait_for_timeout(250)
+        check(a.locator('.dialog .lc-sheet').count() == 1 and a.locator('.dialog.scan').count() == 0, 'Escape does the same')
+        other_id = [c['id'] for c in w if c['prog'] != 'everyday' and c['prog'] in ('flybuys', 'mydans', 'other')][0]
+        run(a, 'walletshow', other_id)
+        check(a.locator('.dialog .lc-wallet').count() == 0, 'cards without an official Wallet page get no link')
+        run(a, 'walletshow', everyday)
         act(a, 'walletcopy', everyday); a.wait_for_timeout(200)
         check(a.evaluate('window.__copied') == '9355000000019', 'Copy puts the number on the clipboard')
         act(a, 'walletedit', everyday)
