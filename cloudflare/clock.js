@@ -11,13 +11,13 @@ const JOBS = {
   '7 8 * * *': [['notify.yml', { mode: 'all' }]],     // about 7pm: the evening pop-ups (and on Wednesday, specials posted late)
   '11 13 * * *': [['season.yml']]                     // just after midnight: Christmas icons on or off
 };
-export function jobsFor(cron, when) {
+function jobsFor(cron, when) {
   const list = (JOBS[cron] || []).slice();
   // Wednesday evening in Sydney is Wednesday 08:07 UTC: check for a late half-price list too.
   if (cron === '7 8 * * *' && when.getUTCDay() === 3) list.unshift(['deals.yml']);
   return list;
 }
-export async function run(cron, when, token, fetcher) {
+async function run(cron, when, token, fetcher) {
   const out = [];
   for (const [file, inputs] of jobsFor(cron, when)) {
     const r = await fetcher('https://api.github.com/repos/' + REPO + '/actions/workflows/' + file + '/dispatches', {
@@ -36,5 +36,7 @@ export default {
     ctx.waitUntil(run(event.cron, new Date(event.scheduledTime), env.GH_TOKEN, fetch).then((r) => console.log(r.join(', '))));
   },
   // Nothing to see on the web: this Worker only runs on its schedule.
-  async fetch() { return new Response('Not found', { status: 404 }); }
+  async fetch() { return new Response('Not found', { status: 404 }); },
+  // For the tests.
+  jobsFor, run
 };

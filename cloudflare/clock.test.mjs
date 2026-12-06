@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { jobsFor, run } from './clock.js';
+import clock from './clock.js';
+const { jobsFor, run } = clock;
 const wed = new Date('2026-12-09T08:07:00Z'), thu = new Date('2026-12-10T08:07:00Z');
 assert.deepEqual(jobsFor('37 20 * * *', thu).map((j) => j[0]), ['notify.yml']);
 assert.deepEqual(jobsFor('7 8 * * *', wed).map((j) => j[0]), ['deals.yml', 'notify.yml'], 'Wednesday evening also checks the specials');
