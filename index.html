@@ -1523,6 +1523,19 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
 .dialog.scan .scan-done { margin-top: 26px; background: #111111; color: #FFFFFF; border-color: #111111; box-shadow: none; }
 .dialog.scan .scan-done::before { display: none; }
 
+/* ---------- loyalty cards: colours ---------- */
+.lc-cols { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-bottom: 10px; }
+#lcColRow .field-hint { margin-top: 0; }
+.lc-sw { position: relative; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--ink); background: var(--sw); display: grid; place-items: center; padding: 0; cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
+.lc-sw .ic { width: 20px; height: 20px; stroke-width: 3; }
+.lc-sw[aria-pressed="true"], .lc-sw.any.on { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--text); }
+.lc-sw.own::after { content: ''; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--marigold); border: 2px solid var(--ink); }
+.lc-sw.any { background: conic-gradient(#C8102E, #F2A900, #00843D, #0057B8, #D6246E, #C8102E); color: #fff; font-weight: 800; font-size: 20px; }
+.lc-sw.any.on { background: var(--sw); }
+.lc-sw.any span { text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.lc-sw.any input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+.lc-sw:focus-visible, .lc-sw.any:focus-within { outline: 3px solid var(--hi); outline-offset: 2px; }
+
 </style>
 </head>
 <body>
@@ -2233,6 +2246,10 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-06-5', date: '2026-12-06', pilot: 'wallet', title: 'Card colours', items: [
+      ['tag', 'Card colours.', 'Each loyalty card now has a colour row. It starts in the brand\'s own colour, and you can pick another, or any colour at all.'],
+      ['star', 'Brand colours found for you.', 'Add Another card and type its name, like Boost Juice: the app asks Gemini for that brand\'s colour and the card turns it. Only the name is sent, never the number.']
+    ] },
     { id: '2026-12-06-4', date: '2026-12-06', pilot: 'wallet', title: 'Scan mode', items: [
       ['scan', 'Scan mode.', 'At the checkout, tap a loyalty card\'s barcode. It fills the screen with white, which scanners read best, and the screen stays on until you tap Done. Turn your brightness up from Control Centre if it\'s dim.'],
       ['tag', 'Everyday Rewards in Apple Wallet.', 'An Everyday Rewards card now has an Add to Apple Wallet link. It opens Woolworths\' own page, which puts the card in your Wallet.']
@@ -2376,6 +2393,27 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
     mecca: ['Beauty Loop', '#1C1C1C', 'MECCA'], sephora: ['Beauty Pass', '#3C2A5C', 'Sephora'], ikea: ['IKEA Family', '#1A55A0', ''],
     myer: ['MYER one', '#2B2B2B', ''], accor: ['ALL Accor', '#22376B', ''], other: ['Other', '#4A5550', '']
   };
+  /* The Card list, in groups. Any other brand goes under Another card, where its colour is looked up as its name is typed. */
+  const LOY_GROUPS = [['Shopping', ['everyday', 'flybuys', 'mydans', 'priceline', 'chemist', 'ikea', 'myer']], ['Travel', ['qantas', 'velocity', 'asiamiles', 'accor']],
+    ['Beauty', ['mecca', 'sephora']]];
+  /* Colours to pick from on any card, after its own brand colour. */
+  const LOY_COLS = ['#C8102E', '#E35205', '#F2A900', '#00843D', '#007A87', '#0057B8', '#3C2A5C', '#D6246E', '#6B4226', '#1C1C1C'];
+  const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
+  /* A card's own colour if one was picked, else its brand's (a name typed under Another card is matched to a brand). */
+  function walletBrand(c) {
+    if (c.prog !== 'other') return c.prog;
+    const n = String(c.name || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (n.length < 3) return 'other';
+    return Object.keys(LOYALTY).filter((k) => k !== 'other' && [LOYALTY[k][0], LOYALTY[k][2]].some((x) => {
+      const m = String(x).toLowerCase().replace(/[^a-z0-9]/g, ''); return m && (m.indexOf(n) === 0 || n.indexOf(m) === 0); }))[0] || 'other';
+  }
+  const walletCol = (c) => (HEX_RE.test(c.col || '') ? c.col : LOYALTY[walletBrand(c)][1]);
+  /* Dark words on a light card, white on a dark one. */
+  function inkOn(hex) {
+    const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)));
+    const L = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    return (1.05 / (L + 0.05)) >= (L + 0.05) / 0.0607 ? '#FFFFFF' : '#1C2A20';
+  }
   const LOY_NUM_ONLY = { qantas: 1, velocity: 1, asiamiles: 1, accor: 1 };
   const WALLET_FMT = { auto: 'Barcode', code128: 'Barcode (Code 128)', ean13: 'Barcode (EAN-13)', none: 'Just the number' };
   const PILOTS = { insights: 'Insights and budgets', out: 'What\'s on in Sydney', wallet: 'Loyalty cards' };
@@ -2424,7 +2462,8 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
       /* Loyalty cards: the program, the number (letters and digits only), whose it is and how to show it. */
       wallet: Array.isArray(s.wallet) ? s.wallet.filter((c) => c && typeof c === 'object' && typeof c.id === 'string' && typeof c.num === 'string' && /^[A-Za-z0-9]{4,30}$/.test(c.num))
         .slice(0, 40).map((c) => ({ id: c.id.slice(0, 20), prog: LOYALTY[c.prog] ? c.prog : 'other', name: String(c.name || '').slice(0, 30), num: c.num,
-          who: ['a', 'b', 'both'].indexOf(c.who) >= 0 ? c.who : 'both', fmt: WALLET_FMT[c.fmt] ? c.fmt : 'auto', note: String(c.note || '').slice(0, 80) })) : [],
+          who: ['a', 'b', 'both'].indexOf(c.who) >= 0 ? c.who : 'both', fmt: WALLET_FMT[c.fmt] ? c.fmt : 'auto', note: String(c.note || '').slice(0, 80),
+          col: HEX_RE.test(c.col || '') ? c.col.toUpperCase() : '' })) : [],
       remember: s.remember !== false,
       scheme: SCHEMES[s.scheme] && s.scheme !== 'xmas' ? s.scheme : 'warm',
       /* The Christmas look: on for the household we started with unless switched off, off for others until switched on. */
@@ -4159,7 +4198,7 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
   /* ---------- receipts ---------- */
   /* Snap a receipt: Gemini reads the shop, date, total and each item, through Firebase AI Logic on Google's free tier.
      You check it, mark anything that's just one person's, and it saves the spends. The photo isn't kept anywhere, and
-     nothing else in the app goes to Gemini. Things that are just the payer's own are left out, since they aren't shared;
+     nothing else in the app goes to Gemini, apart from a loyalty card's brand name when its colour is looked up. Things that are just the payer's own are left out, since they aren't shared;
      things that are just the other person's are saved as a spend they owe in full. */
   const AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
   let aiLoad = null;
@@ -4200,7 +4239,7 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
   function readReceipt(data) { return aiRead(RECEIPT_PROMPT, receiptSchema(), data, 'image/jpeg'); }
   /* Tries the newest small model, and the one before it if that one isn't there. */
   function aiRead(prompt, schema, data, mime) {
-    const go = (i) => aiModel(AI_MODELS[i], schema).then((model) => model.generateContent([prompt, { inlineData: { mimeType: mime, data } }]))
+    const go = (i) => aiModel(AI_MODELS[i], schema).then((model) => model.generateContent(data ? [prompt, { inlineData: { mimeType: mime, data } }] : prompt))
       .then((r) => JSON.parse(r.response.text()), (e) => {
         const st = e && e.customErrorData && e.customErrorData.status;
         const m = String((e && e.message) || '');
@@ -6434,7 +6473,8 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
     const inner = '<span class="lc-top"><span class="lc-name"' + (tag === 'div' ? ' id="lcPrevName"' : '') + '>' + esc(c.prog === 'other' ? c.name || 'Your card' : P[0]) + '</span>' + owner + '</span>' +
       '<span class="lc-foot"><span class="lc-where">' + esc(P[2]) + '</span><span class="lc-last"' + (tag === 'div' ? ' id="lcPrevLast"' : '') + '>' +
         (last ? '<span class="sr">ending in </span><span aria-hidden="true">•••• </span>' + esc(last) : '<span aria-hidden="true">•••• ••••</span>') + '</span></span>';
-    return '<' + tag + ' class="lc-face" style="--lc:' + P[1] + '"' + (extra || '') + '>' + inner + '</' + tag + '>';
+    const col = walletCol(c);
+    return '<' + tag + ' class="lc-face" style="--lc:' + col + ';color:' + inkOn(col) + '"' + (extra || '') + '>' + inner + '</' + tag + '>';
   }
   function walletCard() {
     if (!pilot('wallet')) return '';
@@ -6510,7 +6550,76 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
     const num = String(F.num || '').replace(/[\s-]/g, '').toUpperCase();
     set('lcPrevLast', num ? '•••• ' + num.slice(-4) : '•••• ••••');
     if (F.prog === 'other') set('lcPrevName', String(F.name || '').trim() || 'Your card');
+    set('lcColHint', brandHint(F));
+    const face = document.querySelector('.lc-preview .lc-face'), col = walletCol(F);
+    if (face && face.style.getPropertyValue('--lc') !== col) { face.style.setProperty('--lc', col); face.style.color = inkOn(col); }
+    const own = document.querySelector('.lc-sw.own');
+    if (own && F.prog === 'other' && !HEX_RE.test(F.col || '')) { const k = walletBrand(F), c2 = LOYALTY[k][1]; own.style.setProperty('--sw', c2); own.setAttribute('aria-label', k === 'other' ? 'Plain' : LOYALTY[k][0] + ' colour'); }
     set('lcHint', walletHint(F));
+  }
+  /* A brand that isn't in our list: Gemini is asked for its colour as soon as the name is typed (only the name goes,
+     never the number). Kept on this phone so the same name isn't asked twice, and saved with the card for the other phone. */
+  const BRAND_ASK = 'Give the main brand colour of the Australian brand or loyalty program named below, as people know it from its logo, app or card. ' +
+    'Answer with its proper name and the colour as a hex code. If you don\'t know this brand, or aren\'t sure of its colour, say so.\nBrand: ';
+  const BRAND_SCHEMA = { type: 'object', properties: { known: { type: 'boolean', description: 'True only if you know this brand and are sure of its main colour.' },
+    brand: { type: 'string', description: 'The brand\'s proper name.' }, hex: { type: 'string', description: 'The main brand colour, like #C8102E.' } }, required: ['known', 'brand', 'hex'] };
+  const BRAND_CACHE = 'hh.brandCols';
+  const brandKey = (n) => String(n || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  let brandTimer = 0;
+  function brandLookup() {
+    clearTimeout(brandTimer);
+    const d = S.dialog, F = d && d.type === 'walletedit' ? d.form : null;
+    if (!F || F.prog !== 'other' || walletBrand(F) !== 'other' || (F.col && F.colFrom !== 'ai')) return;
+    const k = brandKey(F.name);
+    if (k.length < 3) { if (F.colFrom === 'ai') { F.col = ''; F.colFrom = ''; } F.look = null; walletColPatch(); return; }
+    let cache = {};
+    try { cache = JSON.parse(lsGet(BRAND_CACHE) || '{}') || {}; } catch (e) { cache = {}; }
+    const use = (r) => {
+      if (S.dialog !== d || brandKey(F.name) !== k) return;
+      F.look = r && HEX_RE.test(r.hex || '') ? { state: 'found', brand: r.brand } : { state: 'none' };
+      if (F.look.state === 'found') { F.col = r.hex.toUpperCase(); F.colFrom = 'ai'; } else if (F.colFrom === 'ai') { F.col = ''; F.colFrom = ''; }
+      walletColPatch();
+    };
+    if (cache[k] !== undefined) { use(cache[k]); return; }
+    if (!snapReady()) return;
+    brandTimer = setTimeout(() => {
+      F.look = { state: 'asking' }; walletColPatch();
+      aiRead(BRAND_ASK + String(F.name).trim().slice(0, 30), BRAND_SCHEMA).then((r) => {
+        const v = r && r.known && HEX_RE.test(String(r.hex || '').trim()) ? { hex: String(r.hex).trim().toUpperCase(), brand: String(r.brand || '').slice(0, 40) } : null;
+        try { cache = JSON.parse(lsGet(BRAND_CACHE) || '{}') || {}; const ks = Object.keys(cache); if (ks.length > 60) delete cache[ks[0]]; cache[k] = v; lsSet(BRAND_CACHE, JSON.stringify(cache)); } catch (e) { /* storage off */ }
+        use(v);
+      }, () => { if (S.dialog === d && brandKey(F.name) === k) { F.look = { state: 'off' }; walletColPatch(); } });
+    }, window.HH_BRAND_WAIT != null ? Number(window.HH_BRAND_WAIT) : 700);
+  }
+  /* Redraws just the colour row and the preview, so the name field being typed in is left alone. */
+  function walletColPatch() {
+    const d = S.dialog, row = document.getElementById('lcColRow');
+    if (!d || d.type !== 'walletedit') return;
+    if (row) row.outerHTML = walletColRow(d.form);
+    walletPreview();
+  }
+  function brandHint(F) {
+    const b = walletBrand(F), L = F.look || {};
+    if (b !== 'other') return 'The first one is ' + LOYALTY[b][0] + '\'s own colour.';
+    if (F.prog !== 'other') return '';
+    if (L.state === 'asking') return 'Looking up ' + String(F.name).trim() + '\'s colour…';
+    if (L.state === 'found' && F.colFrom === 'ai') return 'Found ' + (L.brand || String(F.name).trim()) + '\'s colour. Not quite right? Pick another.';
+    if (L.state === 'none') return 'Couldn\'t find that brand\'s colour. Pick one.';
+    if (L.state === 'off') return 'Couldn\'t look it up just now. Pick a colour.';
+    return 'Type the card\'s name and its brand colour comes up.';
+  }
+  /* The colour row: the brand's own colour first, then a few more, then any colour at all. */
+  function walletColRow(F) {
+    const b = walletBrand(F), cur = HEX_RE.test(F.col || '') ? F.col.toUpperCase() : '', found = F.colFrom === 'ai' && cur;
+    /* A colour Gemini found sits first, as the brand's own. */
+    const own = found ? cur : LOYALTY[b][1];
+    const sw = (hex, label, on, extra) => '<button type="button" class="lc-sw' + (extra || '') + '" data-act="walletcol" data-arg="' + hex + '" aria-pressed="' + on + '" aria-label="' + esc(label) + '" style="--sw:' + (hex || own) + ';color:' + inkOn(hex || own) + '">' + (on ? icon('check') : '') + '</button>';
+    const any = cur && LOY_COLS.indexOf(cur) < 0 && cur !== own.toUpperCase();
+    return '<fieldset class="field" id="lcColRow"><legend>Colour</legend><div class="lc-cols">' +
+      sw(found ? cur : '', found ? (F.look && F.look.brand ? F.look.brand : 'Brand') + ' colour' : b === 'other' ? 'Plain' : LOYALTY[b][0] + ' colour', !cur || cur === own.toUpperCase(), ' own') +
+      LOY_COLS.filter((h) => h !== own.toUpperCase()).map((h) => sw(h, 'Colour ' + h, cur === h)).join('') +
+      '<label class="lc-sw any' + (any ? ' on' : '') + '"' + (any ? ' style="--sw:' + cur + '"' : '') + '><input type="color" id="lcColAny" data-change="walletcolany" value="' + (cur || own) + '" aria-label="Any colour">' + (any ? icon('check') : '<span aria-hidden="true">+</span>') + '</label>' +
+      '</div><p class="field-hint" id="lcColHint" role="status">' + esc(brandHint(F)) + '</p></fieldset>';
   }
   function walletEditDialog(d) {
     const C = cfg(), F = d.form, E = d.error || {};
@@ -6520,11 +6629,13 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
     return '<h2 id="dlgT">' + (F.id ? 'Edit card' : 'Add a card') + '</h2>' +
       '<div class="lc-preview">' + walletFace(C, F, 'div', ' aria-hidden="true"') + '</div>' +
       '<label class="field"><span>Card</span><select class="input" id="lcProg" data-bind="dialog.form.prog" data-change="walletprog">' +
-        Object.keys(LOYALTY).map((k) => opt(k, k === 'other' ? 'Another card' : LOYALTY[k][0], F.prog === k)).join('') + '</select></label>' +
+        LOY_GROUPS.map((g) => '<optgroup label="' + esc(g[0]) + '">' + g[1].filter((k) => LOYALTY[k]).map((k) => opt(k, LOYALTY[k][0], F.prog === k)).join('') + '</optgroup>').join('') +
+        opt('other', 'Another card', F.prog === 'other') + '</select></label>' +
       (F.prog === 'other' ? '<label class="field"><span>Name</span><input class="input" id="lcName" maxlength="30" placeholder="Like Boost Juice" autocomplete="off" data-bind="dialog.form.name" data-input="walletform" value="' + esc(F.name) + '"' + bad('name') + '></label>' + err('name') : '') +
       '<label class="field"><span>Card number</span><input class="input lc-in" id="lcNumIn" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"' +
         (F.prog === 'other' ? '' : ' inputmode="numeric"') + ' placeholder="As it\'s printed on the card" data-bind="dialog.form.num" data-input="walletform" value="' + esc(F.num) + '"' + bad('num') + '></label>' +
       (E.f === 'num' ? err('num') : '<p class="field-hint" id="lcHint" role="status">' + esc(walletHint(F)) + '</p>') +
+      walletColRow(F) +
       '<fieldset class="field"><legend>Whose card</legend><div class="seg seg3">' + ['a', 'b', 'both'].map((w) => segBtn('walletwho', w, F.who === w, w === 'both' ? 'Both of us' : walletOwner(C, w), w === 'both' ? null : w)).join('') + '</div></fieldset>' +
       '<label class="field"><span>Show it as</span><select class="input" id="lcFmt" data-bind="dialog.form.fmt" data-change="walletfmt">' + Object.keys(WALLET_FMT).map((k) => opt(k, WALLET_FMT[k], F.fmt === k)).join('') + '</select></label>' +
       '<label class="field"><span>Note <span class="k">(optional)</span></span><input class="input" id="lcNote" maxlength="80" placeholder="Like: linked to Qantas" autocomplete="off" data-bind="dialog.form.note" value="' + esc(F.note) + '"></label>' +
@@ -6542,7 +6653,8 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
     if (fmt === 'ean13' && !ean13Ok(num)) return err('num', 'That isn\'t an EAN-13 number. Choose Barcode under Show it as and the app picks the right type.');
     if (C.wallet.some((c) => c.id !== F.id && c.prog === prog && c.num === num)) return err('num', 'That card\'s already saved.');
     if (!F.id && C.wallet.length >= 40) return err('all', 'That\'s the most cards this can keep. Remove one you don\'t use first.');
-    const card = { id: F.id || uid('lc'), prog, name: prog === 'other' ? name : '', num, who: ['a', 'b', 'both'].indexOf(F.who) >= 0 ? F.who : 'both', fmt, note: String(F.note || '').trim().slice(0, 80) };
+    const col = HEX_RE.test(F.col || '') ? F.col.toUpperCase() : '';
+    const card = { id: F.id || uid('lc'), prog, name: prog === 'other' ? name : '', num, col, who: ['a', 'b', 'both'].indexOf(F.who) >= 0 ? F.who : 'both', fmt, note: String(F.note || '').trim().slice(0, 80) };
     const list = F.id ? C.wallet.map((c) => (c.id === F.id ? card : c)) : C.wallet.concat([card]);
     upsert('hh/settings', { wallet: list }, defaults()).then((ok) => { if (ok) toast(F.id ? 'Card saved' : 'Added ' + walletName(card)); });
     openDialog({ type: 'wallet', id: card.id });
@@ -8201,6 +8313,7 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
     },
     walletwho: (w) => { const d = S.dialog; if (d && d.type === 'walletedit' && ['a', 'b', 'both'].indexOf(w) >= 0) { d.form.who = w; render(); } },
     walletdel: (id) => { const C = cfg(), c = C.wallet.filter((x) => x.id === id)[0]; upsert('hh/settings', { wallet: C.wallet.filter((x) => x.id !== id) }, defaults()).then((ok) => { if (ok && c) toast('Removed ' + walletName(c)); }); closeDialog(); },
+    walletcol: (hex) => { const d = S.dialog; if (d && d.type === 'walletedit') { d.form.col = HEX_RE.test(hex || '') ? hex.toUpperCase() : ''; d.form.colFrom = d.form.col ? 'you' : ''; render(); } },
     walletscan: (id) => { if (cfg().wallet.some((x) => x.id === id)) { S.dialog = { type: 'walletscan', id }; render(); } },
     walletcopy: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) copyText(c.num, 'Copied the ' + walletName(c) + ' number'); },
     billsopen: () => openDialog({ type: 'bills', form: { name: '', amount: '', every: 'quarter', from: '' }, error: null }),
@@ -8293,6 +8406,7 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
   const CHANGE = {
     /* A new card type: airline and hotel numbers show as just the number, shop cards as a barcode. */
     walletfmt: () => walletPreview(),
+    walletcolany: (el) => { const d = S.dialog; if (d && d.type === 'walletedit' && HEX_RE.test(el.value || '')) { d.form.col = el.value.toUpperCase(); d.form.colFrom = 'you'; render(); } },
     walletprog: () => { const d = S.dialog; if (d && d.type === 'walletedit' && !d.form.id) d.form.fmt = LOY_NUM_ONLY[d.form.prog] ? 'none' : 'auto'; render(); },
     adddate: (el) => {
       if (!S.add) return;
@@ -8348,7 +8462,7 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
   };
 
   const INPUT = {
-    walletform: () => walletPreview(),
+    walletform: () => { walletColPatch(); brandLookup(); },
     addgift: () => { if (S.add) updateAmount(); },
     /* Typing a name updates the "Which one are you?" buttons in place, without redrawing the field being typed in. */
     snames: () => {
