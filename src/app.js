@@ -88,6 +88,12 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-06-6', date: '2026-12-06', title: 'Undo, quicker adding, and a year to look back on', items: [
+      ['left', 'Undo.', 'Deleted something by mistake? Tap Undo on the note at the top, straight away, and it comes back just as it was.'],
+      ['plus', 'Add it again.', 'Add a spend now shows your recent spends, like Coffee $5.50. Tap one to fill in the amount, category and note, check who paid, then Save.'],
+      ['star', 'Our 2026.', 'From 1 January, Home has a look back at your year: your biggest month, where you went most, who paid and more. Tap through it like a story.'],
+      ['close', 'Easier to close.', 'Every panel that slides up now has an X at the top, and you can pull it down to close it.']
+    ] },
     { id: '2026-12-06-5', date: '2026-12-06', pilot: 'wallet', title: 'Card colours', items: [
       ['tag', 'Card colours.', 'Each loyalty card now has a colour row. It starts in the brand\'s own colour, and you can pick another, or any colour at all.'],
       ['star', 'Brand colours found for you.', 'Add Another card and type its name, like Boost Juice: the app asks Gemini for that brand\'s colour and the card turns it. Only the name is sent, never the number.']
@@ -1078,13 +1084,16 @@
     root.classList.toggle('from-l', entering && S.enterDirNow < 0);
     root.style.setProperty('--enter', (entering ? -Math.round(since) : 0) + 'ms');
     root.innerHTML = html;
+    sheetHooks();
     scanAwake();
     runCounts();
     outStripKeep();
     if (S.dialog && !S.dialog.focused) {
       S.dialog.focused = true;
-      const f = root.querySelector('.dialog input:not([type="file"]), .dialog textarea') || root.querySelector('.dialog .btn-primary, .dialog .btn-danger, .dialog .op-close');
-      if (f) f.focus();
+      const f = root.querySelector('.dialog input:not([type="file"]), .dialog textarea') || root.querySelector('.dialog .btn-primary, .dialog .btn-danger, .dialog .op-close, .ystory .ys-next');
+      /* A button low in a long sheet takes the focus without scrolling the sheet down to it, so the sheet opens at its
+         top, with its title, X and grabber in view. A field still scrolls into view, to type in. */
+      if (f) f.focus(f.tagName === 'BUTTON' ? { preventScroll: true } : undefined);
     } else if (key) {
       /* Not a drop-down: on iPhone, focusing one opens its picker again straight after you've picked. */
       const el = root.querySelector(key);
@@ -1527,6 +1536,9 @@
         '<p class="hero-sub">' + esc(L.periodLabel(p, t)) + ' · ' + (daysLeft === 1 ? 'last day' : daysLeft + ' days left') + '</p>' +
         (pilot('insights') ? '<div class="hero-foot"><button class="link" data-act="go" data-arg="custom">Set a monthly budget</button></div>' : '') + '</section>';
     }
+    /* All January, last year's story waits under the main card. */
+    const lastY = Number(t.slice(0, 4)) - 1;
+    if (t.slice(5, 7) === '01' && pilot('insights') && S.entries.some((e) => L.isSpend(e) && e.date.slice(0, 4) === String(lastY))) hero += storyCard(lastY, true);
     /* The greeting runs the full width, so the countdown fits on its line; the month and the two of you sit under it. */
     let out = '<header class="top home-top"><p class="eyebrow"><span class="hi">Hi ' + esc(nm(S.me)) + (cd ? ' ·' : '') + '</span>' +
       (cd ? '<span class="xmas-cd">' + icon('star') + esc(cd) + '</span>' : '') + '</p><div class="home-top-row"><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1>' +
@@ -1754,6 +1766,29 @@
     };
     S.view = 'add'; render(); window.scrollTo(0, 0);
   }
+  /* Spends the two of you add again and again: the shared spends typed in by hand over the last 60 days, one of each
+     (same note, category and amount), most used first, then the most recent. Days added up line by line and gift card
+     spends are left out, as is anything from a statement, which comes in again by itself. */
+  function recentSpends() {
+    const since = L.addDays(today(), -60), g = {};
+    S.entries.forEach((e) => {
+      if (e.kind !== 'expense' || e.status !== 'shared' || e.source !== 'manual' || e.date < since || !(e.amount > 0)) return;
+      if ((e.items && e.items.length > 1) || e.gift) return;
+      const title = String(e.title || '').trim(), cat = e.category || 'Other', key = title.toLowerCase().replace(/\s+/g, ' ') + '|' + cat + '|' + e.amount;
+      const at = e.date + '|' + String(e.createdAt || 0).padStart(15, '0'), x = g[key] || (g[key] = { key, n: 0, at: '' });
+      x.n++;
+      if (at > x.at) Object.assign(x, { at, title, category: cat, amount: e.amount });
+    });
+    return Object.keys(g).map((k) => g[k]).sort((a, b) => b.n - a.n || (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 6);
+  }
+  function againRow(A) {
+    if (A.id || A.locked) return '';
+    const list = recentSpends();
+    if (!list.length) return '';
+    return '<section class="again" aria-labelledby="againH"><h2 class="again-h" id="againH">Again</h2><div class="chips hscroll again-row">' + list.map((x) =>
+      '<button type="button" class="chip again-chip" data-act="addagain" data-arg="' + esc(x.key) + '" aria-label="' + esc((x.title || x.category) + ' ' + L.fmt(x.amount) + ', ' + x.category) + '">' +
+      '<span class="again-t">' + esc(x.title || x.category) + '</span><span class="n">' + L.fmt(x.amount) + '</span></button>').join('') + '</div></section>';
+  }
   /* The discount a gift card was last bought at, or the gift card deal on now, or 15%. */
   function giftOffDefault() {
     const last = lsGet('hh.giftOff');
@@ -1886,6 +1921,7 @@
       '<h1 class="title sm">' + (A.id ? 'Edit spend' : 'Add a spend') + '</h1>' +
       '<label class="date-chip"><span id="dateLbl">' + esc(L.fmtDay(A.date)) + '</span><input type="date" id="addDate" value="' + A.date + '" data-change="adddate" aria-label="Date of the spend"></label></header>' +
       (!A.id && snapReady() ? '<label class="btn btn-secondary btn-block file-btn snap-add">' + icon('camera') + 'Capture a receipt<input type="file" accept="image/*" data-change="rcpfile" aria-label="Capture a receipt"></label>' : '') +
+      againRow(A) +
       '<section class="amount-box" aria-live="polite"><p class="amt-total" id="amtTotal">' + L.fmt(r.ok ? r.total : 0) + '</p><p class="amt-expr" id="amtExpr">' + esc(exprLine(A, r)) + '</p></section>' +
       (A.locked ? '<p class="hint" style="text-align:center;margin:-6px 0 16px">' + esc(A.orig.parts ? A.orig.parts.map((x) => nm(x.payer) + ' ' + L.fmt(x.amount)).join(', ') : '') + '</p>' : keypad()) +
       linesCard(A) +
@@ -2612,8 +2648,9 @@
     if (read) read.innerHTML = S.pace.def;
   }
 
-  function insYearData() {
-    const t = today(), y = Number(t.slice(0, 4)) + S.insYearOff;
+  /* The year Insights is showing, or any year asked for (Our year uses the same sums). */
+  function insYearData(yr) {
+    const t = today(), y = yr != null ? Number(yr) : Number(t.slice(0, 4)) + S.insYearOff;
     let p0 = L.periodFor(y + '-01-01', cfg().resetDay);
     if (p0.start < y + '-01-01') p0 = L.shiftPeriod(p0, 1);
     const ps = [];
@@ -2643,6 +2680,7 @@
     out += '<section class="hero"><span class="blob" aria-hidden="true"></span><p class="hero-k">Shared spend</p><p class="hero-v" data-count="' + total + '" data-ck="insy-' + Y.y + '">' + L.fmtRound(total) + '</p>' +
       '<p class="hero-sub">' + list.length + (list.length === 1 ? ' spend' : ' spends') + ' in ' + Y.y + (curYear ? ' so far' : '') + '</p></section>';
     if (!list.length) return out + '<section class="card empty"><h2>Nothing shared yet</h2><p>Spends from ' + Y.y + ' will show up here.</p></section>';
+    if (Y.range.end < t) out += storyCard(Y.y, false);
     const basis = done.length ? done : started, avgM = Math.round(basis.reduce((a, m) => a + m.total, 0) / basis.length), useB = C.budget > 0;
     let k2;
     if (useB && done.length) {
@@ -2775,16 +2813,20 @@
       '<div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">Done</button></div>';
     return h;
   }
-  function whoPaidCard(list) {
-    const C = cfg(), paid = { a: 0, b: 0 };
+  function paidBy(list) {
+    const paid = { a: 0, b: 0 };
     list.forEach((e) => { paid.a += (e.paid && e.paid.a) || 0; paid.b += (e.paid && e.paid.b) || 0; });
+    return paid;
+  }
+  function whoPaidCard(list) {
+    const C = cfg(), paid = paidBy(list);
     const pmax = Math.max(1, paid.a, paid.b), sum = paid.a + paid.b || 1;
     return '<section class="card"><div class="card-head"><h2>Who paid</h2></div>' + ['a', 'b'].map((x) => '<div class="hbar"><div class="hbar-top"><span>' + esc(nm(x)) + '</span><span>' + L.fmt(paid[x]) + ' <span class="muted">' + Math.round(paid[x] / sum * 100) + '%</span></span></div>' +
       '<div class="hbar-track" aria-hidden="true"><span class="hbar-fill" style="width:' + Math.max(paid[x] ? 2 : 0, Math.round(paid[x] / pmax * 100)) + '%;background:' + colOf(x).main + '"></span></div></div>').join('') +
       '<p class="hint">Each of you owes ' + C.splitA + '/' + (100 - C.splitA) + ' unless you set a custom split. The balance on Home keeps track.</p></section>';
   }
   /* Places you keep going back to: names seen at least twice, most visits first. */
-  function placesCard(list) {
+  function topPlaces(list) {
     const g = {};
     list.forEach((e) => {
       const name = String(e.title || '').trim();
@@ -2793,7 +2835,10 @@
       x.count++; x.total += e.amount;
       if (e.date >= x.last) { x.last = e.date; x.name = name; }
     });
-    const top = Object.keys(g).map((k) => g[k]).filter((x) => x.count >= 2).sort((a, b) => b.count - a.count || b.total - a.total).slice(0, 5);
+    return Object.keys(g).map((k) => g[k]).filter((x) => x.count >= 2).sort((a, b) => b.count - a.count || b.total - a.total).slice(0, 5);
+  }
+  function placesCard(list) {
+    const top = topPlaces(list);
     if (!top.length) return '';
     return '<section class="card"><div class="card-head"><h2>Where you go most</h2></div><ul class="places">' + top.map((x) =>
       '<li class="place"><span class="place-n">' + esc(cap1(x.name)) + '</span><span class="place-c">' + x.count + ' times</span><span class="place-t">' + L.fmt(x.total) + '</span></li>').join('') + '</ul></section>';
@@ -2804,9 +2849,14 @@
     const rf = payerOf(rentIn[rentIn.length - 1]) === 'a' ? 'a' : 'b';
     return '<section class="card"><div class="card-head"><h2>Rent</h2><span class="amt">' + L.fmt(sumAmt(rentIn)) + '</span></div><p class="muted">' + esc(nm(rf)) + ' to ' + esc(nm(other(rf))) + '. It\'s in the balance on Home, not in shared spend.</p></section>';
   }
+  /* What went on the shared card, and the points it's likely to have earned (null when the card's earn rate isn't set). */
+  function cardPoints(list) {
+    const cardList = list.filter((e) => e.onCard);
+    return { cardList, onCard: sumAmt(cardList), est: L.estimatePoints(cardList, cfg().card) };
+  }
   function pointsCard(list) {
     if (!hasCard()) return '';
-    const C = cfg(), H = holder(), cardList = list.filter((e) => e.onCard), onCard = sumAmt(cardList), est = L.estimatePoints(cardList, C.card);
+    const C = cfg(), H = holder(), cp = cardPoints(list), onCard = cp.onCard, est = cp.est;
     let out = '<section class="card"><div class="card-head"><h2>' + esc(programLabel()) + ' points</h2></div>';
     if (C.card.pointsBal != null && C.card.pointsAsOf) {
       // every card spend earns, shared or not, so the running balance counts all of them since the statement date
@@ -2830,6 +2880,109 @@
         '<button class="link" data-act="go" data-arg="custom">Pick how the card earns points</button>';
     }
     return out + '</section>';
+  }
+
+  /* ---------- our year ---------- */
+  /* A finished year told a slide at a time, like a story: tap the right two-thirds of the screen to go on, the left
+     third to go back, or swipe. Every number comes from the same sums as Insights' Year view, and a slide with nothing
+     to say is left out. It stays in the app: nothing to share or save. Each slide wears one of the saved scheme's four
+     person colours (never Christmas, as the story is a January thing), with that colour's own ink for the words. */
+  const ST_COLS = ['cobalt', 'coral', 'marigold', 'fern'];
+  /* Confetti: left %, top in vh, size, shape, turn. */
+  const ST_BITS = [[7, 9, 16, 'dot', 0], [21, 15, 26, 'pill', 28], [37, 8, 14, 'sq', 18], [52, 17, 18, 'dot', 0], [66, 11, 30, 'pill', -24],
+    [86, 16, 14, 'sq', 42], [12, 21, 12, 'dot', 0], [80, 22, 20, 'dot', 0], [31, 22, 16, 'sq', -14], [57, 21, 24, 'pill', 64]];
+  const storyPeople = () => { const k = cfg().scheme; return (SCHEMES[k] && k !== 'xmas' ? SCHEMES[k] : SCHEMES.warm).people; };
+  function storyCard(y, home) {
+    return '<button class="card row-card ys-card' + (home ? ' ys-home' : '') + '" data-act="yearstory" data-arg="' + y + '"><span class="row-lead"><span class="ys-card-ic" aria-hidden="true">' + icon('star') + '</span><span>' +
+      '<span class="row-t">' + (home ? 'Our ' + y + ' is ready' : 'Our ' + y) + '</span><span class="k">' + (home ? 'Your year together, one tap at a time' : 'Your year in review') + '</span></span></span>' + icon('arrow') + '</button>';
+  }
+  function storySlides(y) {
+    const Y = insYearData(y), list = Y.list, total = sumAmt(list), C = cfg(), out = [];
+    if (!list.length) return out;
+    out.push({ k: 'cover', kick: nm('a') + ' and ' + nm('b'), title: 'Our ' + Y.y, big: L.fmtRound(total), sub: 'shared across ' + list.length + (list.length === 1 ? ' spend' : ' spends'),
+      hint: 'Tap to see your year' });
+    // the biggest month, as Insights' Biggest month works it out, with all twelve in a strip
+    const bm = Y.months.filter((m) => !m.future).sort((a, b) => b.total - a.total)[0];
+    if (bm && bm.total > 0) {
+      const mx = Math.max.apply(null, Y.months.map((m) => m.total));
+      out.push({ k: 'month', kick: 'Your biggest month', title: L.MONTHS_FULL[bm.p.m], big: L.fmtRound(bm.total), sub: 'across ' + bm.n + (bm.n === 1 ? ' spend' : ' spends'),
+        extra: '<div class="ys-strip" aria-hidden="true">' + Y.months.map((m) => '<span class="ys-sb' + (m === bm ? ' on' : '') + '"><span class="ys-tr"><i style="height:' +
+          (m.total ? Math.max(6, Math.round(m.total / mx * 100)) : 3) + '%"></i></span><b>' + L.MONTHS[m.p.m].charAt(0) + '</b></span>').join('') + '</div>' });
+    }
+    // the top category and its share, as in Where it went
+    const cats = byCat(list), ck = Object.keys(cats).sort((a, b) => cats[b] - cats[a]);
+    if (ck.length && !(ck.length === 1 && ck[0] === 'Other')) {
+      out.push({ k: 'cat', kick: 'Where most of it went', title: ck[0], big: Math.round(cats[ck[0]] / (total || 1) * 100) + '%', sub: L.fmtRound(cats[ck[0]]) + ' of everything you shared' });
+    }
+    const pl = topPlaces(list)[0];
+    if (pl) out.push({ k: 'place', kick: 'The place you went most', title: cap1(pl.name), big: pl.count + ' times', sub: L.fmtRound(pl.total) + ' all up' });
+    // the busiest day of the week, by the average on that day, as in Days of the week
+    const w = weekdayStats(list, Y.range), all = w.days ? total / w.days : 0, top = w.avg.indexOf(Math.max.apply(null, w.avg));
+    if (w.avg[top] > 0) {
+      const x = all ? Math.round(w.avg[top] / all * 10) / 10 : 0;
+      /* How much busier it is reads bigger than a small average, so that's the big number when it stands out. */
+      out.push(x >= 1.25 ? { k: 'day', kick: 'Your busiest day', title: WEEK[top] + 's', big: x + '×', sub: 'a usual day\'s spending, about ' + L.fmtRound(w.avg[top]) + ' on an average ' + WEEK[top] }
+        : { k: 'day', kick: 'Your busiest day', title: WEEK[top] + 's', big: L.fmtRound(w.avg[top]), sub: 'on an average ' + WEEK[top] });
+    }
+    // who paid, as in Who paid
+    const paid = paidBy(list), ps = paid.a + paid.b;
+    if (ps > 0) {
+      const ppl = storyPeople(), col = (p) => (ppl[C.colours[p]] || ppl[p === 'a' ? 'cobalt' : 'coral']).main, pc = (p) => Math.round(paid[p] / ps * 100);
+      out.push({ k: 'who', kick: 'Who paid', title: Math.abs(pc('a') - pc('b')) <= 6 ? 'Right down the middle' : 'A team effort',
+        extra: '<div class="ys-split" aria-hidden="true">' + ['a', 'b'].map((p) => '<i style="width:' + (paid[p] / ps * 100).toFixed(2) + '%;background:' + col(p) + '"></i>').join('') + '</div>' +
+          '<ul class="ys-who">' + ['a', 'b'].map((p) => '<li><span class="ys-dot" style="background:' + col(p) + '" aria-hidden="true"></span><span class="ys-wn">' + esc(nm(p)) +
+            '<span class="ys-wa">' + L.fmtRound(paid[p]) + '</span></span><span class="ys-wp">' + pc(p) + '%</span></li>').join('') + '</ul>' });
+    }
+    // points on the card, as in the points card
+    const cp = hasCard() ? cardPoints(list) : null;
+    if (cp && cp.est && cp.est.velocity > 0) {
+      out.push({ k: 'points', kick: 'On ' + poss(nm(holder())) + ' card', title: cap1(programLabel()) + ' points', big: cp.est.velocity.toLocaleString('en-AU'),
+        sub: 'earned on ' + L.fmtRound(cp.onCard) + ' of shared spends, give or take' });
+    }
+    out.push({ k: 'end', kick: 'That\'s ' + Y.y + ' done', title: 'Here\'s to ' + (Y.y + 1), sub: 'Thanks for sharing the big shops, the little treats and everything in between.' });
+    // a different colour from the slide before; Who paid avoids your own two colours so the split shows
+    const ppl = storyPeople(), mine = [C.colours.a, C.colours.b];
+    let prev = '';
+    out.forEach((s, i) => {
+      let opts = ST_COLS.filter((c) => c !== prev);
+      if (s.k === 'who') { const o2 = opts.filter((c) => mine.indexOf(c) < 0); if (o2.length) opts = o2; }
+      const c = opts.indexOf(ST_COLS[i % 4]) >= 0 ? ST_COLS[i % 4] : opts[0];
+      s.bg = ppl[c].main; s.fg = ppl[c].on; s.col = c; prev = c;
+    });
+    return out;
+  }
+  function storyHtml(d) {
+    const sl = storySlides(d.year);
+    if (!sl.length) return '';
+    const n = sl.length, i = Math.max(0, Math.min(n - 1, d.i || 0)), s = sl[i], fresh = performance.now() - (d.at || 0) < 700;
+    d.i = i; d.n = n;
+    /* Confetti on the first and last slides, in the scheme's other colours; a soft blob, like Home's card, on the rest. */
+    const ppl = storyPeople(), others = ST_COLS.filter((c) => c !== s.col).map((c) => ppl[c].main);
+    const deco = s.k === 'cover' || s.k === 'end'
+      ? '<div class="ys-confetti' + (fresh ? ' ys-fresh' : '') + '" aria-hidden="true">' + ST_BITS.map((b, j) => '<i class="' + b[3] + '" style="left:' + b[0] + '%;top:' + b[1] + 'vh;--s:' + b[2] + 'px;--r:' + b[4] + 'deg;background:' + others[j % others.length] + '"></i>').join('') + '</div>'
+      : '<span class="ys-blob" aria-hidden="true"></span>';
+    return '<div class="ystory" role="dialog" aria-modal="true" aria-labelledby="ysT" data-swipe="storyswipe" data-slide="' + s.k + '" style="--ys-bg:' + s.bg + ';--ys-fg:' + s.fg + '">' + deco +
+      '<button type="button" class="ys-zone ys-prev" data-act="storystep" data-arg="-1" aria-label="Back"' + (i ? '' : ' disabled') + '><span class="ys-cue">' + icon('left') + '</span></button>' +
+      '<button type="button" class="ys-zone ys-next" data-act="storystep" data-arg="1" aria-label="' + (i === n - 1 ? 'Close' : 'Next') + '"><span class="ys-cue">' + icon(i === n - 1 ? 'close' : 'right') + '</span></button>' +
+      '<div class="ys-in"><div class="ys-bars" aria-hidden="true">' + sl.map((x, j) => '<span' + (j < i ? ' class="done"' : j === i ? ' class="on"' : '') + '></span>').join('') + '</div>' +
+      '<button type="button" class="ys-close" data-act="storyclose" aria-label="Close">' + icon('close') + '</button>' +
+      '<div class="ys-slide' + (fresh ? ' ys-fresh' + (d.dir < 0 ? ' ys-back' : '') : '') + '"><p class="sr">' + (i + 1) + ' of ' + n + '</p>' +
+        (s.kick ? '<p class="ys-k">' + esc(s.kick) + '</p>' : '') + '<h2 class="ys-t" id="ysT">' + esc(s.title) + '</h2>' +
+        (s.big ? '<p class="ys-big">' + esc(s.big) + '</p>' : '') + (s.sub ? '<p class="ys-sub">' + esc(s.sub) + '</p>' : '') + (s.extra || '') + '</div>' +
+      (s.hint ? '<p class="ys-hint">' + esc(s.hint) + '</p>' : '') +
+      (i === n - 1 ? '<button type="button" class="ys-done" data-act="storyclose">Done</button>' : '') + '</div></div>';
+  }
+  /* One step on or back. A tap past the last slide closes the story; a key or a swipe stops there. A swipe ends with
+     the finger lifting over a tap zone, so a tap straight after one is ignored. */
+  let storySwiped = -1e9;
+  function storyGo(n, endCloses) {
+    const d = S.dialog;
+    if (!d || d.type !== 'yearstory') return;
+    const j = (d.i || 0) + (n > 0 ? 1 : -1);
+    if (j < 0) return;
+    if (j >= (d.n || 0)) { if (endCloses) closeDialog(); return; }
+    d.i = j; d.at = performance.now(); d.dir = n > 0 ? 1 : -1;
+    render();
   }
 
   /* ---------- fun fact ---------- */
@@ -5715,8 +5868,29 @@
     /* Scan mode closes back to the card it came from. */
     if (S.dialog && S.dialog.type === 'walletscan') { S.dialog = { type: 'wallet', id: S.dialog.id }; render(); return; }
     if (S.dialog && S.dialog.type === 'news' && !S.dialog.preview) markNewsSeen(S.dialog.id);
+    const story = S.dialog && S.dialog.type === 'yearstory' ? S.dialog.year : null;
     S.dialog = S.dialog && S.dialog.back ? (typeof S.dialog.back === 'object' ? { type: S.dialog.back.type, key: S.dialog.back.key } : { type: S.dialog.back }) : null;
     render();
+    /* Back to the card the story was opened from. */
+    if (story != null) { const b = root.querySelector('[data-act="yearstory"][data-arg="' + story + '"]'); if (b) b.focus({ preventScroll: true }); }
+  }
+  /* What a deleted entry was, for the note that offers to put it back. */
+  function entryWhat(e) {
+    if (e.kind === 'settlement') return 'the payment of ' + L.fmt(e.amount);
+    if (e.kind === 'rent') return 'rent for ' + L.fmtDay(e.date);
+    const t = String(e.title || 'Spend');
+    return (t.length > 28 ? t.slice(0, 27).trim() + '…' : t) + ', ' + L.fmt(e.amount);
+  }
+  /* A card or bill as it is stored, and put back where it was in its list, unless it's already back. */
+  function rawItem(k, id) {
+    const list = S.settings && Array.isArray(S.settings[k]) ? S.settings[k] : [], x = list.filter((y) => y && y.id === id)[0];
+    return x ? clone(x) : null;
+  }
+  function putBack(list, item, i) {
+    if (list.some((x) => x.id === item.id)) return list;
+    const out = list.slice();
+    out.splice(Math.min(i, out.length), 0, item);
+    return out;
   }
   function markNewsSeen(id) {
     if (!S.me || S.readOnly || !id || isEditor()) return;
@@ -5727,6 +5901,7 @@
   function dialogHtml() {
     const d = S.dialog;
     if (!d) return '';
+    if (d.type === 'yearstory') { const h = storyHtml(d); if (!h) S.dialog = null; return h; }
     let body = '';
     const actions = (cancel, okAct, okLabel, danger) => '<div class="dialog-actions"><button class="btn btn-secondary" data-act="dlgclose">' + cancel + '</button><button class="btn ' + (danger ? 'btn-danger' : 'btn-primary') + '" data-act="' + okAct + '">' + okLabel + '</button></div>';
     if (d.type === 'settle') {
@@ -5739,7 +5914,7 @@
       const what = e.kind === 'settlement' ? 'payment' : e.kind === 'rent' ? 'rent' : 'spend';
       const desc = e.kind === 'settlement' ? nm(payerOf(e)) + ' paid ' + nm(other(payerOf(e))) : e.kind === 'rent' ? 'Rent from ' + nm(payerOf(e)) + ' to ' + nm(other(payerOf(e))) : e.title || 'Spend';
       body = '<h2 id="dlgT">' + (e.kind === 'rent' ? 'Remove this rent?' : 'Delete this ' + what + '?') + '</h2><p>' + esc(desc) + ', ' + L.fmt(e.amount) + ' on ' + esc(L.fmtDay(e.date)) + '. ' +
-        (e.source === 'rent' ? 'It won\'t be added again for that week.' : 'This can\'t be undone.') + '</p>' + actions('Keep it', 'dlgdelete', e.kind === 'rent' ? 'Remove rent' : 'Delete ' + what, true);
+        (e.source === 'rent' ? 'It won\'t be added again for that week.' : 'You\'ll have a few seconds to undo it.') + '</p>' + actions('Keep it', 'dlgdelete', e.kind === 'rent' ? 'Remove rent' : 'Delete ' + what, true);
     } else if (d.type === 'outpick') {
       body = outPickDialog(d);
       if (!body) { S.dialog = null; return ''; }
@@ -5808,17 +5983,104 @@
     } else if (d.type === 'csv') {
       body = '<h2 id="dlgT">' + esc(d.title || 'Copy your spends') + '</h2><p>Copying isn\'t allowed here, so select all of this and copy it yourself.</p><textarea class="input" id="dlgCsv" readonly>' + esc(d.text) + '</textarea><div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">Done</button></div>';
     }
-    return '<div class="scrim" data-act="dlgclose"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT">' + body + '</div>';
+    return '<div class="scrim" data-act="dlgclose"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT">' + sheetTop(body) + '</div>';
+  }
+  /* Every sheet has a grabber to drag it down by, and a close X at the top right. A sheet with its own X in its heading
+     keeps it; otherwise the X joins the heading, or sits in the corner of a sheet that opens on something else. */
+  const SHEET_X = '<button type="button" class="icon-btn dlg-x" data-act="dlgx" aria-label="Close">' + icon('close') + '</button>';
+  function sheetTop(body) {
+    const grab = '<div class="dlg-grab" aria-hidden="true"></div>';
+    if (body.indexOf('data-act="dlgclose" aria-label="Close"') >= 0) return grab + body;
+    const m = /^((?:<p class="eyebrow">[^<]*<\/p>)?)<h2 id="dlgT"([^>]*)>([\s\S]*?)<\/h2>/.exec(body);
+    if (m && m[2].indexOf('class="sr"') < 0) return grab + m[1] + '<div class="dlg-head"><h2 id="dlgT"' + m[2] + '>' + m[3] + '</h2>' + SHEET_X + '</div>' + body.slice(m[0].length);
+    return grab + SHEET_X.replace('dlg-x"', 'dlg-x corner"') + body;
+  }
+  /* Drag a sheet down by its top to close it. Only from the top, and only while the sheet is scrolled to its top, so it
+     never fights scrolling a long sheet. It follows the finger, and goes when pulled far enough or flicked. The
+     listeners sit on the sheet itself, so scrolling the pages never waits on them. */
+  let sheetDrag = null;
+  function sheetHooks() {
+    const sh = root.querySelector('.dialog:not(.scan)');
+    if (!sh) return;
+    sh.addEventListener('touchstart', sheetStart, { passive: true });
+    sh.addEventListener('touchmove', sheetMove, { passive: false });
+    sh.addEventListener('touchend', sheetDrop);
+    sh.addEventListener('touchcancel', sheetDrop);
+  }
+  function sheetStart(ev) {
+    sheetDrag = null;
+    const sh = ev.currentTarget, t = ev.touches[0];
+    if (ev.touches.length !== 1 || sh.scrollTop > 0 || ev.target.closest('input, textarea, select, [contenteditable]')) return;
+    const top = sh.getBoundingClientRect().top, head = sh.querySelector('.dlg-head, .dlg-x');
+    const band = Math.max(56, head ? head.getBoundingClientRect().bottom - top + 6 : 0);
+    if (t.clientY - top > band) return;
+    sheetDrag = { sh, y: t.clientY, x: t.clientX, dy: 0, vy: 0, at: Date.now(), on: false };
+  }
+  function sheetMove(ev) {
+    const d = sheetDrag;
+    if (!d) return;
+    const t = ev.touches[0], dy = t.clientY - d.y, dx = t.clientX - d.x;
+    if (!d.on) {
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      /* Up, or sideways, is left to the sheet: scrolling it, or a swipe between cards. */
+      if (dy <= 0 || Math.abs(dx) > dy || d.sh.scrollTop > 0) { sheetDrag = null; return; }
+      d.on = true; d.sh.classList.add('dragging');
+    }
+    ev.preventDefault();
+    const now = Date.now(), y = Math.max(0, dy);
+    d.vy = (y - d.dy) / Math.max(1, now - d.at); d.dy = y; d.at = now;
+    d.sh.style.setProperty('--drag', y + 'px');
+    const scrim = root.querySelector('.scrim'); if (scrim) scrim.style.opacity = String(Math.max(0.2, 1 - y / 400));
+  }
+  function sheetDrop() {
+    const d = sheetDrag;
+    sheetDrag = null;
+    if (!d || !d.on) return;
+    const h = d.sh.getBoundingClientRect().height, go = d.dy > Math.min(120, h * 0.3) || (d.dy > 30 && d.vy > 0.6);
+    d.sh.classList.remove('dragging');
+    if (!go) {
+      d.sh.style.setProperty('--drag', '0px');
+      const scrim = root.querySelector('.scrim'); if (scrim) scrim.style.opacity = '';
+    } else if (reduceMotion()) closeDialog();
+    else {
+      d.sh.classList.add('leaving'); d.sh.style.setProperty('--drag', (h + 40) + 'px');
+      setTimeout(() => { if (d.sh.isConnected) closeDialog(); }, 180);
+    }
   }
 
   /* ---------- toast ---------- */
-  let toastTimer = null;
-  function toast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
+  /* A note at the top of the screen. One that can be undone keeps an Undo button for 8 seconds, and waits while a
+     finger or the keyboard is on it. */
+  let toastTimer = null, toastUndo = null;
+  function toast(msg, undo) {
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    toastUndo = typeof undo === 'function' ? undo : null;
+    toastEl.classList.toggle('undo', !!toastUndo);
+    if (toastUndo) {
+      toastEl.innerHTML = '<span class="toast-msg">' + esc(msg) + '</span><button type="button" class="toast-undo" aria-label="' + esc('Undo ' + msg.replace(/^Deleted /, 'deleting ')) + '">Undo</button>';
+    } else toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    toastLater(toastUndo ? 8000 : 3200);
   }
+  function toastLater(ms) { clearTimeout(toastTimer); toastTimer = setTimeout(toastHide, ms); }
+  function toastHide() {
+    clearTimeout(toastTimer);
+    toastEl.classList.remove('show');
+    toastUndo = null;
+    const b = toastEl.querySelector('.toast-undo');
+    if (b) { b.disabled = true; b.tabIndex = -1; }
+  }
+  toastEl.addEventListener('click', (ev) => {
+    const b = ev.target.closest && ev.target.closest('.toast-undo');
+    if (!b || b.disabled || !toastUndo) return;
+    const fn = toastUndo;
+    toastHide();
+    fn();
+  });
+  toastEl.addEventListener('pointerenter', () => { if (toastUndo) clearTimeout(toastTimer); });
+  toastEl.addEventListener('pointerleave', () => { if (toastUndo) toastLater(4000); });
+  toastEl.addEventListener('focusin', () => { if (toastUndo) clearTimeout(toastTimer); });
+  toastEl.addEventListener('focusout', () => { if (toastUndo) toastLater(4000); });
 
   /* ---------- navigation ---------- */
   function go(v) {
@@ -5860,6 +6122,15 @@
     closeadd: () => { const back = (S.add && S.add.from) || 'home'; S.add = null; S.view = back; render(); window.scrollTo(0, 0); },
     key: (k) => pressKey(k),
     addcat: (c) => { S.add.category = S.add.category === c ? null : c; render(); },
+    /* A recent spend, again: fills in its amount, category and note to check, and leaves who paid, the day and the split. */
+    addagain: (k) => {
+      const A = S.add, x = recentSpends().filter((r) => r.key === k)[0];
+      if (!A || A.id || A.locked || !x) return;
+      const C = cfg(), cats = C.categories.concat(C.categories.indexOf('Other') >= 0 ? [] : ['Other']);
+      A.expr = centsToStr(x.amount); A.notes = []; A.title = x.title;
+      if (cats.indexOf(x.category) >= 0) A.category = x.category;
+      render();
+    },
     addpayer: (p) => { S.add.payer = p; S.add.onCard = hasCard() && p === holder(); render(); },
     impwho: (p) => { if (p === 'a' || p === 'b') { S.impWho = p; render(); } },
     addpay: (m) => { if (['card', 'gift', 'both'].indexOf(m) >= 0) { S.add.pay = m; render(); } },
@@ -5894,11 +6165,27 @@
       S.tabForm = { amount: '', label: '', payer: F.payer }; render();
       const el = document.getElementById('tabAmt'); if (el) el.focus();
     },
-    tabdel: (id) => { upsert('hh/tab', { items: { [id]: null } }, { open: true, date: today(), startedAt: Date.now(), items: {} }); localTabItem(id, null); render(); },
+    tabdel: (id) => {
+      const it = S.tab && S.tab.items && S.tab.items[id], kept = it && typeof it === 'object' ? clone(it) : null;
+      upsert('hh/tab', { items: { [id]: null } }, { open: true, date: today(), startedAt: Date.now(), items: {} }).then((ok) => {
+        if (!ok || !kept) return;
+        const what = (kept.label || 'Spend') + ', ' + L.fmt(kept.amount);
+        /* Put back only while the tab is still open, so it can't start a closed tab again. */
+        toast('Deleted ' + what, () => {
+          if (!(S.tab && S.tab.open)) { toast('The tab has been closed since'); return; }
+          upsert('hh/tab', { items: { [id]: kept } }, { open: true, date: today(), startedAt: Date.now(), items: {} }); localTabItem(id, kept); render(); toast('Put back ' + what);
+        });
+      });
+      localTabItem(id, null); render();
+    },
     tabclose: () => openDialog({ type: 'tabclose', title: 'Day out', category: null, budget: true }),
     tabdiscard: () => openDialog({ type: 'tabdiscard' }),
     recapmove: (n) => { S.enterDir = Number(n) > 0 ? 1 : -1; S.recapOffset = Math.min(0, S.recapOffset + Number(n)); render(); },
     insmode: (m) => { S.insMode = m === 'year' ? 'year' : 'month'; render(); },
+    yearstory: (y) => { const n = Number(y); if (n >= 2000 && n <= 2100) openDialog({ type: 'yearstory', year: n, i: 0, at: performance.now(), dir: 1 }); },
+    storystep: (n) => { if (performance.now() - storySwiped > 300) storyGo(Number(n), true); },
+    storyswipe: (n) => { storySwiped = performance.now(); storyGo(Number(n), false); },
+    storyclose: () => { if (S.dialog && S.dialog.type === 'yearstory') closeDialog(); },
     insyear: (n) => { S.enterDir = Number(n) > 0 ? 1 : -1; S.insYearOff = Math.min(0, S.insYearOff + Number(n)); S.insSel = null; S.insDay = null; render(); },
     insbar: (i) => insPick('m', Number(i)),
     insday: (i) => insPick('d', Number(i)),
@@ -6154,7 +6441,13 @@
       if (i >= 0 && j >= 0 && j < o.length) { d.id = o[j]; render(); }
     },
     walletwho: (w) => { const d = S.dialog; if (d && d.type === 'walletedit' && ['a', 'b', 'both'].indexOf(w) >= 0) { d.form.who = w; render(); } },
-    walletdel: (id) => { const C = cfg(), c = C.wallet.filter((x) => x.id === id)[0]; upsert('hh/settings', { wallet: C.wallet.filter((x) => x.id !== id) }, defaults()).then((ok) => { if (ok && c) toast('Removed ' + walletName(c)); }); closeDialog(); },
+    walletdel: (id) => {
+      const C = cfg(), i = C.wallet.findIndex((x) => x.id === id), c = C.wallet[i], kept = rawItem('wallet', id) || clone(c);
+      upsert('hh/settings', { wallet: C.wallet.filter((x) => x.id !== id) }, defaults()).then((ok) => {
+        if (ok && c) toast('Deleted ' + walletName(c), () => upsert('hh/settings', { wallet: putBack(cfg().wallet, kept, i) }, defaults()).then((ok2) => { if (ok2) toast('Put back ' + walletName(c)); }));
+      });
+      closeDialog();
+    },
     walletcol: (hex) => { const d = S.dialog; if (d && d.type === 'walletedit') { d.form.col = HEX_RE.test(hex || '') ? hex.toUpperCase() : ''; d.form.colFrom = d.form.col ? 'you' : ''; render(); } },
     walletscan: (id) => { if (cfg().wallet.some((x) => x.id === id)) { S.dialog = { type: 'walletscan', id }; render(); } },
     walletcopy: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) copyText(c.num, 'Copied the ' + walletName(c) + ' number'); },
@@ -6170,7 +6463,13 @@
       upsert('hh/settings', { bills: C.bills.concat([{ id: uid('b'), name, amount, every: EVERY_DAYS[F.every] ? F.every : 'quarter', from: F.from }]) }, defaults()).then((ok) => { if (ok) toast('Added ' + name); });
       d.form = { name: '', amount: '', every: F.every, from: '' }; d.error = null; render();
     },
-    billdel: (id) => { const C = cfg(); upsert('hh/settings', { bills: C.bills.filter((b) => b.id !== id) }, defaults()); render(); },
+    billdel: (id) => {
+      const C = cfg(), i = C.bills.findIndex((b) => b.id === id), b = C.bills[i], kept = rawItem('bills', id) || clone(b);
+      upsert('hh/settings', { bills: C.bills.filter((x) => x.id !== id) }, defaults()).then((ok) => {
+        if (ok && b) toast('Deleted ' + b.name, () => upsert('hh/settings', { bills: putBack(cfg().bills, kept, i) }, defaults()).then((ok2) => { if (ok2) toast('Put back ' + b.name); }));
+      });
+      render();
+    },
     billhide: (k) => { const C = cfg(); if (C.billsHide.indexOf(k) < 0) upsert('hh/settings', { billsHide: C.billsHide.concat([k]) }, defaults()).then((ok) => { if (ok) toast("Got it, that one's not a bill"); }); },
     inscat: (c) => openDialog({ type: 'inscat', cat: c, open: null }),
     inscatopen: (id) => { const d = S.dialog; if (d && d.type === 'inscat') { d.open = d.open === id ? null : id; render(); } },
@@ -6215,6 +6514,7 @@
     sback: () => { S.setup.step = Math.max(1, S.setup.step - 1); S.setup.error = null; render(); window.scrollTo(0, 0); },
     sfinish: () => setupFinish(),
     dlgclose: () => closeDialog(),
+    dlgx: () => closeDialog(),
     dlgcat: (c) => { S.dialog.category = S.dialog.category === c ? null : c; render(); },
     dlgsettle: () => {
       const d = S.dialog, amt = L.parseMoneyInput(d.amount);
@@ -6225,7 +6525,14 @@
     },
     dlgdelete: () => {
       const d = S.dialog, r = S.byId[d.id];
-      if (r) putEntries(r.ym, { [d.id]: null }).then((ok) => { if (ok) toast('Deleted'); });
+      if (r) {
+        /* Kept exactly as it was stored, so Undo puts the same entry back in the same month. */
+        const id = d.id, ym = r.ym, ents = S.months[ym] && S.months[ym].entries, kept = ents && ents[id] ? clone(ents[id]) : null;
+        const what = r.e ? entryWhat(r.e) : 'it';
+        putEntries(ym, { [id]: null }).then((ok) => {
+          if (ok) toast('Deleted ' + what, kept ? () => putEntries(ym, { [id]: kept }).then((ok2) => { if (ok2) toast('Put back ' + what); }) : null);
+        });
+      }
       S.dialog = null;
       if (d.fromAdd) { const back = (S.add && S.add.from) || 'home'; S.add = null; S.view = back; }
       render();
@@ -6571,6 +6878,9 @@
   document.addEventListener('keydown', (ev) => {
     const t = ev.target, typing = t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
     if (ev.key === 'Escape' && S.dialog) { ev.preventDefault(); closeDialog(); return; }
+    if (S.dialog && S.dialog.type === 'yearstory' && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+      ev.preventDefault(); storyGo(ev.key === 'ArrowRight' ? 1 : -1, false); return;
+    }
     if (ev.key === 'Enter' && typing && t.getAttribute('data-enter')) {
       ev.preventDefault(); bind(t);
       const fn = ACT[t.getAttribute('data-enter')]; if (fn) fn(null, t);

@@ -1517,3 +1517,115 @@ html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
 .lc-sw.any span { text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 .lc-sw.any input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
 .lc-sw:focus-visible, .lc-sw.any:focus-within { outline: 3px solid var(--hi); outline-offset: 2px; }
+
+/* ---------- our year: the story ---------- */
+/* The way in: on Home all January, in Insights' Year view for a finished year. */
+.ys-card .row-lead { gap: 12px; }
+.ys-card-ic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ink); background: var(--marigold); color: var(--ink); }
+.ys-card-ic .ic { fill: currentColor; }
+.card.ys-home { background: var(--cobalt); border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); color: #FFFFFF; }
+.ys-home .row-t { font: 800 21px/1.15 var(--display); letter-spacing: -0.01em; }
+.ys-home .k, .ys-home .row-t { color: #FFFFFF; }
+/* The story fills the screen in one colour at a time. The two tap zones sit under the words (which let taps through),
+   so the whole screen is for tapping; the close and Done buttons sit on top. */
+.ystory { position: fixed; inset: 0; z-index: 70; background: var(--ys-bg); color: var(--ys-fg); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.ys-zone { position: absolute; top: 0; bottom: 0; z-index: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ys-prev { left: 0; width: 33.334%; }
+.ys-next { right: 0; width: 66.666%; }
+.ys-zone:disabled { cursor: default; }
+/* With the keyboard, the focused zone shows which way it goes, low in its corner, clear of the words */
+.ys-zone:focus-visible { outline: none; }
+.ys-cue { display: none; position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); width: 48px; height: 48px; place-items: center; border: 3px solid var(--ys-fg); border-radius: 50%; color: var(--ys-fg); }
+.ys-prev .ys-cue { left: 14px; }
+.ys-next .ys-cue { right: 14px; }
+.ys-zone:focus-visible .ys-cue { display: grid; }
+.ys-cue .ic { width: 24px; height: 24px; stroke-width: 2.8; }
+.ys-in { position: relative; z-index: 2; height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; pointer-events: none;
+  padding: calc(14px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom)); }
+.ys-bars { display: flex; gap: 5px; }
+.ys-bars span { flex: 1; height: 5px; border-radius: 3px; background: var(--ys-fg); opacity: .3; }
+.ys-bars span.done, .ys-bars span.on { opacity: 1; }
+.ys-close { pointer-events: auto; position: absolute; top: calc(26px + env(safe-area-inset-top)); right: 8px; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ys-fg); }
+.ys-close .ic { width: 30px; height: 30px; stroke-width: 2.6; }
+.ys-close:focus-visible, .ys-done:focus-visible { outline: 3px solid var(--ys-fg); outline-offset: 3px; }
+.ys-slide { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 56px 2px 24px; }
+/* The line above each heading is a sticker, as elsewhere in the app */
+.ys-k { align-self: flex-start; margin: 0 0 14px 2px; padding: 6px 14px 7px; border-radius: 999px; background: var(--ys-fg); color: var(--ys-bg); font: 800 17px/1.2 var(--body); transform: rotate(-2deg); max-width: 100%; }
+.ystory .ys-t { margin: 0; font: 800 clamp(34px, 10.5vw, 48px)/1.04 var(--display); letter-spacing: -0.03em; color: inherit; overflow-wrap: anywhere; }
+.ys-big { margin: 18px 0 8px; font: 800 clamp(54px, 18.5vw, 88px)/.95 var(--display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ys-sub { max-width: 30ch; font: 700 19px/1.35 var(--body); }
+.ystory[data-slide="cover"] .ys-t { font-size: clamp(56px, 19vw, 92px); line-height: .95; letter-spacing: -0.03em; }
+.ystory[data-slide="cover"] .ys-big { margin-top: 30px; font-size: clamp(44px, 14vw, 64px); }
+.ystory[data-slide="end"] .ys-t { font-size: clamp(48px, 15vw, 72px); line-height: .98; }
+.ystory[data-slide="end"] .ys-sub { margin-top: 18px; font-size: 21px; }
+.ys-hint { margin: 0 auto; font: 700 16px/1.3 var(--body); text-align: center; }
+.ys-done { pointer-events: auto; align-self: center; min-height: 52px; min-width: 160px; padding: 0 30px; border: 3px solid var(--ys-fg); border-radius: 999px; background: var(--ys-fg); color: var(--ys-bg); font: 800 19px/1 var(--display); }
+/* Decoration, behind everything and only where there's room for it */
+.ys-blob, .ys-confetti { display: none; position: absolute; pointer-events: none; }
+.ys-blob { bottom: -11vh; left: -22vw; width: min(74vw, 360px); height: min(30vh, 280px); border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%; background: var(--ys-fg); opacity: .12; }
+.ys-confetti { inset: 0; }
+.ys-confetti i { position: absolute; width: var(--s); height: var(--s); border: 2.5px solid var(--ys-fg); border-radius: 4px; transform: rotate(var(--r)); }
+.ys-confetti i.dot { border-radius: 50%; }
+.ys-confetti i.pill { height: calc(var(--s) * .42); border-radius: 999px; }
+.ys-confetti.ys-fresh i { animation: ysPop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.ys-confetti.ys-fresh i:nth-child(2n) { animation-delay: .08s; }
+.ys-confetti.ys-fresh i:nth-child(3n) { animation-delay: .16s; }
+@keyframes ysPop { from { opacity: 0; transform: rotate(var(--r)) scale(.2); } to { opacity: 1; transform: rotate(var(--r)) scale(1); } }
+@media (min-height: 700px) { .ys-blob, .ys-confetti { display: block; } }
+/* The months, side by side, the biggest at full strength */
+.ys-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; height: 132px; margin-top: 30px; }
+.ys-sb { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.ys-tr { position: relative; flex: 1; }
+.ys-tr i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 6px 6px 2px 2px; background: var(--ys-fg); opacity: .4; }
+.ys-sb.on .ys-tr i { opacity: 1; }
+.ys-sb b { font: 800 13px/1 var(--body); text-align: center; }
+.ys-sb.on b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* Who paid: one bar split in your two colours, outlined so it shows on any slide */
+.ys-split { display: flex; height: 48px; margin-top: 28px; border: 3px solid var(--ys-fg); border-radius: 16px; overflow: hidden; }
+.ys-split i { display: block; height: 100%; flex: none; }
+.ys-split i + i { border-left: 3px solid var(--ys-fg); }
+.ys-who { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 16px; }
+.ys-who li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.ys-dot { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--ys-fg); }
+.ys-wn { font: 800 22px/1.15 var(--display); overflow-wrap: anywhere; }
+.ys-wa { display: block; font: 700 16px/1.3 var(--body); }
+.ys-wp { font: 800 40px/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+/* Each slide's words rise in; not at all for reduced motion */
+.ys-fresh > * { animation: ysUp .5s cubic-bezier(.2, .8, .2, 1) both; }
+.ys-fresh > :nth-child(3) { animation-delay: .05s; }
+.ys-fresh > :nth-child(4) { animation-delay: .1s; }
+.ys-fresh > :nth-child(n+5) { animation-delay: .15s; }
+.ys-fresh.ys-back > * { animation-name: ysBack; }
+@keyframes ysUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes ysBack { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ys-fresh > *, .ys-fresh.ys-back > *, .ys-confetti i { animation: none !important; } }
+@media (max-height: 640px) { .ys-slide { padding-top: 40px; } .ys-strip { height: 96px; margin-top: 20px; } .ys-big { margin-top: 12px; } }
+
+/* ---------- sheets: a grabber, a close X, and dragging down to close ---------- */
+/* The sheet follows a finger dragged down from its top (--drag), and slides back if it's let go too soon. */
+.dialog { transform: translate(-50%, var(--drag, 0px)); transition: transform .2s ease; }
+.dialog.dragging { transition: none; }
+.dialog.leaving { transition: transform .18s ease-in; }
+.dlg-grab { position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--input); opacity: .7; pointer-events: none; }
+/* In December the grabber sits on a strip of pine above the lights, so it doesn't cross their wire. */
+.dialog .dlg-garland { height: 40px; }
+.dialog .dlg-garland .lights { top: 9px; }
+.dlg-garland ~ .dlg-grab { top: 4px; z-index: 1; background: #FFF4E2; opacity: .8; }
+.dlg-x.corner { position: absolute; top: 14px; right: 14px; z-index: 2; }
+.dlg-garland ~ .dlg-x.corner { top: 48px; }
+.dlg-x.corner + .op > .op-when, .dlg-x.corner + .op > .op-sub { padding-right: 52px; }
+.dlg-x.corner + .lc-sheet { padding-top: 50px; }
+
+/* ---------- a note you can undo ---------- */
+.toast.undo { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 18px; }
+.toast-msg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-undo { flex: none; pointer-events: auto; min-height: 44px; min-width: 72px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--marigold); background: var(--marigold); color: #1C120B; font: inherit; font-weight: 800; cursor: pointer; }
+.toast-undo:focus-visible { outline: 3px solid var(--on-ink); outline-offset: 2px; }
+.toast:not(.show) .toast-undo { pointer-events: none; }
+
+/* ---------- Add a spend: recent spends, again ---------- */
+.again { margin: 0 0 4px; }
+.again-h { font: 700 15px/1.3 var(--body); letter-spacing: 0; color: var(--text2); margin: 0 0 6px; }
+.again-row { padding: 2px 16px 4px 2px; margin-left: -2px; }
+.again-chip { gap: 8px; }
+.again-t { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

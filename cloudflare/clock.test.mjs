@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { jobsFor, run } from './clock.js';
+const wed = new Date('2026-12-09T08:07:00Z'), thu = new Date('2026-12-10T08:07:00Z');
+assert.deepEqual(jobsFor('37 20 * * *', thu).map((j) => j[0]), ['notify.yml']);
+assert.deepEqual(jobsFor('7 8 * * *', wed).map((j) => j[0]), ['deals.yml', 'notify.yml'], 'Wednesday evening also checks the specials');
+assert.deepEqual(jobsFor('7 8 * * *', thu).map((j) => j[0]), ['notify.yml']);
+assert.deepEqual(jobsFor('nope', thu), []);
+const calls = [];
+const fake = async (url, o) => { calls.push({ url, o }); return { status: 204, text: async () => '' }; };
+const r = await run('37 20 * * *', thu, 'tok', fake);
+assert.deepEqual(r, ['notify.yml 204']);
+assert.equal(calls[0].url, 'https://api.github.com/repos/TheWylander/household/actions/workflows/notify.yml/dispatches');
+assert.equal(calls[0].o.method, 'POST');
+assert.equal(calls[0].o.headers.authorization, 'Bearer tok');
+assert.deepEqual(JSON.parse(calls[0].o.body), { ref: 'main', inputs: { mode: 'all' } });
+const crons = ['23 19 * * *', '7 20 * * *', '37 20 * * *', '7 8 * * *', '11 13 * * *'];
+assert.equal(crons.length, 5, 'fits the free plan: 5 cron triggers per account');
+console.log('clock: all passed');

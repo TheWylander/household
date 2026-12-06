@@ -18,6 +18,11 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = 8772 + int(__import__('os').environ.get('HH_PORT_SHIFT', '0'))
 BASE = f'http://127.0.0.1:{PORT}/pwa/site/index.html'
+# The browser's clock is held at Mon 9 Nov 2026, 10am in Sydney, the day the dates below were written for, so the run
+# gives the same answer whatever the real date is. (A quarterly bill first due 20 Nov 2026 only shows in Coming up while
+# that date is close: from 24 Nov it rolls on to 20 Feb 2027, past Coming up's 45 days.)
+FROZEN = datetime(2026, 11, 9, 10, 0, tzinfo=ZoneInfo('Australia/Sydney'))
+TODAY = FROZEN.date()
 TEST_CONFIG = "window.HH_FIREBASE = { apiKey: 'test-key', authDomain: 'test-project.firebaseapp.com', projectId: 'test-project', appId: '1:1:web:1' };"
 failures, problems = [], []
 
@@ -72,6 +77,7 @@ try:
         for width in (320, 390):
             ctx = browser.new_context(reduced_motion='reduce', viewport={'width': width, 'height': 740}, device_scale_factor=2, is_mobile=True, has_touch=True,
                                       locale='en-AU', timezone_id='Australia/Sydney')
+            ctx.clock.install(time=FROZEN)
             ctx.add_init_script(path=str(ROOT / 'test' / 'firebase-mock.js'))
             ctx.route('**/firebase-config.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body=TEST_CONFIG))
             ctx.route('**/firebase-*-compat.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body='/* test double */'))
@@ -79,7 +85,7 @@ try:
             ai_fake.route(ctx)
             ctx.add_init_script("window.HH_DEALS_URL = '%s';" % deals_fixture.URL)
             ctx.route(deals_fixture.URL, lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
-                                                             body=json.dumps(deals_fixture.feed(datetime.now(ZoneInfo('Australia/Sydney')).date().isoformat()))))
+                                                             body=json.dumps(deals_fixture.feed(TODAY.isoformat()))))
             a = ctx.new_page()
             a.on('pageerror', lambda e: problems.append(f'pageerror {e}'))
             a.goto(BASE); a.wait_for_timeout(500)
@@ -142,7 +148,7 @@ try:
             a.locator('.dialog [data-act="dlgclose"]').first.click(); a.wait_for_timeout(200)
             a.locator('#saleMonth [data-act="saleadd"]').click(); a.fill('#saleStore', 'A shop with quite a long name'); a.fill('#saleOffer', '20% off everything in store')
             a.select_option('#saleKind', 'once'); a.wait_for_timeout(150)
-            a.fill('#saleDate', (datetime.now(ZoneInfo('Australia/Sydney')).date() + timedelta(days=1)).isoformat()); a.wait_for_timeout(150)
+            a.fill('#saleDate', (TODAY + timedelta(days=1)).isoformat()); a.wait_for_timeout(150)
             act(a, 'salesave'); a.wait_for_timeout(200)
             audit(a, 'calendar with two sale days', width)
             act(a, 'go', 'deals'); a.wait_for_timeout(400); audit(a, 'deals', width)
@@ -176,7 +182,7 @@ try:
                 a.locator('.notice [data-act="noticex"]').first.click(); a.wait_for_timeout(150)
             audit(a, 'home with a special and a sale day', width)
             act(a, 'go', 'settings'); act(a, 'go', 'upload'); audit(a, 'upload', width)
-            a.evaluate("(r) => { window.__aiReply = r; }", ai_fake.reply(datetime.now(ZoneInfo('Australia/Sydney')).date().isoformat()))
+            a.evaluate("(r) => { window.__aiReply = r; }", ai_fake.reply(TODAY.isoformat()))
             a.locator('input[data-change="rcpfile"]').first.set_input_files(str(ROOT / 'test' / 'photo-sample.png')); a.wait_for_timeout(900)
             a.locator('.rcp-who').nth(4).click(); a.wait_for_timeout(150)
             audit(a, 'checking a receipt', width)
