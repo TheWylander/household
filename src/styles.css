@@ -1482,3 +1482,4 @@ html.xmas .wk-bar.zero { background: var(--input); }
 html.xmas .col-tip { color: #1C2A20; }
 /* Page titles keep the festive font, but a small title stays small, so "Add a spend" sits on one line */
 html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
+.photo-soft { margin-top: 12px; }

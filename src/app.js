@@ -86,6 +86,9 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-06-3', date: '2026-12-06', title: 'Sharper photos', items: [
+      ['camera', 'Sharper photos.', 'Photos now save at twice the size, so the one of you turning round while the app opens is sharp instead of blocky. Go to Settings, then Profiles, and pick your photo again from Photos. It only takes a moment, once each.']
+    ] },
     { id: '2026-12-06-2', date: '2026-12-06', pilot: 'wallet', title: 'Easier to read, and cards first', items: [
       ['chart', 'Charts you can see.', 'In Christmas green, the Insights charts had gone dark on dark. Your spending is now drawn in gold and the budget in soft green, with a key for each line.'],
       ['cal', 'Clearer picks.', 'What you\'ve picked now shows in gold: Month or Year, who paid, the split, and the tab you\'re on. In the Calendar, today has a gold ring and spend days have a cream dot.'],
@@ -1174,9 +1177,19 @@
     if (!el) { el = document.createElement('style'); el.id = 'hhPhotos'; document.head.appendChild(el); }
     el.textContent = css;
   }
-  /* A square around the face, 256px, as a small JPEG: a few KB, so it fits in the shared data. With no face found, or
-     if the face finder can't be reached in 15 seconds, a square from the middle of the photo, as before (and the
-     phones look for the face again later, see checkFaces). */
+  /* A canvas as a JPEG under `cap` characters: the quality steps down until it fits, or null if it never does. */
+  function jpegUnder(c, cap, q) {
+    let out = c.toDataURL('image/jpeg', q);
+    while (out.length > cap && q > 0.5) { q -= 0.06; out = c.toDataURL('image/jpeg', q); }
+    return out.length <= cap ? out : null;
+  }
+  /* Photos are saved at up to 512px (never bigger than the photo itself, and never under 256), so the loading screen's
+     picture stays sharp on a phone's screen. Kept under PHOTO_CAP characters: inside what every version of the app
+     takes, so a phone that hasn't updated yet still shows it. */
+  const PHOTO_CAP = 78000;
+  /* A square around the face, as a small JPEG that fits in the shared data. With no face found, or if the face finder
+     can't be reached in 15 seconds, a square from the middle of the photo, as before (and the phones look for the face
+     again later, see checkFaces). */
   function readPhoto(file) {
     let url = '';
     return new Promise((resolve, reject) => {
@@ -1190,13 +1203,16 @@
       const late = new Promise((res) => setTimeout(() => res(undefined), window.HH_FACE_LIMIT != null ? Number(window.HH_FACE_LIMIT) : 15000));
       return Promise.race([faceFrame(img).catch(() => undefined), late]).then((fr) => {
         const w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h), sq = fr || { x: (w - side) / 2, y: (h - side) / 2, s: side };
-        const c = document.createElement('canvas');
-        c.width = c.height = 256;
-        const g = c.getContext('2d');
-        g.imageSmoothingQuality = 'high';
-        g.drawImage(img, sq.x, sq.y, sq.s, sq.s, 0, 0, 256, 256);
-        let q = 0.84, out = c.toDataURL('image/jpeg', q);
-        while (out.length > 36000 && q > 0.4) { q -= 0.11; out = c.toDataURL('image/jpeg', q); }
+        let out = null;
+        for (let n = Math.min(512, Math.max(256, Math.round(sq.s))); !out; n = Math.max(256, Math.round(n * 0.85))) {
+          const c = document.createElement('canvas');
+          c.width = c.height = n;
+          const g = c.getContext('2d');
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(img, sq.x, sq.y, sq.s, sq.s, 0, 0, n, n);
+          out = jpegUnder(c, PHOTO_CAP, 0.86) || (n === 256 ? c.toDataURL('image/jpeg', 0.4) : null);
+        }
+        lsSet(PHOTO_NEW, printOf(out));
         /* Framed already, or no face in it: nothing more to look for. */
         if (fr !== undefined) faceSet(out, { f: 0 });
         return out;
@@ -1237,6 +1253,21 @@
      and the data, so each phone keeps the picture in its own storage: the other one's photo straight away, then a
      cut-out of just them once the phone has made one. It's kept with a fingerprint of the photo, so a new photo is
      picked up, and cleared on signing out. */
+  /* The old small photos (256px or less, saved before photos went to 512px), for the nudge on your Profile card. A
+     photo this phone saved itself never counts, even from a small original. */
+  const PHOTO_NEW = 'hh.photoNew', photoPx = {};
+  function photoSmall(p) {
+    if (!hasPhoto(p)) return false;
+    const url = S.photos[p], k = printOf(url);
+    if (lsGet(PHOTO_NEW) === k) return false;
+    if (photoPx[k] === undefined) {
+      photoPx[k] = 0;
+      const img = new Image();
+      img.onload = () => { photoPx[k] = img.naturalWidth || 0; if (photoPx[k] && photoPx[k] < 300 && S.view === 'profile') safeRender(); };
+      img.src = url;
+    }
+    return photoPx[k] > 0 && photoPx[k] < 300;
+  }
   const SPLASH = 'hh.splash', SPLASH_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, TWIRL_MS = 2200;
   const FACES = 'hh.faces', faceTried = {}, faceDone = {};
   let facing = false;
@@ -1305,7 +1336,12 @@
         const g = c.getContext('2d');
         g.drawImage(img, 0, 0);
         const px = g.getImageData(0, 0, W, H), d = px.data, a = new Float32Array(W * H);
-        const at = (x, y) => mk.data[Math.min(mk.h - 1, Math.floor(y * mk.h / H)) * mk.w + Math.min(mk.w - 1, Math.floor(x * mk.w / W))];
+        /* The outline comes back smaller than the photo, so it's blended between its points for a smooth edge. */
+        const mv = (i, j) => mk.data[Math.max(0, Math.min(mk.h - 1, j)) * mk.w + Math.max(0, Math.min(mk.w - 1, i))];
+        const at = (x, y) => {
+          const fx = (x + 0.5) * mk.w / W - 0.5, fy = (y + 0.5) * mk.h / H - 0.5, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+          return (mv(i, j) * (1 - u) + mv(i + 1, j) * u) * (1 - v) + (mv(i, j + 1) * (1 - u) + mv(i + 1, j + 1) * u) * v;
+        };
         /* In case a mask comes back the other way round: the top corners of a portrait are background. */
         const flip = (at(1, 1) + at(W - 2, 1)) / 2 > at(W >> 1, Math.round(H * 0.6));
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = flip ? 1 - at(x, y) : at(x, y); a[y * W + x] = Math.min(1, Math.max(0, (v - 0.3) / 0.4)); }
@@ -1323,12 +1359,20 @@
         g.putImageData(px, 0, 0);
         const pad = Math.round(Math.max(W, H) * 0.05);
         x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
-        const o = document.createElement('canvas');
-        o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
-        o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
-        const png = o.toDataURL('image/png');
-        if (!SPLASH_RE.test(png) || png.length >= 400000) throw new Error('size');
-        return png;
+        /* Kept on this phone only: a PNG if it fits, a WebP (where the phone makes them) if not, else a step smaller. */
+        const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+        for (let k = Math.min(1, 512 / Math.max(cw, ch)); k > 0.3; k *= 0.85) {
+          const o = document.createElement('canvas');
+          o.width = Math.max(1, Math.round(cw * k)); o.height = Math.max(1, Math.round(ch * k));
+          const og = o.getContext('2d');
+          og.imageSmoothingQuality = 'high';
+          og.drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+          const png = o.toDataURL('image/png');
+          if (SPLASH_RE.test(png) && png.length < 400000) return png;
+          const wp = o.toDataURL('image/webp', 0.9);
+          if (/^data:image\/webp/.test(wp) && SPLASH_RE.test(wp) && wp.length < 400000) return wp;
+        }
+        throw new Error('size');
       }));
   }
   /* ---------- faces ---------- */
@@ -1410,12 +1454,12 @@
       .then((img) => faceFrame(img).then((fr) => {
         const W = img.naturalWidth, H = img.naturalHeight;
         if (!fr || Math.abs(W - H) > 2 || fr.s >= Math.min(W, H) * 0.86) { faceSet(url, { f: 0 }); return; }
-        const c = document.createElement('canvas');
-        c.width = c.height = 192;
+        const c = document.createElement('canvas'), n = Math.max(192, Math.min(512, Math.round(fr.s)));
+        c.width = c.height = n;
         const g = c.getContext('2d');
         g.imageSmoothingQuality = 'high';
-        g.drawImage(img, fr.x, fr.y, fr.s, fr.s, 0, 0, 192, 192);
-        faceSet(url, { f: [fr.x / W, fr.y / H, fr.s / W], src: c.toDataURL('image/jpeg', 0.88) });
+        g.drawImage(img, fr.x, fr.y, fr.s, fr.s, 0, 0, n, n);
+        faceSet(url, { f: [fr.x / W, fr.y / H, fr.s / W], src: jpegUnder(c, 110000, 0.88) || c.toDataURL('image/jpeg', 0.5) });
       }))
       .catch(() => { /* the face finder couldn't be reached: the next time the app opens */ })
       .then(() => { faceDone[k] = true; facing = false; photoCss = null; applyPhotos(); splashKey = ''; updateSplash(); }),
@@ -4782,11 +4826,12 @@
     const D = S.draft, ro = S.readOnly ? ' disabled' : '';
     let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">You two</p><h1 class="title">Profiles</h1></div></header>';
     out += ['a', 'b'].map((p) => {
-      const has = hasPhoto(p), busy = S.photoBusy === p;
+      const has = hasPhoto(p), busy = S.photoBusy === p, soft = !ro && !busy && p === S.me && photoSmall(p);
       return '<section class="card profile"><div class="profile-top">' + av(p, 'xl') + '<div class="profile-act">' +
-        (ro ? '' : '<label class="btn btn-secondary file-btn">' + (busy ? 'Saving photo' : has ? 'Change photo' : 'Add a photo') +
+        (ro ? '' : '<label class="btn btn-secondary file-btn">' + (busy ? 'Saving photo' : soft ? 'Add it again, sharper' : has ? 'Change photo' : 'Add a photo') +
           '<input type="file" accept="image/*" data-change="photo" data-arg="' + p + '" aria-label="Choose a photo for ' + esc(nm(p)) + '"' + (busy ? ' disabled' : '') + '></label>' +
           (has ? '<button class="link sm danger" data-act="photodel" data-arg="' + p + '">Remove photo</button>' : '')) + '</div></div>' +
+        (soft ? '<p class="hint photo-soft">Your photo was saved small, so it looks blocky on ' + esc(poss(nm(other(p)))) + ' phone while the app opens. Pick it again from Photos and it\'ll be sharp.</p>' : '') +
         (S.photoErr && S.photoErr.p === p ? '<p class="err-text" role="alert" style="margin-top:10px">' + esc(S.photoErr.msg) + '</p>' : '') +
         '<label class="field" style="margin-top:14px"><span>Name</span><input class="input" id="dn' + p + '" maxlength="24" data-bind="draft.names.' + p + '" data-change="dirty" value="' + esc(D.names[p]) + '"' + ro + '></label>' +
         '<fieldset style="margin:0"><legend>Colour</legend>' + colourPicker('ccolour', p, D.colours[p]) + '</fieldset></section>';

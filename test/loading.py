@@ -7,6 +7,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import time
 
 from PIL import Image, ImageDraw
@@ -43,6 +44,7 @@ STUB = """
   })();
 """
 failures, problems = [], []
+TMP = pathlib.Path(tempfile.mkdtemp())
 
 
 def check(cond, msg):
@@ -225,6 +227,26 @@ try:
         put_photo(a, 'b', JULES)
         opened(a)
         check(splash(a) is not None, 'a photo again, a picture again')
+
+        # a big photo added on Profiles: saved at 512px, and the loading screen's cut-out made from that, sharp on a phone
+        big = TMP / 'jules-big.jpg'
+        Image.open(io.BytesIO(base64.b64decode(NEW_JULES.split(',', 1)[1]))).resize((1200, 1200), Image.LANCZOS).save(big, 'JPEG', quality=90)
+        act(a, 'go', 'settings'); act(a, 'go', 'profile'); a.wait_for_timeout(200)
+        a.evaluate("window.__before = JSON.parse(localStorage.getItem('__fbdb'))['hh/photos'].b")
+        a.set_input_files('input[data-change="photo"][data-arg="b"]', str(big))
+        a.wait_for_function("() => { const d = JSON.parse(localStorage.getItem('__fbdb') || '{}'); return d['hh/photos'] && d['hh/photos'].b && d['hh/photos'].b !== window.__before; }", timeout=8000)
+        saved = db(a)['hh/photos']['b']
+        opened(a)
+        sp = splash(a)
+        dims = a.evaluate("""(src) => new Promise((done) => { const i = new Image(); i.onload = () => done([i.naturalWidth, i.naturalHeight]); i.onerror = () => done(null); i.src = src; })""", saved)
+        cdims = a.evaluate("""(src) => new Promise((done) => { const i = new Image(); i.onload = () => done([i.naturalWidth, i.naturalHeight]); i.onerror = () => done(null); i.src = src; })""", (sp or {}).get('src', ''))
+        check(dims == [512, 512] and len(saved) < 78000, f'a big photo saves as a 512px square, inside the old size limit: {dims}, {len(saved)} characters')
+        check(sp and sp['cut'] is True and cdims and max(cdims) >= 400 and len(sp['src']) < 400000,
+              f'the cut-out on the loading screen is made from it, {cdims} (about half that before), and fits the phone\'s storage: {len((sp or {}).get("src", ""))} characters')
+        hold(a)
+        a.evaluate("document.getAnimations().forEach((x) => { x.pause(); x.currentTime = 0; })")
+        a.screenshot(path=str(ROOT / 'shots' / 'l04-loading-sharp.png'))
+        release(a)
 
         # signing out clears it, and Jules's phone shows Robin
         act(a, 'go', 'settings'); act(a, 'auout'); a.wait_for_load_state('load'); a.wait_for_timeout(600)

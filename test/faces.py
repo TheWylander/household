@@ -158,8 +158,9 @@ try:
         got = where_face(a, url)
         box = got and got['box']
         fc = box and ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[3] - box[1] + 1)
-        check(got and got['w'] == 256 and got['h'] == 256 and box and abs(fc[0] - 128) <= 6 and abs(fc[1] - 149) <= 8 and abs(fc[2] - 116) <= 8,
-              'the saved photo is a 256px square around the face, with room for hair above and a little neck below: ' + json.dumps([got, fc]))
+        k = got['w'] / 256 if got else 1
+        check(got and got['w'] == got['h'] and 256 <= got['w'] <= 512 and box and abs(fc[0] - 128 * k) <= 6 * k and abs(fc[1] - 149 * k) <= 8 * k and abs(fc[2] - 116 * k) <= 8 * k,
+              'the saved photo is a square around the face (256 to 512px, as big as the photo allows), with room for hair above and a little neck below: ' + json.dumps([got, fc]))
         check(a.evaluate('window.__faceCalls') == 10, 'too small to find in the whole photo, so it looked at nine closer squares: ' + str(a.evaluate('window.__faceCalls')))
         check(len(url) < 80000 and a.locator('.av.ph-a').count() >= 1, 'small enough to keep and show: ' + str(len(url)))
         check(middle_is_face(a, '.profile .av.xl.ph-a'), 'the face fills the middle of the profile picture')
@@ -212,7 +213,8 @@ try:
         upload(a, 'a', far)
         url = db(a)['hh/photos']['a']
         got = where_face(a, url)
-        check(got and got['w'] == 256 and got['box'] and got['box'][0] > 170, 'the photo still saves, the middle of it, as before: ' + json.dumps(got))
+        check(got and got['w'] == 512 and got['box'] and got['box'][0] > 340 and len(url) < 78000,
+              'the photo still saves, the middle of it, now at 512px and still inside the old size limit: ' + json.dumps([got, len(url)]))
         check(faces(a) == fz_before, 'nothing noted for it, so the phones look again later')
         a.evaluate("localStorage.setItem('__faceMode', 'find')")
         opened(a)
@@ -229,8 +231,27 @@ try:
         t0 = time.time()
         upload(a, 'a', tall)
         got = where_face(a, db(a)['hh/photos']['a'])
-        check(time.time() - t0 < 4 and got and got['w'] == 256, 'a face finder that never answers holds up the photo only briefly: %.1fs' % (time.time() - t0))
+        check(time.time() - t0 < 4 and got and got['w'] == 512, 'a face finder that never answers holds up the photo only briefly: %.1fs' % (time.time() - t0))
         a.evaluate("localStorage.setItem('__faceMode', 'find'); localStorage.removeItem('__faceLimit')")
+
+        # 5b. your own photo saved small, before photos went to 512px: your card asks for it again, once, until you do
+        put_photo(a, 'a', photo((256, 256), (96, 60, 160, 140)))
+        put_photo(a, 'b', photo((192, 192), (60, 40, 130, 120)))
+        opened(a)
+        profiles(a); a.wait_for_timeout(500)
+        mine, theirs = a.locator('.profile').nth(0), a.locator('.profile').nth(1)
+        check(mine.locator('.photo-soft').count() == 1 and 'Add it again, sharper' in mine.inner_text() and "Jules's phone" in mine.locator('.photo-soft').inner_text(),
+              'a small photo of your own: your card asks you to add it again: ' + (mine.locator('.photo-soft').inner_text() if mine.locator('.photo-soft').count() else 'no nudge'))
+        check(theirs.locator('.photo-soft').count() == 0 and 'Add it again' not in theirs.inner_text(), "Jules's small photo is Jules's to redo, on Jules's phone")
+        mine.screenshot(path=str(ROOT / 'shots' / 'f05-photo-nudge.png'))
+        a.evaluate("window.__before = JSON.parse(localStorage.getItem('__fbdb'))['hh/photos'].a")
+        upload(a, 'a', far); a.wait_for_timeout(300)
+        check(a.locator('.profile').nth(0).locator('.photo-soft').count() == 0 and 'Change photo' in a.locator('.profile').nth(0).inner_text(), 'added again: the nudge is gone')
+        small_src = photo((300, 300), (100, 60, 200, 170), TMP / 'small.jpg')
+        a.evaluate("window.__before = JSON.parse(localStorage.getItem('__fbdb'))['hh/photos'].a")
+        upload(a, 'a', small_src); a.wait_for_timeout(300)
+        opened(a); profiles(a); a.wait_for_timeout(500)
+        check(a.locator('.profile').nth(0).locator('.photo-soft').count() == 0, "even from a small original, a photo added again on this phone isn't nagged about")
 
         # 6. signing out clears what the phone kept
         act(a, 'go', 'settings'); act(a, 'auout'); a.wait_for_load_state('load'); a.wait_for_timeout(600)
