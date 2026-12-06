@@ -20,6 +20,8 @@
   --ground: #FFF3E4; --card: #FFFAF3; --ink: #2B1B12; --ink2: #6A4F40;
   /* Words, separately from edges: the same as the inks, except in a scheme (December) where cards go dark. */
   --text: var(--ink); --text2: var(--ink2); --on-ink: var(--card);
+  /* Chart marks: the lines, bars and dots in Insights. They follow the words, so they stay visible when cards go dark. */
+  --mark: var(--text); --mark2: var(--text2);
   --line: #EBD5BF; --dash: #E2C9B0; --input: #9A7C66; --track: #F3E2CF;
   --cobalt: #2F57A4; --cobalt-soft: #DCE6F7;
   --coral: #F07A5A; --coral-soft: #FCDCD2; --coral-deep: #A63E24;
@@ -129,7 +131,7 @@ button.card { font: inherit; color: inherit; }
   .chip:hover { border-color: var(--ink); }
 }
 .link { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0 4px; min-height: 44px; font-weight: 800; color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--marigold); }
-.link.sm { font-size: 14px; min-height: 36px; padding: 6px 4px; }
+.link.sm { font-size: 14px; min-height: 44px; padding: 6px 4px; }
 .link.danger { color: var(--coral-deep); text-decoration-color: var(--coral); }
 .icon-btn { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--ink); background: var(--card); display: grid; place-items: center; box-shadow: 0 2px 0 var(--ink); padding: 0; }
 .icon-btn:active { transform: translateY(2px); box-shadow: none; }
@@ -144,6 +146,7 @@ button.card { font: inherit; color: inherit; }
 .seg { display: flex; gap: 4px; padding: 4px; border: 2px solid var(--ink); border-radius: 999px; background: var(--track); }
 .seg button { flex: 1; min-height: 44px; min-width: 0; border: 0; border-radius: 999px; background: transparent; font-weight: 800; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 0 0 2px var(--ink); }
+.seg3 button { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; padding: 4px 6px; text-overflow: clip; }
 .stepper { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .stepper output { flex: 1; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
 
@@ -410,7 +413,7 @@ textarea.input.wl-text { min-height: 160px; font: 600 16px/1.5 var(--body); resi
 
 /* ---------- header extras ---------- */
 .top-right { display: flex; align-items: center; gap: 10px; }
-.back-link { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin: 0 0 2px -6px; padding: 0 6px; border: 0; background: none; font-weight: 800; font-size: 15px; color: var(--text); }
+.back-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -2px 0 0 -6px; padding: 0 6px; border: 0; background: none; font-weight: 800; font-size: 15px; color: var(--text); }
 .back-link .ic { width: 18px; height: 18px; }
 
 /* ---------- insights ---------- */
@@ -424,12 +427,12 @@ textarea.input.wl-text { min-height: 160px; font: 600 16px/1.5 var(--body); resi
 .cols-plot { position: relative; height: 128px; margin-top: 34px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; column-gap: 2px; border-bottom: 1px solid var(--line); }
 .col { position: relative; height: 100%; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; border-radius: 6px 6px 0 0; background: none; }
 .col.off { pointer-events: none; }
-.col-fill { display: block; width: min(24px, 72%); background: var(--ink2); border-radius: 4px 4px 0 0; }
-.col.on .col-fill { background: var(--ink); }
+.col-fill { display: block; width: min(24px, 72%); background: var(--mark2); border-radius: 4px 4px 0 0; }
+.col.on .col-fill { background: var(--mark); }
 .col-tip { position: absolute; left: 50%; transform: translateX(-50%); margin-bottom: 6px; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 999px; background: var(--marigold); color: var(--text); font-weight: 800; font-size: 12px; line-height: 1.35; white-space: nowrap; pointer-events: none; z-index: 2; }
 .col-tip.l { left: 0; transform: none; }
 .col-tip.r { left: auto; right: 0; transform: none; }
-.cols-ref { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink); pointer-events: none; z-index: 1; }
+.cols-ref { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--mark2); pointer-events: none; z-index: 1; }
 .cols-ref-l { position: absolute; right: 0; bottom: 3px; padding-left: 4px; background: var(--card); color: var(--text2); font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .cols-x { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 2px; margin-top: 6px; text-align: center; font-size: 12px; font-weight: 700; color: var(--text2); }
 .cols-x .on { color: var(--text); }
@@ -437,13 +440,13 @@ textarea.input.wl-text { min-height: 160px; font: 600 16px/1.5 var(--body); resi
 .pc-read { min-height: 24px; margin: -4px 0 6px; }
 .pace svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
 .pc-base { stroke: var(--line); stroke-width: 1; }
-.pc-budget { stroke: var(--ink2); stroke-width: 1.5; stroke-dasharray: 6 5; }
-.pc-area { fill: var(--ink); opacity: .08; }
-.pc-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.pc-proj { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 0.1 5; stroke-linecap: round; opacity: .55; }
-.pc-dot { fill: var(--ink); stroke: var(--card); stroke-width: 2; }
-.pc-hair { stroke: var(--ink2); stroke-width: 1; }
-.pc-t { fill: var(--ink2); font: 700 12px var(--body); }
+.pc-budget { stroke: var(--mark2); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.pc-area { fill: var(--mark); opacity: .1; }
+.pc-line { fill: none; stroke: var(--mark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pc-proj { stroke: var(--mark); stroke-width: 2.5; stroke-dasharray: 0.1 5; stroke-linecap: round; opacity: .55; }
+.pc-dot { fill: var(--mark); stroke: var(--card); stroke-width: 2; }
+.pc-hair { stroke: var(--mark2); stroke-width: 1; }
+.pc-t { fill: var(--text2); font: 700 12px var(--body); }
 .tv { margin-top: 10px; }
 .tv summary { font-size: 15px; }
 .tv table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -457,9 +460,10 @@ textarea.input.wl-text { min-height: 160px; font: 600 16px/1.5 var(--body); resi
 .place-c { color: var(--text2); font-size: 14px; white-space: nowrap; }
 .place-t { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cols-key { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--text2); }
-.cols-key-l { width: 22px; border-top: 1.5px dashed var(--ink); }
+.cols-key-l { width: 22px; border-top: 1.5px dashed var(--mark2); }
 .keys { display: flex; flex-wrap: wrap; column-gap: 16px; }
-.cols-key-d { width: 22px; border-top: 3px dotted var(--ink); opacity: .55; }
+.cols-key-d { width: 22px; border-top: 3px dotted var(--mark); opacity: .55; }
+.cols-key-s { width: 22px; border-top: 2.5px solid var(--mark); border-radius: 2px; }
 
 /* ---------- profiles ---------- */
 .av.ph { background-size: cover; background-position: center; }
@@ -555,7 +559,8 @@ input[type="date"].input::-webkit-datetime-edit { padding: 0; }
 @keyframes growUp { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes growRight { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* From nothing to the element's own opacity (the pace area stays faint, the projection half strength). */
+@keyframes fadeIn { from { opacity: 0; } }
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @keyframes stickerPop { 0% { transform: rotate(-3deg) scale(.6); opacity: 0; } 60% { transform: rotate(-3deg) scale(1.12); opacity: 1; } 100% { transform: rotate(-3deg) scale(1); } }
 .enter .main > * { animation: rise .45s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--enter, 0ms) + var(--i, 0) * 45ms); }
@@ -1025,6 +1030,7 @@ html.xmas .banner { background: #F8EACB; }
 .wk-track { width: 100%; height: 70px; display: flex; align-items: flex-end; }
 .wk-bar { width: 100%; border-radius: 8px 8px 3px 3px; background: var(--marigold); border: 1.5px solid var(--ink); box-sizing: border-box; }
 .wk-bar.top { background: var(--coral); }
+.wk-bar.zero { height: 4px !important; background: var(--dash); border: 0; border-radius: 2px; }
 .wk-read { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text2); }
 .wk-read strong { color: var(--text); }
 
@@ -1419,7 +1425,7 @@ html.xmas .nav::after { content: ''; position: absolute; left: 30px; right: 30px
   background: var(--snowL) no-repeat left top / 14px 18px, var(--snowR) no-repeat right top / 14px 18px, var(--snowcap) round no-repeat 0 0 / 56px 18px content-box; }
 /* Snow on the tops of the letters: a white copy of the heading, showing only its top edge, wavy like a drift */
 html.xmas [data-snow] { position: relative; }
-html.xmas [data-snow]::after { content: attr(data-snow); position: absolute; left: 0; top: 0; right: 0; color: #FFFFFF; pointer-events: none; white-space: inherit;
+html.xmas [data-snow]::after { content: attr(data-snow); content: attr(data-snow) / ""; position: absolute; left: 0; top: 0; right: 0; color: #FFFFFF; pointer-events: none; white-space: inherit;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H30V30C25 40 20 40 15 32C10 25 5 26 0 34Z' fill='%23000'/%3E%3C/svg%3E") repeat-x 0 0 / 30px 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H30V30C25 40 20 40 15 32C10 25 5 26 0 34Z' fill='%23000'/%3E%3C/svg%3E") repeat-x 0 0 / 30px 100%; filter: drop-shadow(0 1px 0 rgba(10, 26, 16, .45)); }
 html.xmas .card-head h2[data-snow]::after { -webkit-mask-size: 30px 135%; mask-size: 30px 135%; }
 /* Home's card: Christmas Eve */
@@ -1458,6 +1464,42 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
 @media (min-width: 380px) { .out-days { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; } }
 /* The hill stays put when a page slides in: it runs edge to edge, so sliding it would push the page sideways. */
 .enter .main > .xscene { animation: none !important; }
+
+/* December charts: what you've spent in gold, the budget and other months in soft sage */
+html.xmas { --mark: var(--marigold); --mark2: #A9C7B1; }
+html.xmas .cols-plot { border-bottom-color: var(--dash); }
+html.xmas .pc-base { stroke: var(--dash); }
+
+/* ---------- December, readable at a glance (critique, 6 Dec) ----------
+   Anything that shows a value or a choice is drawn in gold or cream, never in the dark edge colour, which vanishes
+   on the pine cards. */
+/* The budget bar on the night-sky card: a dark groove with what's been spent in gold */
+html.xmas .hero.xmas .meter { background: #26324F; border-color: rgba(255, 241, 220, .6); }
+html.xmas .hero.xmas .meter > span { background: #F2C14E; border-right: 0; }
+/* A picked segment is gold; one in a person's own colour keeps a cream ring */
+html.xmas .seg button[aria-pressed="true"] { background: var(--marigold); color: #1C2A20; box-shadow: 0 0 0 2px var(--ink); }
+html.xmas .seg button[aria-pressed="true"][style] { box-shadow: 0 0 0 2px var(--text); }
+html.xmas .chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #1C2A20; }
+/* This tab: a gold pill behind its icon */
+html.xmas .nav-i.on::before { background: var(--marigold); }
+html.xmas .nav-i.on .ic { color: #1C2A20; }
+/* Calendar: today ringed in gold, the picked day in cream, spend dots in cream */
+html.xmas .cal-day.today { border-color: var(--marigold); }
+html.xmas .cal-day.sel, html.xmas .cal-day.keen.sel { background: var(--text); border-color: var(--text); color: #1C2A20; }
+html.xmas .cal-day.sel .n, html.xmas .cal-day.sel .v, html.xmas .cal-day.future.sel .n { color: #1C2A20; }
+html.xmas .dot.man { background: var(--text); }
+html.xmas .dot.imp, html.xmas .dot.sale { border-color: var(--text); background: transparent; }
+html.xmas .dot.chk, html.xmas .dot.keen, html.xmas .dot.out, html.xmas .dot.xday { box-shadow: 0 0 0 1.5px var(--text); }
+html.xmas .cal-day.sel .dot { box-shadow: 0 0 0 1.5px var(--card); }
+html.xmas .cal-day.sel .dot.man { background: #1C2A20; }
+html.xmas .cal-day.sel .dot.imp, html.xmas .cal-day.sel .dot.sale { border-color: #1C2A20; }
+/* Charts: the biggest day in gold and the rest in sage, the picked month's value in dark on its gold tag */
+html.xmas .wk-bar { background: var(--mark2); }
+html.xmas .wk-bar.top { background: var(--mark); }
+html.xmas .wk-bar.zero { background: var(--input); }
+html.xmas .col-tip { color: #1C2A20; }
+/* Page titles keep the festive font, but a small title stays small, so "Add a spend" sits on one line */
+html.xmas .main > .top .title.sm { font-size: 32px; line-height: 1.1; }
 
 </style>
 </head>
@@ -2087,7 +2129,7 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
   const toastEl = document.getElementById('toast');
 
   /* Colour schemes: the whole app's palette, plus each person's colour options. Filled in at build time from design/schemes.json. */
-  const SCHEMES = {"warm":{"label":"Warm","vars":{"ground":"#FFF3E4","card":"#FFFAF3","ink":"#2B1B12","ink2":"#6A4F40","line":"#EBD5BF","dash":"#E2C9B0","input":"#9A7C66","track":"#F3E2CF","hi":"#F5B83D","hiSoft":"#FDEBC2","add":"#F07A5A","errSoft":"#FCDCD2","danger":"#A63E24","ok":"#276A49","okSoft":"#D7EEDF","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#F07A5A","soft":"#FCDCD2","on":"#2B1B12","label":"Coral"},"marigold":{"main":"#F5B83D","soft":"#FDEBC2","on":"#2B1B12","label":"Marigold"},"fern":{"main":"#276A49","soft":"#D7EEDF","on":"#FFFFFF","label":"Green"}}},"sea":{"label":"Sea","vars":{"ground":"#EAF3F3","card":"#F6FAFA","ink":"#0F2529","ink2":"#3D575B","line":"#CFE1E1","dash":"#B8D0D0","input":"#6B878B","track":"#DAE9E9","hi":"#6CCFBF","hiSoft":"#D2F1EC","add":"#FF8C6B","errSoft":"#FFE1D8","danger":"#A8361C","ok":"#1F6B5C","okSoft":"#D5EEE8","focus":"#1F5FA8"},"people":{"cobalt":{"main":"#1F5FA8","soft":"#D9E7F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#FF8C6B","soft":"#FFE1D8","on":"#0F2529","label":"Salmon"},"marigold":{"main":"#F2C14E","soft":"#FBEBC4","on":"#0F2529","label":"Sand"},"fern":{"main":"#1F6B5C","soft":"#D5EEE8","on":"#FFFFFF","label":"Teal"}}},"garden":{"label":"Garden","vars":{"ground":"#F2F3E6","card":"#FAFBF3","ink":"#1E2616","ink2":"#4C5841","line":"#DDE2C8","dash":"#C9D1AE","input":"#7C8868","track":"#E5EAD3","hi":"#E9B949","hiSoft":"#F6E6BC","add":"#E07A5F","errSoft":"#F7DDD5","danger":"#9E3B22","ok":"#3B6E35","okSoft":"#DCEBD6","focus":"#2D5A8C"},"people":{"cobalt":{"main":"#2D5A8C","soft":"#DCE5F0","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#E07A5F","soft":"#F7DDD5","on":"#1E2616","label":"Terracotta"},"marigold":{"main":"#E9B949","soft":"#F6E6BC","on":"#1E2616","label":"Mustard"},"fern":{"main":"#3B6E35","soft":"#DCEBD6","on":"#FFFFFF","label":"Olive"}}},"berry":{"label":"Berry","vars":{"ground":"#FBEFF2","card":"#FFF8FA","ink":"#2A1420","ink2":"#654356","line":"#EED3DC","dash":"#E3BFCC","input":"#9A7385","track":"#F4DFE6","hi":"#FFB547","hiSoft":"#FFE9C7","add":"#F25C8A","errSoft":"#FBD9DF","danger":"#A3264D","ok":"#2E6B4F","okSoft":"#D6ECE1","focus":"#5B3FA0"},"people":{"cobalt":{"main":"#5B3FA0","soft":"#E6DDF5","on":"#FFFFFF","label":"Plum"},"coral":{"main":"#F25C8A","soft":"#FCD9E5","on":"#2A1420","label":"Pink"},"marigold":{"main":"#FFB547","soft":"#FFE9C7","on":"#2A1420","label":"Apricot"},"fern":{"main":"#2E6B4F","soft":"#D6ECE1","on":"#FFFFFF","label":"Green"}}},"xmas":{"label":"Christmas","vars":{"page":"#5C1322","ground":"#102C1F","card":"#173D2B","ink":"#0A1A10","ink2":"#5E7D69","line":"#0D2418","dash":"#3E6B52","input":"#86A892","track":"#224A35","hi":"#F2C14E","hiSoft":"#6E1F2A","add":"#D2473A","errSoft":"#5A1D1D","danger":"#FF9C8C","ok":"#8FD19E","okSoft":"#1F4A33","focus":"#9CC2FF","text":"#FFF4E2","text2":"#CFE0CF","onInk":"#FFF4E2"},"people":{"cobalt":{"main":"#2F57A4","soft":"#22406F","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#CC4234","soft":"#5A2420","on":"#FFFFFF","label":"Cranberry"},"marigold":{"main":"#F2C14E","soft":"#4A3B14","on":"#1C2A20","label":"Gold"},"fern":{"main":"#1E5A3D","soft":"#1F4A33","on":"#FFFFFF","label":"Pine"}}}};
+  const SCHEMES = {"warm":{"label":"Warm","vars":{"ground":"#FFF3E4","card":"#FFFAF3","ink":"#2B1B12","ink2":"#6A4F40","line":"#EBD5BF","dash":"#E2C9B0","input":"#9A7C66","track":"#F3E2CF","hi":"#F5B83D","hiSoft":"#FDEBC2","add":"#F07A5A","errSoft":"#FCDCD2","danger":"#A63E24","ok":"#276A49","okSoft":"#D7EEDF","focus":"#2F57A4"},"people":{"cobalt":{"main":"#2F57A4","soft":"#DCE6F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#F07A5A","soft":"#FCDCD2","on":"#2B1B12","label":"Coral"},"marigold":{"main":"#F5B83D","soft":"#FDEBC2","on":"#2B1B12","label":"Marigold"},"fern":{"main":"#276A49","soft":"#D7EEDF","on":"#FFFFFF","label":"Green"}}},"sea":{"label":"Sea","vars":{"ground":"#EAF3F3","card":"#F6FAFA","ink":"#0F2529","ink2":"#3D575B","line":"#CFE1E1","dash":"#B8D0D0","input":"#6B878B","track":"#DAE9E9","hi":"#6CCFBF","hiSoft":"#D2F1EC","add":"#FF8C6B","errSoft":"#FFE1D8","danger":"#A8361C","ok":"#1F6B5C","okSoft":"#D5EEE8","focus":"#1F5FA8"},"people":{"cobalt":{"main":"#1F5FA8","soft":"#D9E7F7","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#FF8C6B","soft":"#FFE1D8","on":"#0F2529","label":"Salmon"},"marigold":{"main":"#F2C14E","soft":"#FBEBC4","on":"#0F2529","label":"Sand"},"fern":{"main":"#1F6B5C","soft":"#D5EEE8","on":"#FFFFFF","label":"Teal"}}},"garden":{"label":"Garden","vars":{"ground":"#F2F3E6","card":"#FAFBF3","ink":"#1E2616","ink2":"#4C5841","line":"#DDE2C8","dash":"#C9D1AE","input":"#7C8868","track":"#E5EAD3","hi":"#E9B949","hiSoft":"#F6E6BC","add":"#E07A5F","errSoft":"#F7DDD5","danger":"#9E3B22","ok":"#3B6E35","okSoft":"#DCEBD6","focus":"#2D5A8C"},"people":{"cobalt":{"main":"#2D5A8C","soft":"#DCE5F0","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#E07A5F","soft":"#F7DDD5","on":"#1E2616","label":"Terracotta"},"marigold":{"main":"#E9B949","soft":"#F6E6BC","on":"#1E2616","label":"Mustard"},"fern":{"main":"#3B6E35","soft":"#DCEBD6","on":"#FFFFFF","label":"Olive"}}},"berry":{"label":"Berry","vars":{"ground":"#FBEFF2","card":"#FFF8FA","ink":"#2A1420","ink2":"#654356","line":"#EED3DC","dash":"#E3BFCC","input":"#9A7385","track":"#F4DFE6","hi":"#FFB547","hiSoft":"#FFE9C7","add":"#F25C8A","errSoft":"#FBD9DF","danger":"#A3264D","ok":"#2E6B4F","okSoft":"#D6ECE1","focus":"#5B3FA0"},"people":{"cobalt":{"main":"#5B3FA0","soft":"#E6DDF5","on":"#FFFFFF","label":"Plum"},"coral":{"main":"#F25C8A","soft":"#FCD9E5","on":"#2A1420","label":"Pink"},"marigold":{"main":"#FFB547","soft":"#FFE9C7","on":"#2A1420","label":"Apricot"},"fern":{"main":"#2E6B4F","soft":"#D6ECE1","on":"#FFFFFF","label":"Green"}}},"xmas":{"label":"Christmas","vars":{"page":"#5C1322","ground":"#102C1F","card":"#173D2B","ink":"#0A1A10","ink2":"#5E7D69","line":"#0D2418","dash":"#3E6B52","input":"#86A892","track":"#224A35","hi":"#F2C14E","hiSoft":"#6E1F2A","add":"#D2473A","errSoft":"#5A1D1D","danger":"#FF9C8C","ok":"#8FD19E","okSoft":"#1F4A33","focus":"#9CC2FF","focusSoft":"#22406F","text":"#FFF4E2","text2":"#CFE0CF","onInk":"#FFF4E2"},"people":{"cobalt":{"main":"#2F57A4","soft":"#22406F","on":"#FFFFFF","label":"Blue"},"coral":{"main":"#CC4234","soft":"#5A2420","on":"#FFFFFF","label":"Cranberry"},"marigold":{"main":"#F2C14E","soft":"#4A3B14","on":"#1C2A20","label":"Gold"},"fern":{"main":"#1E5A3D","soft":"#1F4A33","on":"#FFFFFF","label":"Pine"}}}};
   /* December's drawings (design/xmas-art), filled in by the build: name to SVG. */
   const XART = {"bauble":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 58\"><g stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"24\" cy=\"6\" r=\"3.5\" fill=\"none\"/><circle cx=\"24\" cy=\"37\" r=\"19\" fill=\"#C8332B\"/><path d=\"M5.7 32A19 19 0 0 0 5.7 42H42.3A19 19 0 0 0 42.3 32Z\" fill=\"#F2C14E\"/><path d=\"M9 37L12.5 34L16.5 40L20.5 34L24 40L27.5 34L31.5 40L35.5 34L39 37\" fill=\"none\" stroke=\"#8E1B24\" stroke-width=\"2\"/><path d=\"M14 28.6A13 13 0 0 1 20.6 24.4\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\"/><rect x=\"16.5\" y=\"9\" width=\"15\" height=\"10\" rx=\"2\" fill=\"#F2C14E\"/><path d=\"M21 11.5V16.5M24 11.5V16.5M27 11.5V16.5\" fill=\"none\" stroke=\"#C9962B\" stroke-width=\"2\"/></g></svg>","gingerbread":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 90 110\"><g fill=\"none\" stroke=\"#1C2A20\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M36 50L15 60M54 50L75 60\" stroke-width=\"20\"/><path d=\"M39 76L28 95M51 76L62 95\" stroke-width=\"22\"/><rect x=\"31\" y=\"38\" width=\"28\" height=\"42\" rx=\"12\" fill=\"#1C2A20\" stroke-width=\"5\"/><circle cx=\"45\" cy=\"24\" r=\"17\" fill=\"#1C2A20\" stroke-width=\"5\"/><g stroke=\"#B07A4A\"><path d=\"M36 50L15 60M54 50L75 60\" stroke-width=\"15\"/><path d=\"M39 76L28 95M51 76L62 95\" stroke-width=\"17\"/></g><rect x=\"31\" y=\"38\" width=\"28\" height=\"42\" rx=\"12\" fill=\"#B07A4A\" stroke=\"none\"/><circle cx=\"45\" cy=\"24\" r=\"17\" fill=\"#B07A4A\" stroke=\"none\"/><path d=\"M25.7 62.1L20.3 61.1L22.9 56.3L17.5 55.2L20.1 50.4M69.9 50.4L72.5 55.2L67.1 56.3L69.7 61.1L64.3 62.1M38 91.7L32.8 93.7L32 88.2L26.7 90.2L25.9 84.6M64.1 84.6L63.3 90.2L58 88.2L57.2 93.7L52 91.7\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.4\"/><circle cx=\"45\" cy=\"52\" r=\"3.8\" fill=\"#C8332B\" stroke-width=\"2.5\"/><circle cx=\"45\" cy=\"65\" r=\"3.8\" fill=\"#4E8F5E\" stroke-width=\"2.5\"/><g fill=\"#1C2A20\" stroke=\"none\"><circle cx=\"39\" cy=\"22\" r=\"2.8\"/><circle cx=\"51\" cy=\"22\" r=\"2.8\"/></g><g fill=\"#FFFFFF\" stroke=\"none\"><circle cx=\"40\" cy=\"21\" r=\"0.9\"/><circle cx=\"52\" cy=\"21\" r=\"0.9\"/></g><g fill=\"#F2A0A0\" stroke=\"none\"><ellipse cx=\"34.5\" cy=\"28\" rx=\"3.3\" ry=\"2.1\"/><ellipse cx=\"55.5\" cy=\"28\" rx=\"3.3\" ry=\"2.1\"/></g><path d=\"M40 29Q45 33.5 50 29\" fill=\"none\" stroke-width=\"2.5\"/></g></svg>","hills":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 90\"><g stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"69\" y=\"34\" width=\"6\" height=\"8\" fill=\"#7A4A2A\"/><path d=\"M72 12L58 33Q57 36 61 36H83Q87 36 86 33Z\" fill=\"#4E8F5E\"/><path d=\"M72 3L62 19Q61 22 64 22H80Q83 22 82 19Z\" fill=\"#4E8F5E\"/><path d=\"M0 52C40 34 120 30 190 58V90H0Z\" fill=\"#FFFFFF\" stroke=\"none\"/><path d=\"M0 52C40 34 120 30 190 58\" fill=\"none\"/><rect x=\"322\" y=\"35\" width=\"6\" height=\"8\" fill=\"#7A4A2A\"/><path d=\"M325 13L311 34Q310 37 314 37H336Q340 37 339 34Z\" fill=\"#4E8F5E\"/><path d=\"M325 4L315 20Q314 23 317 23H333Q336 23 335 20Z\" fill=\"#4E8F5E\"/><path d=\"M130 74C200 32 300 28 400 50V90H130Z\" fill=\"#FFFFFF\" stroke=\"none\"/><path d=\"M130 74C200 32 300 28 400 50\" fill=\"none\"/><path d=\"M228 64L221 59M223.5 61L222 57M244 64L251 59M248.5 61L250 57\" fill=\"none\"/><circle cx=\"236\" cy=\"69\" r=\"9\" fill=\"#FFFFFF\"/><circle cx=\"236\" cy=\"54\" r=\"6.5\" fill=\"#FFFFFF\"/><path d=\"M238 62H242.5L243.5 69L239 69.5Z\" fill=\"#C8332B\"/><path d=\"M229.5 59Q236 63 242.5 59V62Q236 66.5 229.5 62Z\" fill=\"#C8332B\"/><path d=\"M237 54.8L245 57L237 58.2Z\" fill=\"#E8772E\" stroke=\"none\"/><g fill=\"#1C2A20\" stroke=\"none\"><circle cx=\"233.6\" cy=\"52.3\" r=\"1.2\"/><circle cx=\"238.6\" cy=\"52.3\" r=\"1.2\"/></g><path d=\"M0 72C60 60 130 62 200 72C260 80 340 72 400 68V90H0Z\" fill=\"#FFFFFF\" stroke=\"none\"/><path d=\"M0 72C60 60 130 62 200 72C260 80 340 72 400 68\" fill=\"none\"/></g></svg>","holly":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 56 36\"><g stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g transform=\"translate(27 21) rotate(-14)\"><path d=\"M0-2.5Q-1-6-5-9Q-8-3.5-12.5-9.5Q-15-3.5-19.5-7Q-20-2-25.5 0Q-20 2-19.5 7Q-15 3.5-12.5 9.5Q-8 3.5-5 9Q-1 6 0 2.5Z\" fill=\"#4E8F5E\"/><path d=\"M-2 0H-19\" fill=\"none\" stroke=\"#1E5A3D\" stroke-width=\"2\"/></g><g transform=\"translate(29 21) rotate(14) scale(-1 1)\"><path d=\"M0-2.5Q-1-6-5-9Q-8-3.5-12.5-9.5Q-15-3.5-19.5-7Q-20-2-25.5 0Q-20 2-19.5 7Q-15 3.5-12.5 9.5Q-8 3.5-5 9Q-1 6 0 2.5Z\" fill=\"#4E8F5E\"/><path d=\"M-2 0H-19\" fill=\"none\" stroke=\"#1E5A3D\" stroke-width=\"2\"/></g><circle cx=\"23.5\" cy=\"15.5\" r=\"5\" fill=\"#C8332B\"/><circle cx=\"32.5\" cy=\"15.5\" r=\"5\" fill=\"#C8332B\"/><circle cx=\"28\" cy=\"7.5\" r=\"5\" fill=\"#C8332B\"/><g fill=\"#FFFFFF\" stroke=\"none\"><circle cx=\"22\" cy=\"14\" r=\"1.2\"/><circle cx=\"31\" cy=\"14\" r=\"1.2\"/><circle cx=\"26.5\" cy=\"6\" r=\"1.2\"/></g></g></svg>","moon":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 80\"><g stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M39.2 9.1A31 31 0 1 0 70.4 49.9A26 26 0 0 1 39.2 9.1Z\" fill=\"#F2C14E\"/><g fill=\"#C9962B\" stroke=\"none\"><circle cx=\"25\" cy=\"43\" r=\"5\"/><circle cx=\"37\" cy=\"59\" r=\"3.2\"/><circle cx=\"19.5\" cy=\"27\" r=\"2.6\"/></g></g></svg>","presents":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 150 120\"><g stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"14\" y=\"70\" width=\"72\" height=\"44\" rx=\"3\" fill=\"#C8332B\"/><g fill=\"#FFF4E2\" stroke=\"none\"><circle cx=\"24\" cy=\"82\" r=\"2.6\"/><circle cx=\"34\" cy=\"100\" r=\"2.6\"/><circle cx=\"23\" cy=\"106\" r=\"2.6\"/><circle cx=\"68\" cy=\"84\" r=\"2.6\"/><circle cx=\"77\" cy=\"100\" r=\"2.6\"/></g><rect x=\"44\" y=\"72\" width=\"12\" height=\"42\" fill=\"#F2C14E\"/><rect x=\"10\" y=\"60\" width=\"80\" height=\"13\" rx=\"3\" fill=\"#C8332B\"/><rect x=\"44\" y=\"60\" width=\"12\" height=\"13\" fill=\"#F2C14E\"/><g transform=\"rotate(-4 50 60)\"><rect x=\"28\" y=\"34\" width=\"44\" height=\"26\" rx=\"3\" fill=\"#F2C14E\"/><rect x=\"45\" y=\"36\" width=\"10\" height=\"24\" fill=\"#1E5A3D\"/><rect x=\"24\" y=\"26\" width=\"52\" height=\"11\" rx=\"3\" fill=\"#F2C14E\"/><rect x=\"45\" y=\"26\" width=\"10\" height=\"11\" fill=\"#1E5A3D\"/><path d=\"M50 26C46 14 34 13 35 22C36 27 44 27 50 26ZM50 26C54 14 66 13 65 22C64 27 56 27 50 26Z\" fill=\"#1E5A3D\"/><circle cx=\"50\" cy=\"26\" r=\"3.5\" fill=\"#1E5A3D\"/></g><rect x=\"86\" y=\"86\" width=\"50\" height=\"28\" rx=\"3\" fill=\"#4E8F5E\"/><rect x=\"106\" y=\"88\" width=\"10\" height=\"26\" fill=\"#C8332B\"/><rect x=\"82\" y=\"76\" width=\"58\" height=\"12\" rx=\"3\" fill=\"#4E8F5E\"/><rect x=\"106\" y=\"76\" width=\"10\" height=\"12\" fill=\"#C8332B\"/><path d=\"M111 76C108 67 99 66 100 73C101 77 107 77 111 76ZM111 76C114 67 123 66 122 73C121 77 115 77 111 76Z\" fill=\"#C8332B\"/><circle cx=\"111\" cy=\"76\" r=\"3\" fill=\"#C8332B\"/></g></svg>","reindeer":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 160\"><g transform=\"translate(-6 0)\" stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M102 40C100 30 96 22 90 14M98 29C92 28 87 25 84 20M95 22C98 18 99 14 99 9M116 38C119 29 122 21 128 13M120 28C126 28 131 25 134 20M122 21C120 16 119 12 119 8\" fill=\"none\" stroke-width=\"10\"/><path d=\"M102 40C100 30 96 22 90 14M98 29C92 28 87 25 84 20M95 22C98 18 99 14 99 9M116 38C119 29 122 21 128 13M120 28C126 28 131 25 134 20M122 21C120 16 119 12 119 8\" fill=\"none\" stroke=\"#B07A4A\" stroke-width=\"5\"/><path d=\"M39 96C30 94 26 87 28 81C34 82 41 88 44 93Z\" fill=\"#FFF4E2\"/><rect x=\"55\" y=\"104\" width=\"11\" height=\"42\" rx=\"5.5\" fill=\"#7A4A2A\"/><rect x=\"83\" y=\"104\" width=\"11\" height=\"42\" rx=\"5.5\" fill=\"#7A4A2A\"/><rect x=\"44\" y=\"104\" width=\"12\" height=\"45\" rx=\"6\" fill=\"#7A4A2A\"/><rect x=\"93\" y=\"104\" width=\"12\" height=\"45\" rx=\"6\" fill=\"#7A4A2A\"/><g fill=\"#1C2A20\"><rect x=\"55\" y=\"138\" width=\"11\" height=\"8\" rx=\"3\"/><rect x=\"83\" y=\"138\" width=\"11\" height=\"8\" rx=\"3\"/><rect x=\"44\" y=\"141\" width=\"12\" height=\"8\" rx=\"3\"/><rect x=\"93\" y=\"141\" width=\"12\" height=\"8\" rx=\"3\"/></g><path d=\"M46 86C62 80 80 80 90 84C94 78 97 72 100 66L120 68C121 80 116 90 110 96C116 106 112 118 102 121C88 127 58 127 46 121C34 115 32 92 46 86Z\" fill=\"#7A4A2A\"/><path d=\"M54 118C66 123 88 123 100 116C92 111 62 111 54 118Z\" fill=\"#B07A4A\" stroke=\"none\"/><path d=\"M96 48C86 40 78 40 74 44C78 51 88 55 96 55Z\" fill=\"#7A4A2A\"/><path d=\"M91 49C86 46 82 45 80 46C83 49 87 51 91 51Z\" fill=\"#B07A4A\" stroke=\"none\"/><circle cx=\"110\" cy=\"54\" r=\"19\" fill=\"#7A4A2A\"/><ellipse cx=\"128\" cy=\"63\" rx=\"14\" ry=\"10.5\" fill=\"#B07A4A\"/><ellipse cx=\"140\" cy=\"58\" rx=\"6\" ry=\"5\" fill=\"#1C2A20\"/><circle cx=\"138.5\" cy=\"56.3\" r=\"1.4\" fill=\"#FFFFFF\" stroke=\"none\"/><path d=\"M127 68Q132 71.5 137 68\" fill=\"none\"/><circle cx=\"112\" cy=\"48\" r=\"3.3\" fill=\"#1C2A20\" stroke=\"none\"/><circle cx=\"113.2\" cy=\"46.8\" r=\"1.1\" fill=\"#FFFFFF\" stroke=\"none\"/><ellipse cx=\"104\" cy=\"60\" rx=\"4\" ry=\"2.5\" fill=\"#F2A0A0\" stroke=\"none\"/><path d=\"M92 80Q104 90 118 84\" fill=\"none\" stroke-width=\"11\"/><path d=\"M92 80Q104 90 118 84\" fill=\"none\" stroke=\"#C8332B\" stroke-width=\"6\"/><circle cx=\"105\" cy=\"94\" r=\"5.5\" fill=\"#F2C14E\"/><path d=\"M102 96H108\" fill=\"none\" stroke-width=\"2\"/></g></svg>","sleigh":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 90\"><g transform=\"translate(7 4)\" fill=\"currentColor\"><path d=\"M8 52Q8 56 12 56Q8 56 8 60Q8 56 4 56Q8 56 8 52ZM12 66Q12 69 15 69Q12 69 12 72Q12 69 9 69Q12 69 12 66Z\"/><path d=\"M20 36C20 31 26 30 30 34L38 48L72 50C78 50 82 46 86 42C88 50 84 64 72 66L32 66C26 66 24 62 24 58Z\"/><path d=\"M40 53L40 49C37 38 45 31 54 31C53 27 57 26 58 29C59 26 63 27 61 31C68 33 72 41 70 49L70 53Z\"/><rect x=\"60\" y=\"39\" width=\"15\" height=\"14\"/><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M86 42C90 36 97 38 95 44C94 47 90 47 90 44M20 36C16 34 13 39 16 41M18 77H84C94 77 100 71 98 65C96 60 90 61 90 65M32 66L30 77M72 66L74 77\" stroke-width=\"3.5\"/><path d=\"M90 48L139 56L190 46L241 36L292 27\" stroke-width=\"1.4\"/></g><g transform=\"translate(125 62)\"><path d=\"M-14-6C-6-9 2-9 6-8C9-11 11-15 13-18C14-20 16-21 18-21C21-21 24-19 26-17C27-16 27-14 25-14L20-14C19-10 18-6 16-3C15 1 13 4 10 4C2 5-6 5-10 3C-16 1-17-4-14-6Z\"/><path d=\"M-13-4C-16-7-19-9-20-8C-20-5-17-2-13-2ZM15-17C12-21 9-22 8-21C8-19 11-16 15-15Z\"/><path d=\"M15-20Q14-25 9-28M13.7-24L17-27M11.6-26.4L12-30M17.5-20.5Q18-25 15-29M17.7-24.5L21-26.5M16.4-27.4L18.5-30\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M11 2L18 6L15 11M8 3L14 8L10 12M-9 2L-17 6L-24 6M-11 1L-18 3L-25 1\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(176 52)\"><path d=\"M-14-6C-6-9 2-9 6-8C9-11 11-15 13-18C14-20 16-21 18-21C21-21 24-19 26-17C27-16 27-14 25-14L20-14C19-10 18-6 16-3C15 1 13 4 10 4C2 5-6 5-10 3C-16 1-17-4-14-6Z\"/><path d=\"M-13-4C-16-7-19-9-20-8C-20-5-17-2-13-2ZM15-17C12-21 9-22 8-21C8-19 11-16 15-15Z\"/><path d=\"M15-20Q14-25 9-28M13.7-24L17-27M11.6-26.4L12-30M17.5-20.5Q18-25 15-29M17.7-24.5L21-26.5M16.4-27.4L18.5-30\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M11 2L19 5L25 4M8 3L16 8L22 9M-9 2L-12 9L-8 12M-11 1L-16 8L-12 11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(227 42)\"><path d=\"M-14-6C-6-9 2-9 6-8C9-11 11-15 13-18C14-20 16-21 18-21C21-21 24-19 26-17C27-16 27-14 25-14L20-14C19-10 18-6 16-3C15 1 13 4 10 4C2 5-6 5-10 3C-16 1-17-4-14-6Z\"/><path d=\"M-13-4C-16-7-19-9-20-8C-20-5-17-2-13-2ZM15-17C12-21 9-22 8-21C8-19 11-16 15-15Z\"/><path d=\"M15-20Q14-25 9-28M13.7-24L17-27M11.6-26.4L12-30M17.5-20.5Q18-25 15-29M17.7-24.5L21-26.5M16.4-27.4L18.5-30\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M11 2L18 6L15 11M8 3L14 8L10 12M-9 2L-17 6L-24 6M-11 1L-18 3L-25 1\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(278 33)\"><path d=\"M-14-6C-6-9 2-9 6-8C9-11 11-15 13-18C14-20 16-21 18-21C21-21 24-19 26-17C27-16 27-14 25-14L20-14C19-10 18-6 16-3C15 1 13 4 10 4C2 5-6 5-10 3C-16 1-17-4-14-6Z\"/><path d=\"M-13-4C-16-7-19-9-20-8C-20-5-17-2-13-2ZM15-17C12-21 9-22 8-21C8-19 11-16 15-15Z\"/><path d=\"M15-20Q14-25 9-28M13.7-24L17-27M11.6-26.4L12-30M17.5-20.5Q18-25 15-29M17.7-24.5L21-26.5M16.4-27.4L18.5-30\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M11 2L19 5L25 4M8 3L16 8L22 9M-9 2L-12 9L-8 12M-11 1L-16 8L-12 11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></g></svg>","snowman":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 160\"><g stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M42 90L15 74M24 79L14 81M22 78L20 67M78 90L105 74M96 79L106 81M98 78L100 67\" fill=\"none\" stroke-width=\"8.5\"/><path d=\"M42 90L15 74M24 79L14 81M22 78L20 67M78 90L105 74M96 79L106 81M98 78L100 67\" fill=\"none\" stroke=\"#7A4A2A\" stroke-width=\"3.5\"/><circle cx=\"60\" cy=\"128\" r=\"29\" fill=\"#FFFFFF\"/><path d=\"M88 120.5A29 29 0 0 1 47.7 154.3A37.7 37.7 0 0 0 88 120.5Z\" fill=\"#FFF4E2\" stroke=\"none\"/><circle cx=\"60\" cy=\"86\" r=\"21\" fill=\"#FFFFFF\"/><path d=\"M80.3 80.6A21 21 0 0 1 51.1 105A27.3 27.3 0 0 0 80.3 80.6Z\" fill=\"#FFF4E2\" stroke=\"none\"/><circle cx=\"60\" cy=\"49\" r=\"16.5\" fill=\"#FFFFFF\"/><path d=\"M75.9 44.7A16.5 16.5 0 0 1 53 64A21.4 21.4 0 0 0 75.9 44.7Z\" fill=\"#FFF4E2\" stroke=\"none\"/><g fill=\"#1C2A20\" stroke=\"none\"><circle cx=\"60\" cy=\"84\" r=\"3\"/><circle cx=\"60\" cy=\"96\" r=\"3\"/><circle cx=\"60\" cy=\"118\" r=\"3.2\"/><circle cx=\"55\" cy=\"45\" r=\"3\"/><circle cx=\"67\" cy=\"45\" r=\"3\"/></g><circle cx=\"56\" cy=\"44\" r=\"1\" fill=\"#FFFFFF\" stroke=\"none\"/><circle cx=\"68\" cy=\"44\" r=\"1\" fill=\"#FFFFFF\" stroke=\"none\"/><ellipse cx=\"49\" cy=\"53\" rx=\"3.5\" ry=\"2.2\" fill=\"#F2A0A0\" stroke=\"none\"/><path d=\"M53 57Q59 61 65 58\" fill=\"none\"/><path d=\"M61 49.5L80 54L61 55.5Z\" fill=\"#E8772E\"/><path d=\"M65 72L76 71L81 96L70 98Z\" fill=\"#C8332B\"/><path d=\"M69.5 81L75.3 80.6M70.9 88L76.7 87.6\" fill=\"none\" stroke=\"#FFF4E2\" stroke-width=\"3\"/><path d=\"M71 98L71.5 103M75 97.5L76 102.5M79 96.5L80 101\" fill=\"none\"/><path d=\"M42 63Q60 73 78 63L79 70Q60 81 41 70Z\" fill=\"#C8332B\"/><g transform=\"rotate(-8 60 33)\"><rect x=\"46\" y=\"9\" width=\"28\" height=\"25\" rx=\"3\" fill=\"#14213D\"/><rect x=\"46\" y=\"24\" width=\"28\" height=\"6\" fill=\"#C8332B\"/><rect x=\"39\" y=\"31\" width=\"42\" height=\"6\" rx=\"3\" fill=\"#14213D\"/></g></g></svg>","stocking":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 70 100\"><g stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M12 22V70A24 24 0 0 0 36 94H54A13 13 0 0 0 54 68H50Q46 68 46 64V22Z\" fill=\"#C8332B\"/><path d=\"M12.8 76.2A24 24 0 0 0 31.8 93.6Q30 80 12.8 76.2Z\" fill=\"#4E8F5E\"/><path d=\"M48 94H54A13 13 0 0 0 54 68H50Q44 81 48 94Z\" fill=\"#4E8F5E\"/><path d=\"M29 39L31.6 45.4L38.5 45.9L33.2 50.4L34.9 57.1L29 53.4L23.1 57.1L24.8 50.4L19.5 45.9L26.4 45.4Z\" fill=\"#F2C14E\"/><path d=\"M9 8A6 6 0 0 1 20.4 8A6 6 0 0 1 31.8 8A6 6 0 0 1 43.2 8A6 6 0 0 1 49 13.6A6 6 0 0 1 49 25A6 6 0 0 1 37.6 25A6 6 0 0 1 26.2 25A6 6 0 0 1 14.8 25A6 6 0 0 1 9 19.4A6 6 0 0 1 9 8Z\" fill=\"#FFFFFF\"/></g></svg>","tree":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 110 150\"><g stroke=\"#1C2A20\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"49\" y=\"112\" width=\"12\" height=\"18\" fill=\"#7A4A2A\"/><path d=\"M37 134H73L69 147H41Z\" fill=\"#C8332B\"/><rect x=\"33\" y=\"127\" width=\"44\" height=\"9\" rx=\"3\" fill=\"#8E1B24\"/><path d=\"M55 56L12 112Q9 118 16 119Q55 125 94 119Q101 118 98 112Z\" fill=\"#4E8F5E\"/><path d=\"M29 96Q55 112 82 94\" fill=\"none\" stroke-width=\"8\"/><path d=\"M29 96Q55 112 82 94\" fill=\"none\" stroke=\"#F2C14E\" stroke-width=\"3\"/><circle cx=\"30\" cy=\"108\" r=\"4.5\" fill=\"#C8332B\"/><circle cx=\"78\" cy=\"109\" r=\"4.5\" fill=\"#F2C14E\"/><circle cx=\"55\" cy=\"114\" r=\"4.5\" fill=\"#C8332B\"/><path d=\"M55 36L22 82Q19 88 26 88Q55 93 84 88Q91 88 88 82Z\" fill=\"#4E8F5E\"/><path d=\"M40 64Q55 78 72 66\" fill=\"none\" stroke-width=\"8\"/><path d=\"M40 64Q55 78 72 66\" fill=\"none\" stroke=\"#F2C14E\" stroke-width=\"3\"/><circle cx=\"36\" cy=\"80\" r=\"4.5\" fill=\"#F2C14E\"/><circle cx=\"70\" cy=\"80\" r=\"4.5\" fill=\"#C8332B\"/><path d=\"M55 18L32 52Q30 57 36 57Q55 61 74 57Q80 57 78 52Z\" fill=\"#4E8F5E\"/><circle cx=\"48\" cy=\"45\" r=\"4.5\" fill=\"#C8332B\"/><circle cx=\"64\" cy=\"49\" r=\"4\" fill=\"#F2C14E\"/><path d=\"M55 4L58.2 11.6L66.4 12.3L60.1 17.7L62.1 25.7L55 21.4L47.9 25.7L49.9 17.7L43.6 12.3L51.8 11.6Z\" fill=\"#F2C14E\"/></g></svg>"};
   /* Your own starting values (names, card, rent). Filled in at build time for the private Claude version only,
@@ -2097,7 +2139,7 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
   const SCHEME_KEYS = Object.keys(SCHEMES).filter((k) => k !== 'xmas');
   const COLOUR_KEYS = ['cobalt', 'coral', 'marigold', 'fern'];
   const VAR_MAP = { ground: '--ground', card: '--card', ink: '--ink', ink2: '--ink2', line: '--line', dash: '--dash', input: '--input', track: '--track',
-    hi: '--marigold', hiSoft: '--marigold-soft', add: '--coral', errSoft: '--coral-soft', danger: '--coral-deep', ok: '--fern', okSoft: '--fern-soft', focus: '--cobalt',
+    hi: '--marigold', hiSoft: '--marigold-soft', add: '--coral', errSoft: '--coral-soft', danger: '--coral-deep', ok: '--fern', okSoft: '--fern-soft', focus: '--cobalt', focusSoft: '--cobalt-soft',
     text: '--text', text2: '--text2', onInk: '--on-ink' };
   const SUGGESTED = ['Groceries', 'Eating out', 'Date night', 'Home', 'Bills', 'Transport', 'Travel', 'Health', 'Gifts', 'Pets'];
 
@@ -2167,6 +2209,11 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-06-2', date: '2026-12-06', pilot: 'wallet', title: 'Easier to read, and cards first', items: [
+      ['chart', 'Charts you can see.', 'In Christmas green, the Insights charts had gone dark on dark. Your spending is now drawn in gold and the budget in soft green, with a key for each line.'],
+      ['cal', 'Clearer picks.', 'What you\'ve picked now shows in gold: Month or Year, who paid, the split, and the tab you\'re on. In the Calendar, today has a gold ring and spend days have a cream dot.'],
+      ['tag', 'Cards first.', 'Loyalty cards are now the first thing on Deals, with your own card in front. On Android, press and hold the app icon and pick My cards to open yours straight away.']
+    ] },
     { id: '2026-12-06', date: '2026-12-06', pilot: 'out', title: 'Christmas, all the way', items: [
       ['tree', 'Christmas, all the way.', 'The cards have gone Christmas green, with snow piled on top of them, on the buttons and on the big headings, which are now in a festive hand.'],
       ['star', 'Christmas Eve on Home.', 'Home\'s card is a night sky with the moon, and a sleigh flies in when you open the app.'],
@@ -2701,6 +2748,12 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine either way */ }
       if (!S.signin) S.signin = { mode: 'create', email: '', password: '', error: null, note: null, busy: false };
     }
+    /* The home screen's My cards shortcut: ?open=cards opens Deals with a card ready to scan (cardsPending). Taken off
+       the address so a reload doesn't open it again. */
+    if (/(?:^|[?&])open=cards(?:&|$)/.test(location.search || '')) {
+      S.view = 'deals'; S.openCards = true;
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine either way */ }
+    }
     window.addEventListener('hashchange', () => { if (webHash()) { webPending(); safeRender(); } });
     setTimeout(() => loadFeed(), 1200);
     render();
@@ -3046,14 +3099,16 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
     }
     if (!S.me) { const w = welcomeFor(); return bn + (w ? viewWelcome(w, false) : viewWho()) + dialogHtml(); }
     if (S.welcomePreview) return bn + viewWelcome(other(S.me), true) + dialogHtml();
+    if (S.openCards) cardsPending();
     if (!S.dialog && !S.newsShown && !S.readOnly && S.view === 'home' && S.live.hh) {
       const due = newsDue();
       if (due) { S.newsShown = true; S.dialog = { type: 'news', id: due.id }; }
     }
     const nav = ['home', 'cal', 'deals', 'tcn', 'out', 'insights', 'settings', 'upload', 'custom', 'profile', 'newsedit', 'recap', 'tab', 'help', 'admin', 'feedback'].indexOf(S.view) >= 0;
     const sw = S.view === 'insights' || S.view === 'recap' ? (S.insMode === 'year' ? 'insyear' : 'recapmove') : S.view === 'cal' ? 'calmove' : '';
-    return bn + '<main class="main' + (nav ? '' : ' no-nav') + '" style="' + meVars() + '"' + (sw ? ' data-swipe="' + sw + '"' : '') + '>' + viewFor(S.view) + '</main>' +
-      (nav ? '<div data-live="nav">' + navBar() + '</div>' : '') + dialogHtml();
+    const dlg = dialogHtml(), behind = dlg ? ' inert' : '';
+    return bn + '<main class="main' + (nav ? '' : ' no-nav') + '" style="' + meVars() + '"' + (sw ? ' data-swipe="' + sw + '"' : '') + behind + '>' + viewFor(S.view) + '</main>' +
+      (nav ? '<div data-live="nav"' + behind + '>' + navBar() + '</div>' : '') + dlg;
   }
   /* While someone types, refresh only the marked live regions that don't hold the field in use. */
   function patchLive(active) {
@@ -4575,7 +4630,7 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
     for (let i = 0; i < elapsed; i++) if (byDay[i]) rows.push([L.fmtDay(dates[i]), L.fmt(byDay[i]), L.fmt(cum[i])]);
     return '<section class="card"><div class="card-head"><h2>' + (isCurrent ? 'Pace' : 'How it built up') + '</h2></div>' +
       '<p class="pc-read" id="paceRead">' + def + '</p><div class="pace">' + svg + '</div>' +
-      ((budget || proj != null) ? '<div class="keys">' + (budget ? '<p class="cols-key"><span class="cols-key-l" aria-hidden="true"></span>Even pace to the ' + esc(L.fmtRound(budget)) + ' budget</p>' : '') +
+      ((budget || proj != null) ? '<div class="keys"><p class="cols-key"><span class="cols-key-s" aria-hidden="true"></span>' + (isCurrent ? 'Spent so far' : 'Spent') + '</p>' + (budget ? '<p class="cols-key"><span class="cols-key-l" aria-hidden="true"></span>Even pace to the ' + esc(L.fmtRound(budget)) + ' budget</p>' : '') +
         (proj != null ? '<p class="cols-key"><span class="cols-key-d" aria-hidden="true"></span>Where this pace ends up</p>' : '') + '</div>' : '') +
       '<p class="hint">Touch the chart to see any day.</p>' +
       tableView(['Day', 'Spent', 'Running total'], rows) + '</section>';
@@ -4736,7 +4791,7 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
     const top = sums.indexOf(max);
     return '<section class="card ins-week"><div class="card-head"><h2>By day of the week</h2></div>' +
       '<div class="wk-bars" role="img" aria-label="' + esc('Spend by day of the week: ' + WEEKDAYS[top] + ' is the biggest, ' + L.fmtRound(max)) + '">' + sums.map((v, i) =>
-        '<div class="wk-col"><div class="wk-track"><div class="wk-bar' + (i === top ? ' top' : '') + '" style="height:' + (v ? Math.max(6, Math.round(v / max * 100)) : 0) + '%"></div></div><span>' + WEEKDAYS[i].slice(0, 3) + '</span></div>').join('') + '</div>' +
+        '<div class="wk-col"><div class="wk-track"><div class="wk-bar' + (i === top ? ' top' : v ? '' : ' zero') + '" style="height:' + (v ? Math.max(6, Math.round(v / max * 100)) : 0) + '%"></div></div><span>' + WEEKDAYS[i].slice(0, 3) + '</span></div>').join('') + '</div>' +
       '<p class="wk-read">' + WEEKDAYS[top] + 's are your biggest day: <strong>' + L.fmtRound(max) + '</strong>' + (isCurrent ? ' so far' : '') + '.</p>' +
       tableView(['Day', 'Spent'], sums.map((v, i) => [WEEKDAYS[i], L.fmt(v)])) + '</section>';
   }
@@ -6228,7 +6283,8 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
         : '<p class="muted">' + (dealsCfg().sales.length ? 'No sale days this month.' : 'Add the days your shops run sales, like a monthly 20% off Saturday. Mark the ones you\'re keen on: Home and your phones give you a heads-up the day before.') + '</p>') +
       saleIdeaHtml() + (S.readOnly ? '' : '<button class="btn btn-secondary btn-block" style="margin-top:12px" data-act="saleadd">' + icon('plus') + 'Add a sale day</button>') + '</section>';
   }
-  /* The Deals tab: everything on special first, then the watch list and OzBargain. Sale days live in the Calendar. */
+  /* The Deals tab: our loyalty cards first, quick to reach at the checkout, then everything on special, the watch list
+     and OzBargain. Sale days live in the Calendar. */
   function listBtn() {
     const n = dealsCfg().list.filter((i) => !i.done).length;
     return '<button class="icon-btn list-btn" data-act="shoplist" aria-label="Weekend shopping list' + (n ? ', ' + n + ' to get' : '') + '">' + icon('cart') + (n ? '<span class="list-n" aria-hidden="true">' + n + '</span>' : '') + '</button>';
@@ -6295,6 +6351,8 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
     const rank = (c) => (c.who === mine ? 2 : c.who === 'both' ? 1 : 0);
     return C.wallet.slice().sort((x, y) => rank(x) - rank(y) || order.indexOf(x.prog) - order.indexOf(y.prog) || walletName(x).localeCompare(walletName(y)));
   }
+  /* The open card's order: from the front of the stack back, so your own card is 1 of however many. */
+  const walletDeck = (C) => walletSorted(C).reverse();
   const walletOwner = (C, who) => (who === 'both' ? 'Both' : C.names[who] || (who === 'a' ? 'Person A' : 'Person B'));
   /* One card face, used in the stack, on the open card and as the form's preview. */
   function walletFace(C, c, tag, extra) {
@@ -6317,7 +6375,7 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
       (list.length ? stack : empty) + '</section>';
   }
   function walletDialog(d) {
-    const C = cfg(), order = walletSorted(C), i = order.map((x) => x.id).indexOf(d.id), c = order[i], n = order.length;
+    const C = cfg(), order = walletDeck(C), i = order.map((x) => x.id).indexOf(d.id), c = order[i], n = order.length;
     if (!c) return '<h2 id="dlgT">That card\'s gone</h2><p class="muted">It may have been removed on the other phone.</p><div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">OK</button></div>';
     const svg = barcodeSvg(c.num, walletFmt(c));
     return '<div class="lc-sheet" data-swipe="walletstep"><h2 id="dlgT" class="sr">' + esc(walletName(c)) + '</h2>' + walletFace(C, c, 'div', ' aria-hidden="true"').replace(/ id="lcPrev\w+"/g, '') +
@@ -6331,6 +6389,13 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
       '<div class="lc-acts"><button class="btn btn-secondary" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy number</button>' +
         (S.readOnly ? '' : '<button class="btn btn-secondary" data-act="walletedit" data-arg="' + esc(c.id) + '">' + icon('pencil') + 'Edit</button>') + '</div>' +
       '<button class="btn btn-primary btn-block" data-act="dlgclose">Done</button></div>';
+  }
+  /* The My cards shortcut, once the cards have loaded: the card at the front of the stack (this phone's own, when
+     there is one) opens ready to scan. With none saved, Deals just opens, with the cards at the top. */
+  function cardsPending() {
+    S.openCards = false;
+    const list = pilot('wallet') ? walletDeck(cfg()) : [];
+    if (list.length && !S.dialog) S.dialog = { type: 'wallet', id: list[0].id };
   }
   /* What the number will show as, said as you type. */
   function walletHint(F) {
@@ -6392,7 +6457,7 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
     const wk = F ? (rep.to >= t ? rep : hf.to >= t ? hf : null) : null;
     return '<header class="top"><div><p class="eyebrow">Specials for us</p><h1 class="title">Deals</h1></div>' +
       '<div class="top-right"><button class="link deals-gc" data-act="go" data-arg="tcn">Gift cards</button>' + listBtn() + '</div></header>' +
-      dealsHero(wk) + walletCard() + everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
+      walletCard() + dealsHero(wk) + everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
   }
   /* The week's dates, without the month twice: Wed 2 to Tue 8 Dec. */
   function weekSpan(a, b) {
@@ -8030,7 +8095,7 @@ html.xmas .main:has(> .xscene) { display: flex; flex-direction: column; min-heig
     walletedit: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) openDialog({ type: 'walletedit', form: Object.assign({}, c), error: null }); },
     walletsave: () => walletSave(),
     walletstep: (n) => {
-      const d = S.dialog, o = walletSorted(cfg()).map((c) => c.id), i = d && d.type === 'wallet' ? o.indexOf(d.id) : -1, j = i + (Number(n) > 0 ? 1 : -1);
+      const d = S.dialog, o = walletDeck(cfg()).map((c) => c.id), i = d && d.type === 'wallet' ? o.indexOf(d.id) : -1, j = i + (Number(n) > 0 ? 1 : -1);
       if (i >= 0 && j >= 0 && j < o.length) { d.id = o[j]; render(); }
     },
     walletwho: (w) => { const d = S.dialog; if (d && d.type === 'walletedit' && ['a', 'b', 'both'].indexOf(w) >= 0) { d.form.who = w; render(); } },
