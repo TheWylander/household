@@ -393,6 +393,51 @@ try:
         drag_down(a, 20, 300)
         check(a.locator('.dialog.scan').count() == 1, 'and a pull down leaves it be')
         run(a, 'dlgclose'); run(a, 'dlgclose')
+
+        # ================= 5. spends from the card statement can be deleted too, and stay gone =================
+        a.evaluate("() => { const s = document.getElementById('noToast'); if (s) s.remove(); }")
+        d1, d2, d3 = (TODAY - timedelta(days=3)), (TODAY - timedelta(days=2)), (TODAY - timedelta(days=1))
+        csv = ('Bank Account,Date,Narrative,Debit Amount,Credit Amount,Balance,Categories,Serial\n'
+               '732-000 123456,%s,"DAN MURPHYS 4411 NEWTOWN",61.20,,,OTHER,\n'
+               '732-000 123456,%s,"PARKING METER SYDNEY",9.00,,,OTHER,\n'
+               '732-000 123456,%s,"KMART 1021 BROADWAY",23.50,,,OTHER,\n') % (d1.strftime('%d/%m/%Y'), d2.strftime('%d/%m/%Y'), d3.strftime('%d/%m/%Y'))
+        f = pathlib.Path(__import__('tempfile').mkdtemp()) / 'statement.csv'
+        f.write_text(csv)
+        run(a, 'go', 'upload')
+        a.set_input_files('input[data-change="importfile"]', str(f)); a.wait_for_timeout(1200)
+        imp = {v[1]['amount']: v[1] for i, v in live(a).items() if v[1].get('source') == 'import'}
+        check(sorted(imp) == [900, 2350, 6120], 'three spends came in from the statement: ' + str(sorted(imp)))
+        kmart = imp[2350]
+        run(a, 'mark', kmart['id'] + '|personal'); a.wait_for_timeout(300)
+        check(live(a)[kmart['id']][1]['status'] == 'personal', 'one is marked as just one person\'s')
+        for e, label in ((imp[6120], 'to check'), (live(a)[kmart['id']][1], 'personal')):
+            run(a, 'edit', e['id']); a.wait_for_timeout(300)
+            check(a.locator('[data-act="markadd"]').count() == (1 if label == 'to check' else 1) and a.locator('[data-act="deladd"]').count() == 1,
+                  f'a statement spend that is {label} has Delete this spend when you edit it')
+            if label == 'to check':
+                a.locator('[data-act="deladd"]').scroll_into_view_if_needed(); a.wait_for_timeout(200)
+                a.screenshot(path=str(SHOTS / 'import-delete-edit.png'))
+                gap = a.evaluate("() => { const m = document.querySelector('[data-act=markadd]').getBoundingClientRect(), d = document.querySelector('[data-act=deladd]').getBoundingClientRect(); return [Math.round(m.height), Math.round(d.height), Math.round(d.top - m.bottom)]; }")
+                check(gap[0] >= 44 and gap[1] >= 44 and gap[2] >= 0, 'Mark it and Delete are each 44px tall and do not overlap: ' + str(gap))
+            act(a, 'deladd')
+            if label == 'to check':
+                a.wait_for_timeout(300); a.screenshot(path=str(SHOTS / 'import-delete-dialog.png'))
+            txt = a.locator('.dialog').inner_text()
+            check("won't come back if the statement is uploaded again" in txt and 'undo' in txt, 'and the check says it stays gone and can be undone: ' + txt.replace('\n', ' | '))
+            act(a, 'dlgdelete'); a.wait_for_timeout(300)
+            check(stored(a)[e['id']][1] is None, f'the {label} one is deleted')
+        a.clock.fast_forward(8200); a.wait_for_timeout(300)
+        before = {i for i, v in live(a).items() if v[1].get('source') == 'import'}
+        run(a, 'go', 'upload')
+        a.set_input_files('input[data-change="importfile"]', str(f)); a.wait_for_timeout(1200)
+        after = {i for i, v in live(a).items() if v[1].get('source') == 'import'}
+        check(after == before and imp[6120]['id'] not in after and kmart['id'] not in after, 'uploading the same statement again brings neither back, and adds nothing twice: ' + str(sorted(after - before)))
+        # Undo works for these too
+        run(a, 'edit', imp[900]['id']); a.wait_for_timeout(300); act(a, 'deladd'); act(a, 'dlgdelete'); a.wait_for_timeout(300)
+        t = toast_state(a)
+        check(t['shown'] and t['text'] == 'Deleted Parking Meter Sydney, $9.00' and t['h'] >= 44 and t['tappable'], 'a statement spend gets the same Undo note: ' + json.dumps(t))
+        a.locator('#toast').get_by_role('button', name='Undo deleting Parking Meter Sydney, $9.00', exact=True).click(); a.wait_for_timeout(400)
+        check(live(a).get(imp[900]['id'], (0, None))[1] == imp[900], 'and Undo puts a statement spend back exactly as it was')
         check(not problems, 'no page errors: ' + str(problems))
         browser.close()
 finally:

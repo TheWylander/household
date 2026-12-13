@@ -24,6 +24,7 @@ FONT_CSS = (
 )
 TEST_CONFIG = "window.HH_FIREBASE = { apiKey: 'test-key', authDomain: 'test-project.firebaseapp.com', projectId: 'test-project', appId: '1:1:web:1' };"
 failures, problems = [], []
+NEWEST = __import__("re").search(r"const RELEASES_ALL = \[\s*\{ id: '([^']+)'", (ROOT / 'src' / 'app.js').read_text()).group(1)
 
 
 def check(cond, msg):
@@ -249,7 +250,7 @@ try:
 
         # Robin shows Claude's draft note to Jules
         act(a, 'go', 'home'); act(a, 'go', 'newsedit'); act(a, 'newspublish'); a.wait_for_timeout(300)
-        check(a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/news'].notes['2026-12-06-6'].status") == 'published', 'the update note is saved to Firestore')
+        check(a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/news'].notes[" + json.dumps(NEWEST) + "].status") == 'published', 'the update note is saved to Firestore')
         act(a, 'go', 'home')
 
         # ---------- Jules's phone ----------

@@ -223,6 +223,8 @@ try:
             run(a, 'insmode', 'month'); a.wait_for_timeout(200)
             go(a, 'cal'); a.wait_for_timeout(300); run(a, 'selday', TODAY.replace(day=1).isoformat()); a.wait_for_timeout(300)
             screen(a, 'cal-day1')
+            go(a, 'search'); a.wait_for_timeout(300); a.fill('#searchQ', '1'); a.wait_for_timeout(250)
+            screen(a, 'search')
             go(a, 'home'); a.wait_for_timeout(300)
             run(a, 'add'); a.wait_for_timeout(400)
             screen(a, 'add')

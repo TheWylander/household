@@ -453,7 +453,7 @@ try:
         ha, hb = (d.get('users/uid-ari') or {}).get('hid'), (d.get('users/uid-noor') or {}).get('hid')
         check(len(homes) == 1 and ha and ha == hb, 'opened at the same moment, they still end up in one household: ' + str(homes))
         H = d.get(homes[0]) if homes else {}
-        check(sorted(H.get('members') or []) == ['uid-noor', 'uid-ari'] and H.get('pilot') == {'splitwise': True, 'insights': True}, 'both in, with the pilot features on')
+        check(sorted(H.get('members') or []) == ['uid-ari', 'uid-noor'] and H.get('pilot') == {'splitwise': True, 'insights': True}, 'both in, with the pilot features on: ' + json.dumps({'members': H.get('members'), 'pilot': H.get('pilot')}))
         check('Hi Ari' in text(a) and 'Hi Noor' in text(b), 'both phones open normally')
         check(len((d.get('shared/web') or {}).get('items') or []) == 1, "the shared specials are filled whichever phone moved it")
 
