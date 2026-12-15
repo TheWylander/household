@@ -61,6 +61,7 @@
     sliders: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+    case: '<rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M8.5 7V5.2c0-.9.7-1.7 1.6-1.7h3.8c.9 0 1.6.8 1.6 1.7V7"/><path d="M8 11v5M16 11v5"/>',
     left: '<path d="M15 5l-7 7 7 7"/>',
     right: '<path d="M9 5l7 7-7 7"/>',
     del: '<path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/>',
@@ -90,6 +91,11 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-15', date: '2026-12-15', title: 'Trips', items: [
+      ['case', 'Trips, kept apart.', 'Tap the suitcase on the Calendar to make a trip: a name, the dates and a budget if you like. Trip spends stay out of the monthly budget and Insights, and still count in who owes who.'],
+      ['plus', 'Adding while you\'re away.', 'During a trip the + starts on it, so spends land in the trip by themselves. Tap Day to day to keep one out. Edit moves any spend in or out of a trip.'],
+      ['star', 'A goal can become a trip.', 'If you set a goal, the Trips page offers to turn it into a trip, with its target as the trip budget.']
+    ] },
     { id: '2026-12-14', date: '2026-12-14', title: 'Search your spends', items: [
       ['search', 'Find any spend.', 'Tap the magnifier on the Calendar and type what you remember: a name, a note, the bank\'s words, who paid, a month or an amount like 42.50. You\'ll see how many and what they came to.'],
       ['cal', 'Narrow it down.', 'Chips for this month, this year, who paid and your usual categories. Tap a date to open that day on the Calendar.'],
@@ -225,6 +231,7 @@
       budget: null, resetDay: 1, splitA: 50,
       categories: [],
       goal: { name: '', target: null, saved: 0 },
+      trips: [],
       card: PRESET && PRESET.card ? clone(PRESET.card) : { name: '', holder: 'b', program: '', earns: null, rates: null, ratio: 1, rate: null },
       home: { week: true, goal: true, spot: true, recap: true, soon: true, fact: true, sale: true, deals: true }, bills: [], billsHide: [], wallet: [],
       spot: { type: 'note', text: '', date: '' },
@@ -300,6 +307,11 @@
       splitA: s.splitA == null ? 50 : L.clamp(s.splitA, 0, 100),
       categories: Array.isArray(s.categories) ? s.categories.filter((c) => typeof c === 'string' && c.trim()).slice(0, 30) : [],
       goal: { name: String(goal.name || ''), target: num(goal.target), saved: num(goal.saved) || 0 },
+      /* Trips: a name, the first and last day, and a budget for the trip if one was set. In order of when they start. */
+      trips: Array.isArray(s.trips) ? s.trips.filter((x) => x && typeof x === 'object' && typeof x.id === 'string' && typeof x.name === 'string' && x.name.trim() &&
+          /^\d{4}-\d{2}-\d{2}$/.test(x.start || '') && /^\d{4}-\d{2}-\d{2}$/.test(x.end || '') && x.end >= x.start).slice(0, 30)
+        .map((x) => ({ id: x.id.slice(0, 24), name: x.name.trim().slice(0, 30), start: x.start, end: x.end, budget: num(x.budget) > 0 ? Math.round(x.budget) : null, saved: num(x.saved) > 0 ? Math.round(x.saved) : 0 }))
+        .sort((x, y) => (x.start < y.start ? -1 : x.start > y.start ? 1 : 0)) : [],
       card: {
         name: String(card.name || ''), holder: card.holder === 'a' ? 'a' : 'b', program: String(card.program || '').slice(0, 40), rate: num(card.rate),
         earns: ['qantas', 'velocity', 'altitude', 'other'].indexOf(card.earns) >= 0 ? card.earns : null,
@@ -396,7 +408,23 @@
   const programLabel = () => { const c = cfg().card, pr = L.CARD_PRESETS[c.earns]; return (pr && pr.program) || c.program || 'reward'; };
   const earnsPoints = () => { const c = cfg().card; return hasCard() && (!!L.CARD_PRESETS[c.earns] || (c.earns === 'other' && c.rate > 0)); };
   const curPeriod = () => L.periodFor(today(), cfg().resetDay);
-  const spendsIn = (p) => S.entries.filter((e) => L.isSpend(e) && L.inPeriod(e.date, p));
+  /* Trips keep their spends apart from day to day: out of the budget, Insights and Home, still in who owes who. A spend
+     tagged with a trip that's since been deleted is day to day again. The trips are looked up once per change of settings. */
+  let tripCache = { src: undefined, map: {} };
+  function tripMap() {
+    if (tripCache.src !== S.settings) {
+      const map = {};
+      cfg().trips.forEach((x) => { map[x.id] = x; });
+      tripCache = { src: S.settings, map };
+    }
+    return tripCache.map;
+  }
+  const tripById = (id) => (id && tripMap()[id]) || null;
+  const tripOf = (e) => (e && e.trip ? tripById(e.trip) : null);
+  /* The trip on a given day, if any (the first to start, if two overlap). */
+  const tripOn = (d) => cfg().trips.filter((x) => x.start <= d && d <= x.end)[0] || null;
+  const isDaily = (e) => L.isSpend(e) && !tripOf(e);
+  const spendsIn = (p) => S.entries.filter((e) => isDaily(e) && L.inPeriod(e.date, p));
   const pendingAll = () => S.entries.filter((e) => e.kind === 'expense' && e.status === 'check');
   /* What counts towards the monthly budget (L.inBudget): not a category left out in Customise, nor a spend marked as not
      in the budget. Both still count in the balance. */
@@ -601,6 +629,7 @@
       payer: o.kind === 'settlement' || o.kind === 'rent' ? o.from : (o.payer || null), splitA, paid, owed, onCard: !!o.onCard, offBudget: !!o.offBudget,
       category: o.kind === 'settlement' ? null : o.kind === 'rent' ? 'Rent' : (o.category || 'Other'), dupOf: o.dupOf || null, orig: o.orig || null,
       gift: giftOk(o.gift),
+      trip: o.trip && o.kind !== 'settlement' && o.kind !== 'rent' ? String(o.trip).slice(0, 24) : null,
       createdAt: o.createdAt || Date.now(), updatedAt: Date.now(), by: o.by || S.me || null
     };
   }
@@ -1028,7 +1057,7 @@
       const due = newsDue();
       if (due) { S.newsShown = true; S.dialog = { type: 'news', id: due.id }; }
     }
-    const nav = ['home', 'cal', 'search', 'deals', 'tcn', 'out', 'insights', 'settings', 'upload', 'custom', 'profile', 'newsedit', 'recap', 'tab', 'help', 'admin', 'feedback'].indexOf(S.view) >= 0;
+    const nav = ['home', 'cal', 'search', 'trips', 'trip', 'deals', 'tcn', 'out', 'insights', 'settings', 'upload', 'custom', 'profile', 'newsedit', 'recap', 'tab', 'help', 'admin', 'feedback'].indexOf(S.view) >= 0;
     const sw = S.view === 'insights' || S.view === 'recap' ? (S.insMode === 'year' ? 'insyear' : 'recapmove') : S.view === 'cal' ? 'calmove' : '';
     const dlg = dialogHtml(), behind = dlg ? ' inert' : '';
     return bn + '<main class="main' + (nav ? '' : ' no-nav') + '" style="' + meVars() + '"' + (sw ? ' data-swipe="' + sw + '"' : '') + behind + '>' + viewFor(S.view) + '</main>' +
@@ -1175,6 +1204,8 @@
     switch (v) {
       case 'cal': return viewCal();
       case 'search': return viewSearch();
+      case 'trips': return viewTrips();
+      case 'trip': return viewTrip();
       case 'deals': return dealsView();
       case 'out': return viewOut();
       case 'tcn': return viewTcn();
@@ -1274,7 +1305,7 @@
     return '<button type="button" data-act="' + act + '" data-arg="' + esc(val) + '" aria-pressed="' + (pressed ? 'true' : 'false') + '"' + style + '>' + esc(label) + '</button>';
   }
   function navBar() {
-    const on = (v) => S.view === v || (v === 'deals' && S.view === 'tcn') || (v === 'cal' && S.view === 'search');
+    const on = (v) => S.view === v || (v === 'deals' && S.view === 'tcn') || (v === 'cal' && (S.view === 'search' || S.view === 'trips' || S.view === 'trip'));
     const item = (v, ic, label, extra) => '<button class="nav-i' + (on(v) ? ' on' : '') + '" data-act="go" data-arg="' + v + '"' + (on(v) ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span>' + (extra || '') + '</button>';
     const fresh = notices().some((x) => x.kind === 'sp');
     /* Two each side of the +. With Out and about, it sits before Deals, and Insights moves to Home and Settings. */
@@ -1618,7 +1649,7 @@
     const t = today(), days = [];
     for (let i = 6; i >= 0; i--) days.push(L.addDays(t, -i));
     const tot = {};
-    S.entries.forEach((e) => { if (L.isSpend(e)) tot[e.date] = (tot[e.date] || 0) + e.amount; });
+    S.entries.forEach((e) => { if (isDaily(e)) tot[e.date] = (tot[e.date] || 0) + e.amount; });
     const max = Math.max(1, ...days.map((d) => tot[d] || 0));
     const bars = days.map((d) => {
       const v = tot[d] || 0, h = v ? 10 + Math.round(86 * v / max) : 8;
@@ -1687,7 +1718,8 @@
     const isThisMonth = ym === t.slice(0, 7);
     return '<header class="top"><div><p class="eyebrow">Every spend, day by day</p><h1 class="title">Calendar</h1></div><div class="top-acts">' +
       (pilot('insights') ? '<button class="link" data-act="go" data-arg="recap">Insights</button>' : '') +
-      '<button class="icon-btn" data-act="go" data-arg="search" aria-label="Search spends">' + icon('search') + '</button></div></header>' +
+      '<button class="icon-btn" data-act="go" data-arg="search" aria-label="Search spends">' + icon('search') + '</button>' +
+      '<button class="icon-btn" data-act="go" data-arg="trips" aria-label="Trips">' + icon('case') + '</button></div></header>' +
       '<section class="card cal bold"><div class="cal-head"><button class="icon-btn" data-act="calmove" data-arg="-1" aria-label="Previous month">' + icon('left') + '</button>' +
       '<h2>' + (xm ? '<span class="cal-star" aria-hidden="true">' + icon('star') + '</span>' : '') + L.MONTHS_FULL[c.m] + ' ' + c.y + '</h2><button class="icon-btn" data-act="calmove" data-arg="1" aria-label="Next month">' + icon('right') + '</button></div>' +
       '<div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>' +
@@ -1756,7 +1788,8 @@
       const twin = e.dupOf && S.byId[String(e.dupOf).split(':')[0]];
       tag = '<span class="tag">' + (twin && twin.e ? 'Same as ' + esc(twin.e.title || 'a spend you added') : 'Already added by hand') + '</span>';
       if (!S.readOnly) actions = '<div class="e-actions"><button class="btn btn-small btn-ghost" data-act="mark" data-arg="' + id + '|shared">Count it too</button></div>';
-    } else if (e.offBudget && cfg().budget) tag = '<span class="tag">Not in budget</span>';
+    } else if (tripOf(e)) tag = ctx === 'trip' ? '' : '<span class="tag trip">' + icon('case') + esc(tripOf(e).name) + '</span>';
+    else if (e.offBudget && cfg().budget) tag = '<span class="tag">Not in budget</span>';
     const dim = e.status === 'personal' || e.status === 'dupe';
     const inSearch = ctx === 'search';
     return '<li class="entry' + (dim ? ' dim' : '') + '"><div class="e-row">' + av(payerOf(e)) + '<div class="e-main"><p class="e-title">' + (inSearch ? searchMark(e.title || 'Spend') : esc(e.title || 'Spend')) + '</p>' +
@@ -1776,7 +1809,7 @@
       payer === 'a' || payer === 'b' ? nm(payer) : payer === 'mixed' ? nm('a') + ' ' + nm('b') : '',
       e.kind === 'rent' ? 'rent' : e.kind === 'settlement' ? 'settle paid back' : '',
       e.status === 'check' ? 'to check' : e.status === 'personal' ? 'just ' + nm(H) + ' personal' : e.status === 'dupe' ? 'duplicate' : '',
-      e.source === 'import' ? 'card bank' : e.source === 'splitwise' ? 'splitwise' : e.source === 'tab' ? 'day tab' : ''];
+      e.source === 'import' ? 'card bank' : e.source === 'splitwise' ? 'splitwise' : e.source === 'tab' ? 'day tab' : '', tripOf(e) ? tripOf(e).name + ' trip' : ''];
     lines.forEach((l) => bits.push(l.note));
     (e.parts || []).forEach((x) => bits.push(x.label));
     return sNorm(bits.filter(Boolean).join(' '));
@@ -1859,6 +1892,153 @@
     if (x) x.hidden = !sq().q;
   }
 
+  /* ---------- trips ---------- */
+  /* A trip is a stretch of days whose spends are kept apart from day to day: a name, the first and last day, and a
+     budget for the trip if you like. Spends get there from the + (which starts on the trip during its days), from
+     Edit, or from a day tab or receipt on one of its days. */
+  function tripRange(x) {
+    const a = L.parseYmd(x.start), b = L.parseYmd(x.end), y = today().slice(0, 4);
+    const sameM = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+    const left = a.getDate() + (sameM ? '' : ' ' + L.MONTHS[a.getMonth()] + (a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : ''));
+    return (x.start === x.end ? '' : left + ' to ') + b.getDate() + ' ' + L.MONTHS[b.getMonth()] + (String(b.getFullYear()) !== y ? ' ' + b.getFullYear() : '');
+  }
+  function tripWhen(x) {
+    const t = today(), n = L.daysBetweenInclusive(x.start, x.end);
+    if (t < x.start) { const d = L.daysBetweenInclusive(t, x.start) - 1; return d === 1 ? 'Starts tomorrow' : 'Starts in ' + d + ' days'; }
+    if (t > x.end) return 'Done · ' + n + (n === 1 ? ' day' : ' days');
+    return n === 1 ? 'On today' : 'Day ' + L.daysBetweenInclusive(x.start, t) + ' of ' + n;
+  }
+  function tripTotals(x) {
+    const list = S.entries.filter((e) => e.trip === x.id && e.kind === 'expense'), shared = list.filter(L.isSpend), paid = { a: 0, b: 0 };
+    shared.forEach((e) => { const pd = e.paid || {}; paid.a += pd.a || 0; paid.b += pd.b || 0; });
+    return { list, shared, spent: sumAmt(shared), paid };
+  }
+  /* The + sheet and Edit: day to day or a trip. New spends see trips from two weeks either side; Edit reaches further
+     back, for bookings made well before. */
+  function tripSwitch(A) {
+    const near = cfg().trips.filter((x) => x.id === A.trip || (A.id
+      ? L.addDays(x.start, -90) <= A.date && A.date <= L.addDays(x.end, 30)
+      : L.addDays(x.start, -14) <= A.date && A.date <= L.addDays(x.end, 14)));
+    if (!near.length) return '';
+    const cur = tripById(A.trip), opts = [['none', 'Day to day']].concat(near.map((x) => [x.id, x.name]));
+    const b = (o, cls) => '<button type="button"' + (cls ? ' class="' + cls + '"' : '') + ' data-act="addtrip" data-arg="' + esc(o[0]) + '" aria-pressed="' + ((A.trip || 'none') === o[0]) + '">' +
+      (o[0] === 'none' ? '' : icon('case')) + esc(o[1]) + '</button>';
+    const pick = opts.length > 3 ? '<div class="chips trip-chips">' + opts.map((o) => b(o, 'chip')).join('') + '</div>' : '<div class="seg trip-seg">' + opts.map((o) => b(o)).join('') + '</div>';
+    const note = cur && A.tripAuto ? 'Picked for you: it\'s during ' + cur.name + ', ' + tripRange(cur) + '. Tap Day to day to keep it out.' : '';
+    return '<fieldset class="trip-pick"><legend class="sr">Day to day or a trip?</legend>' + pick + (note ? '<p class="hint trip-hint">' + esc(note) + '</p>' : '') + '</fieldset>';
+  }
+  function tripFormCard(F) {
+    const C = cfg();
+    const title = F.fromGoal ? 'Turn your goal into a trip' : F.id ? 'Edit the trip' : 'New trip';
+    return '<section class="card trip-form" aria-labelledby="tripFormH"><h2 id="tripFormH">' + title + '</h2>' +
+      (F.fromGoal ? '<p class="hint">' + esc(C.goal.name) + (C.goal.target ? ', with its ' + esc(L.fmtRound(C.goal.target)) + ' target as the trip budget' : '') + '. The goal goes once the trip is made.</p>' : '') +
+      '<label class="field"><span>Name</span><input class="input" id="tripName" maxlength="30" autocomplete="off" placeholder="Weekend away" data-bind="tripForm.name" value="' + esc(F.name) + '"></label>' +
+      '<div class="trip-dates"><label class="field"><span>First day</span><input class="input" type="date" id="tripStart" data-bind="tripForm.start" value="' + esc(F.start) + '"></label>' +
+      '<label class="field"><span>Last day</span><input class="input" type="date" id="tripEnd" data-bind="tripForm.end" value="' + esc(F.end) + '"></label></div>' +
+      '<label class="field"><span>Budget for the trip, if you want one</span><div class="money"><input class="input" id="tripBudget" inputmode="decimal" placeholder="0.00" autocomplete="off" data-bind="tripForm.budget" data-enter="tripsave" value="' + esc(F.budget) + '"></div></label>' +
+      (F.error ? '<p class="err-text" role="alert">' + esc(F.error) + '</p>' : '') +
+      '<button class="btn btn-primary btn-block" data-act="tripsave">' + (F.id ? 'Save the trip' : 'Make the trip') + '</button>' +
+      '<p class="after-card"><button class="link" data-act="tripcancel">' + (F.fromGoal ? 'Not now' : 'Cancel') + '</button></p></section>';
+  }
+  function goalTripForm() {
+    const g = cfg().goal;
+    return { id: null, fromGoal: true, name: g.name.slice(0, 30), start: '', end: '', budget: g.target ? centsToStr(g.target) : '', error: '' };
+  }
+  function viewTrips() {
+    const C = cfg(), t = today();
+    if (!S.tripForm && C.goal.name && !S.tripGoalSkip && !S.readOnly) S.tripForm = goalTripForm();
+    const F = S.tripForm && !S.tripForm.id ? S.tripForm : null;
+    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="cal">' + icon('left') + 'Calendar</button><p class="eyebrow">Kept apart from day to day</p><h1 class="title">Trips</h1></div></header>';
+    if (F) out += tripFormCard(F);
+    const st = (x) => (x.end < t ? 2 : x.start > t ? 1 : 0);
+    const list = C.trips.slice().sort((x, y) => st(x) - st(y) || (st(x) === 2 ? (x.start < y.start ? 1 : -1) : (x.start < y.start ? -1 : 1)));
+    if (list.length) {
+      out += '<ul class="trip-list">' + list.map((x) => {
+        const T = tripTotals(x), on = st(x) === 0;
+        return '<li><button class="card trip-row' + (on ? ' on' : '') + '" data-act="tripopen" data-arg="' + esc(x.id) + '">' +
+          '<span class="trip-ic" aria-hidden="true">' + icon('case') + '</span><span class="trip-main"><span class="trip-n">' + esc(x.name) + '</span>' +
+          '<span class="trip-s">' + esc(tripRange(x)) + ' · ' + esc(tripWhen(x)) + '</span></span>' +
+          '<span class="trip-amt">' + L.fmtRound(T.spent) + (x.budget ? '<span class="trip-of">of ' + L.fmtRound(x.budget) + '</span>' : '') + '</span></button></li>';
+      }).join('') + '</ul>';
+    } else if (!F) {
+      out += '<section class="card bold trip-empty"><span class="sticker">Going away?</span><h2>Keep a trip apart</h2>' +
+        '<p>Make a trip and its spends stay out of the monthly budget and Insights. They still count in who owes who.</p></section>';
+    }
+    if (!F && !S.readOnly) out += '<button class="btn btn-secondary btn-block" data-act="tripnew">' + icon('plus') + 'New trip</button>';
+    return out;
+  }
+  function viewTrip() {
+    const x = tripById(S.tripId);
+    if (!x) { S.view = 'trips'; return viewTrips(); }
+    const t = today(), T = tripTotals(x), F = S.tripForm && S.tripForm.id === x.id ? S.tripForm : null;
+    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="trips">' + icon('left') + 'Trips</button><p class="eyebrow">Trip · ' + esc(tripRange(x)) + '</p><h1 class="title">' + esc(x.name) + '</h1></div></header>';
+    if (F) return out + tripFormCard(F);
+    const left = x.budget ? x.budget - T.spent : 0, over = left < 0, pct = x.budget ? Math.min(100, Math.round(T.spent / x.budget * 100)) : 0;
+    out += '<section class="hero trip-hero" aria-label="Trip spending"><span class="blob" aria-hidden="true"></span>' +
+      (x.budget
+        ? '<p class="hero-k">' + (over ? 'Over the trip budget by' : 'Left to spend') + '</p><p class="hero-v' + (over ? ' over' : '') + '">' + L.fmtRound(Math.abs(left)) + '</p>' +
+          '<p class="hero-sub">' + L.fmt(T.spent) + ' of ' + L.fmtRound(x.budget) + '</p><div class="meter" role="img" aria-label="' + pct + ' percent of the trip budget spent"><span style="width:' + pct + '%"></span></div>'
+        : '<p class="hero-k">Spent on the trip</p><p class="hero-v">' + L.fmtRound(T.spent) + '</p>') +
+      '<div class="hero-foot"><span class="sticker">' + esc(tripWhen(x)) + '</span><span class="muted">' + T.shared.length + (T.shared.length === 1 ? ' spend' : ' spends') + '</span></div></section>';
+    if (T.spent > 0 || x.saved) {
+      out += '<p class="trip-paid">' + (T.spent > 0 ? av('a', true) + esc(nm('a')) + ' paid ' + L.fmt(T.paid.a) + ' · ' + av('b', true) + esc(nm('b')) + ' paid ' + L.fmt(T.paid.b) : '') +
+        (x.saved ? '<span class="hint">You\'d put aside ' + L.fmtRound(x.saved) + ' for it.</span>' : '') + '</p>';
+    }
+    if (!S.readOnly) out += '<button class="btn btn-secondary btn-block trip-add" data-act="tripadd">' + icon('plus') + 'Add a spend to ' + esc(x.name) + '</button>';
+    if (T.list.length) {
+      const days = {};
+      T.list.forEach((e) => { (days[e.date] = days[e.date] || []).push(e); });
+      out += Object.keys(days).sort().reverse().map((d) => {
+        const rows = days[d].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), tot = sumAmt(rows.filter(L.isSpend));
+        return '<section class="card trip-day"><h2 class="trip-day-h"><span>' + esc(L.fmtDayLong(d)) + '</span><span class="amt">' + L.fmt(tot) + '</span></h2><ul class="list">' + rows.map((e) => entryRow(e, 'trip')).join('') + '</ul></section>';
+      }).join('');
+    } else {
+      out += '<section class="card trip-empty"><h2>No spends yet</h2><p>Spends you add from ' + esc(tripRange(x)) + ' land here by themselves. To move one in from another day, open it and pick ' + esc(x.name) + '.</p></section>';
+    }
+    if (!S.readOnly) out += '<p class="after-card"><button class="link" data-act="tripedit">Edit the trip</button><br><button class="link danger" data-act="tripdelask">Delete this trip</button></p>';
+    return out;
+  }
+  function saveTrip() {
+    const F = S.tripForm, C = cfg();
+    if (!F) return;
+    const name = String(F.name || '').trim().replace(/\s+/g, ' ').slice(0, 30), ymd = /^\d{4}-\d{2}-\d{2}$/;
+    let budget = null;
+    F.error = '';
+    if (!name) F.error = 'Give the trip a name.';
+    else if (!ymd.test(F.start || '') || !ymd.test(F.end || '')) F.error = 'Pick the first and last day.';
+    else if (F.end < F.start) F.error = 'The last day is before the first.';
+    else if (L.daysBetweenInclusive(F.start, F.end) > 92) F.error = 'Keep a trip to three months or less.';
+    else if (String(F.budget || '').trim()) { budget = L.parseMoneyInput(F.budget); if (budget == null || budget <= 0) F.error = 'The budget needs to be a number, like 1500.'; }
+    if (F.error) { render(); return; }
+    const was = F.id ? tripById(F.id) : null, id = F.id || uid('trip');
+    const trip = { id, name, start: F.start, end: F.end, budget: budget ? Math.round(budget) : null, saved: was ? was.saved || 0 : F.fromGoal ? C.goal.saved || 0 : 0 };
+    const patch = { trips: C.trips.filter((x) => x.id !== id).concat([trip]) };
+    if (F.fromGoal) patch.goal = { name: '', target: null, saved: 0 };
+    S.settings = Object.assign({}, S.settings, patch);
+    S.tripForm = null; S.tripId = id; S.view = 'trip';
+    upsert('hh/settings', patch, defaults()).then((ok) => { if (ok) toast(was ? 'Trip saved' : 'Made the ' + name + ' trip'); });
+    render(); window.scrollTo(0, 0);
+  }
+  function deleteTrip(x) {
+    const kept = cfg().trips, tagged = S.entries.filter((e) => e.trip === x.id), byYm = {};
+    tagged.forEach((e) => { const ym = S.byId[e.id] ? S.byId[e.id].ym : e.date.slice(0, 7); (byYm[ym] = byYm[ym] || {})[e.id] = Object.assign(clone(e), { trip: null, updatedAt: Date.now() }); });
+    const trips = kept.filter((y) => y.id !== x.id);
+    S.settings = Object.assign({}, S.settings, { trips });
+    upsert('hh/settings', { trips }, defaults()).then((ok) => {
+      if (!ok) return;
+      Promise.all(Object.keys(byYm).map((ym) => putEntries(ym, byYm[ym]))).then(() => toast('Deleted the ' + x.name + ' trip', () => {
+        const back = cfg().trips.filter((y) => y.id !== x.id).concat([x]);
+        S.settings = Object.assign({}, S.settings, { trips: back });
+        upsert('hh/settings', { trips: back }, defaults()).then((ok2) => {
+          if (!ok2) return;
+          const again = {};
+          tagged.forEach((e) => { const r = S.byId[e.id], cur = r && r.e ? r.e : e, ym = r ? r.ym : e.date.slice(0, 7); (again[ym] = again[ym] || {})[e.id] = Object.assign(clone(cur), { trip: x.id }); });
+          Promise.all(Object.keys(again).map((ym) => putEntries(ym, again[ym]))).then(() => { toast('Put back the ' + x.name + ' trip'); render(); });
+        });
+      }));
+    });
+  }
+
   /* ---------- add and edit ---------- */
   function openAdd(opts) {
     const C = cfg(), H = holder();
@@ -1866,6 +2046,7 @@
       id: null, date: opts.date || today(), expr: '', notes: [], title: '', category: null,
       payer: H, onCard: hasCard(), budget: true, splitMode: 'even', splitA: C.splitA, locked: false, orig: null,
       pay: 'card', gift: '', off: giftOffDefault(),
+      trip: opts.trip && tripById(opts.trip) ? opts.trip : (tripOn(opts.date || today()) || {}).id || null, tripAuto: !opts.trip,
       from: S.view === 'add' ? 'home' : S.view
     };
     S.view = 'add'; render(); window.scrollTo(0, 0);
@@ -1914,7 +2095,7 @@
       title: e.title || '', category: e.category || 'Other', payer: payer === 'mixed' ? 'mixed' : payer,
       onCard: !!e.onCard, budget: !e.offBudget, splitMode: (e.splitA == null || e.splitA === C.splitA) ? 'even' : 'custom', splitA: e.splitA == null ? C.splitA : e.splitA,
       locked: payer === 'mixed', orig: e, from: S.view === 'add' ? 'home' : S.view,
-      pay: 'card', gift: '', off: giftOffDefault()
+      pay: 'card', gift: '', off: giftOffDefault(), trip: tripOf(e) ? e.trip : null, tripAuto: false
     };
     const g = giftOk(e.gift);
     if (g && !S.add.locked) Object.assign(S.add, { expr: centsToStr(g.bill), notes: [], pay: g.face >= g.bill ? 'gift' : 'both', gift: centsToStr(g.face), off: String(g.off) });
@@ -1933,7 +2114,8 @@
   function saveLabel(A, r) {
     if (A.id) return 'Save changes';
     const g = giftCalc(A, r);
-    return r.ok && r.total > 0 ? 'Save ' + L.fmt(g && !g.error ? g.cost : r.total) : 'Save';
+    const tr = tripById(A.trip);
+    return r.ok && r.total > 0 ? 'Save ' + L.fmt(g && !g.error ? g.cost : r.total) + (tr ? ' to ' + tr.name : '') : 'Save';
   }
   function nudgeHtml(A, r) {
     const C = cfg(), H = holder();
@@ -2014,7 +2196,9 @@
     /* Whether it counts towards the monthly budget: on unless it's a one-off you'd rather keep out. A category left out in
        Customise is out anyway, so then the box says so. Only shown once there's a budget. */
     const skipCat = C.budgetSkip.indexOf(A.category || 'Other') >= 0;
-    const budgetRow = !C.budget ? '' : skipCat
+    const budgetRow = tripById(A.trip)
+      ? '<p class="hint trip-note">' + icon('case') + '<span>' + (C.budget ? 'Trip spends stay out of the monthly budget and Insights. ' : pilot('insights') ? 'Trip spends stay out of Insights. ' : '') + 'They still count in who owes who.</span></p>'
+      : !C.budget ? '' : skipCat
       ? '<label class="check-row off"><input type="checkbox" id="addBudget" disabled> Counts towards our monthly budget</label>' +
         '<p class="hint" style="margin:-10px 0 14px">' + esc(A.category || 'Other') + ' is left out of the budget in Customise.</p>'
       : '<label class="check-row"><input type="checkbox" id="addBudget" data-bind="add.budget"' + (A.budget !== false ? ' checked' : '') + '> Counts towards our monthly budget</label>';
@@ -2024,6 +2208,7 @@
     return '<header class="top sheet"><button class="icon-btn" data-act="closeadd" aria-label="Close">' + icon('close') + '</button>' +
       '<h1 class="title sm">' + (A.id ? 'Edit spend' : 'Add a spend') + '</h1>' +
       '<label class="date-chip"><span id="dateLbl">' + esc(L.fmtDay(A.date)) + '</span><input type="date" id="addDate" value="' + A.date + '" data-change="adddate" aria-label="Date of the spend"></label></header>' +
+      tripSwitch(A) +
       (!A.id && snapReady() ? '<label class="btn btn-secondary btn-block file-btn snap-add">' + icon('camera') + 'Capture a receipt<input type="file" accept="image/*" data-change="rcpfile" aria-label="Capture a receipt"></label>' : '') +
       againRow(A) +
       '<section class="amount-box" aria-live="polite"><p class="amt-total" id="amtTotal">' + L.fmt(r.ok ? r.total : 0) + '</p><p class="amt-expr" id="amtExpr">' + esc(exprLine(A, r)) + '</p></section>' +
@@ -2093,14 +2278,15 @@
     const title = String(A.title || '').trim() || (r.items.length > 1 && !A.locked ? L.DAYS_FULL[L.parseYmd(A.date).getDay()] + ' spends' : A.category && A.category !== 'Other' ? A.category : 'Spend');
     let e;
     if (A.locked) {
-      e = Object.assign(clone(base), { date: A.date, title, category: A.category || 'Other', splitA, owed: L.splitOwed(base.amount, splitA, base.id), offBudget: A.budget === false, updatedAt: Date.now() });
+      e = Object.assign(clone(base), { date: A.date, title, category: A.category || 'Other', splitA, owed: L.splitOwed(base.amount, splitA, base.id), offBudget: A.budget === false, trip: tripById(A.trip) ? A.trip : null, updatedAt: Date.now() });
     } else {
       e = makeEntry({
         id: A.id || uid('m'), kind: 'expense', source: base.source || 'manual', status: base.status || 'shared',
         date: A.date, title, raw: base.raw, key: base.key, amount: g ? g.cost : r.total, items: g ? null : r.items, notes: g ? null : notes,
         gift: g ? { bill: g.bill, face: g.face, off: g.off } : null,
         parts: base.parts && base.amount === r.total ? base.parts : null, payer: A.payer, onCard: A.onCard, offBudget: A.budget === false, splitA,
-        category: A.category || 'Other', dupOf: base.dupOf, orig: base.orig && base.amount === r.total ? base.orig : null, createdAt: base.createdAt, by: base.by
+        category: A.category || 'Other', dupOf: base.dupOf, orig: base.orig && base.amount === r.total ? base.orig : null, createdAt: base.createdAt, by: base.by,
+        trip: tripById(A.trip) ? A.trip : null
       });
     }
     const newYm = e.date.slice(0, 7), old = A.id && S.byId[A.id], oldYm = old ? old.ym : null;
@@ -2108,7 +2294,7 @@
       ? putEntries(newYm, { [e.id]: e }).then((ok) => (ok ? putEntries(oldYm, { [e.id]: null }) : false))
       : putEntries(newYm, { [e.id]: e });
     if (base.source === 'import' && base.key && C.remember && A.category && A.category !== base.category && C.categories.indexOf(A.category) >= 0) saveRule(base.key, null, A.category);
-    done.then((ok) => { if (!ok) return; toast((A.id ? 'Updated ' : 'Saved ') + L.fmt(e.amount) + ' on ' + L.fmtDay(e.date)); if (!A.id) spendPop([e], e.title); });
+    done.then((ok) => { if (!ok) return; const tr = tripOf(e); toast((A.id ? 'Updated ' : 'Saved ') + L.fmt(e.amount) + ' on ' + L.fmtDay(e.date) + (tr && !A.id ? ' to ' + tr.name : '')); if (!A.id) spendPop([e], e.title); });
     const back = A.from || 'home';
     S.add = null;
     if (back === 'cal') initCal(e.date);
@@ -2165,7 +2351,7 @@
     const e = makeEntry({
       id: uid('t'), source: 'tab', date, title: String(title || '').trim() || 'Day out', amount: total,
       items: items.map((i) => i.amount), parts: items.map((i) => ({ amount: i.amount, label: i.label || '', payer: i.payer === 'a' ? 'a' : 'b' })),
-      payer, paid, onCard: payer === H, offBudget: budget === false, splitA: C.splitA, category: category || 'Other'
+      payer, paid, onCard: payer === H, offBudget: budget === false, splitA: C.splitA, category: category || 'Other', trip: (tripOn(date) || {}).id || null
     });
     putEntries(date.slice(0, 7), { [e.id]: e }).then((ok) => {
       if (!ok) return;
@@ -2408,10 +2594,11 @@
     if (!ISO_DAY.test(f.date || '')) return stop('Pick the date.');
     if (s.shared < 0) return stop('The things marked as one person\'s add up to more than the total.');
     if (s.shared <= 0 && s.theirs <= 0) return stop('Everything here is just ' + poss(nm(s.payer)) + ', so there\'s nothing to share.');
+    const tPick = S.add && !S.add.tripAuto ? (tripById(S.add.trip) ? S.add.trip : null) : (tripOn(f.date) || {}).id || null;
     const made = [], mk = (amount, list, title, splitA) => {
       const lines = receiptLines(list, amount);
       made.push(makeEntry({ id: uid('m'), kind: 'expense', source: 'manual', status: 'shared', date: f.date, title, amount, items: lines ? lines.map((x) => x.c) : null,
-        notes: lines ? lines.map((x) => x.name) : null, payer: s.payer, onCard: !!f.onCard, offBudget: f.budget === false, splitA, category: f.category || 'Other' }));
+        notes: lines ? lines.map((x) => x.name) : null, payer: s.payer, onCard: !!f.onCard, offBudget: f.budget === false, splitA, category: f.category || 'Other', trip: tPick }));
     };
     if (s.shared > 0) mk(s.shared, f.items.filter((x) => x.who === 'shared'), shop, C.splitA);
     if (s.theirs > 0) mk(s.theirs, f.items.filter((x) => x.who === s.other), (shop + ', just ' + nm(s.other)).slice(0, 80), s.other === 'a' ? 100 : 0);
@@ -3094,7 +3281,7 @@
      list when there's enough behind it, and they're all told kindly: nothing that reads as a dig at either of you. */
   const DAY_BATCH = /(^|\s)(expenses?|spends?)$/i;
   function funFacts() {
-    const t = today(), y = t.slice(0, 4), list = S.entries.filter((e) => L.isSpend(e) && e.date.slice(0, 4) === y && e.date <= t);
+    const t = today(), y = t.slice(0, 4), list = S.entries.filter((e) => isDaily(e) && e.date.slice(0, 4) === y && e.date <= t);
     if (list.length < 10) return [];
     const out = [], total = sumAmt(list), by = {};
     list.forEach((e) => { const k = String(e.title || '').trim().toLowerCase().replace(/\s+/g, ' '); if (!k || DAY_BATCH.test(k)) return; const x = by[k] || (by[k] = { name: cap1(String(e.title).trim()), n: 0, sum: 0, cats: {} }); x.n++; x.sum += e.amount; x.cats[e.category || 'Other'] = 1; });
@@ -3153,7 +3340,7 @@
   function detectBills() {
     const C = cfg(), g = {};
     S.entries.forEach((e) => {
-      if (!L.isSpend(e) || !e.title || NOT_BILLS.test(e.category || 'Other')) return;
+      if (!isDaily(e) || !e.title || NOT_BILLS.test(e.category || 'Other')) return;
       const k = String(e.title).trim().toLowerCase().replace(/\s+/g, ' ');
       if (k) (g[k] = g[k] || []).push(e);
     });
@@ -3781,7 +3968,7 @@
   function shopVisits() {
     const since = L.addDays(today(), -365), n = {};
     S.entries.forEach((e) => {
-      if (!L.isSpend(e) || e.date < since) return;
+      if (!isDaily(e) || e.date < since) return;
       const raw = String(e.title || '').trim(), s = L.storeName(raw);
       if (s && s !== raw) n[s] = (n[s] || 0) + 1;
       else if (/^(coles|woolworths|aldi|costco|iga)$/i.test(raw)) n[L.storeName(raw)] = (n[L.storeName(raw)] || 0) + 1;
@@ -6016,6 +6203,12 @@
       const desc = e.kind === 'settlement' ? nm(payerOf(e)) + ' paid ' + nm(other(payerOf(e))) : e.kind === 'rent' ? 'Rent from ' + nm(payerOf(e)) + ' to ' + nm(other(payerOf(e))) : e.title || 'Spend';
       body = '<h2 id="dlgT">' + (e.kind === 'rent' ? 'Remove this rent?' : 'Delete this ' + what + '?') + '</h2><p>' + esc(desc) + ', ' + L.fmt(e.amount) + ' on ' + esc(L.fmtDay(e.date)) + '. ' +
         (e.source === 'rent' ? 'It won\'t be added again for that week.' : e.source === 'import' ? 'It won\'t come back if the statement is uploaded again. You\'ll have a few seconds to undo it.' : 'You\'ll have a few seconds to undo it.') + '</p>' + actions('Keep it', 'dlgdelete', e.kind === 'rent' ? 'Remove rent' : 'Delete ' + what, true);
+    } else if (d.type === 'tripdel') {
+      const x = tripById(d.id);
+      if (!x) { S.dialog = null; return ''; }
+      const n = S.entries.filter((e) => e.trip === x.id).length;
+      body = '<h2 id="dlgT">Delete the ' + esc(x.name) + ' trip?</h2><p>' + (n ? (n === 1 ? 'Its one spend goes back to day to day, so it counts in the budget and Insights again. ' : 'Its ' + n + ' spends go back to day to day, so they count in the budget and Insights again. ') : '') +
+        'You\'ll have a few seconds to undo it.</p>' + actions('Keep it', 'dlgtripdel', 'Delete trip', true);
     } else if (d.type === 'outpick') {
       body = outPickDialog(d);
       if (!body) { S.dialog = null; return ''; }
@@ -6250,6 +6443,15 @@
     searchclear: () => { const Q = sq(); Q.q = ''; Q.more = 0; const el = document.getElementById('searchQ'); if (el) { el.value = ''; el.focus(); } searchPatch(); },
     searchreset: () => { const Q = sq(); Q.who = Q.when = Q.cat = ''; Q.more = 0; render(); },
     searchmore: () => { sq().more += SEARCH_PAGE; searchPatch(); },
+    addtrip: (v) => { if (!S.add) return; S.add.trip = v !== 'none' && tripById(v) ? v : null; S.add.tripAuto = false; render(); },
+    tripnew: () => { S.tripForm = { id: null, name: '', start: '', end: '', budget: '', error: '' }; render(); const n = document.getElementById('tripName'); if (n) n.focus(); },
+    tripsave: () => saveTrip(),
+    tripcancel: () => { if (S.tripForm && S.tripForm.fromGoal) S.tripGoalSkip = true; S.tripForm = null; render(); },
+    tripopen: (id) => { if (!tripById(id)) return; S.tripId = id; S.tripForm = null; S.view = 'trip'; render(); window.scrollTo(0, 0); },
+    tripedit: () => { const x = tripById(S.tripId); if (!x) return; S.tripForm = { id: x.id, name: x.name, start: x.start, end: x.end, budget: x.budget ? centsToStr(x.budget) : '', error: '' }; render(); window.scrollTo(0, 0); },
+    tripadd: () => { const x = tripById(S.tripId); if (!x) return; const t = today(); openAdd({ trip: x.id, date: t > x.end ? x.end : t }); },
+    tripdelask: () => { if (tripById(S.tripId)) openDialog({ type: 'tripdel', id: S.tripId }); },
+    dlgtripdel: () => { const d = S.dialog, x = d && tripById(d.id); closeDialog(); if (!x) return; deleteTrip(x); S.tripForm = null; S.view = 'trips'; render(); window.scrollTo(0, 0); },
     calmove: (n) => { S.enterDir = Number(n) > 0 ? 1 : -1; const t = L.addMonths(S.cal.y, S.cal.m, Number(n)); S.cal.y = t[0]; S.cal.m = t[1]; const first = ymKey(t[0], t[1]) + '-01'; S.cal.sel = today().slice(0, 7) === ymKey(t[0], t[1]) ? today() : first; S.cal.picked = false; render(); },
     caltoday: () => { initCal(); render(); },
     settle: () => { const b = balance(); if (b.state === 'square') return; openDialog({ type: 'settle', from: b.from, to: b.to, amount: centsToStr(b.amount) }); },
@@ -6666,6 +6868,7 @@
       if (!S.add) return;
       if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) S.add.date = el.value; else el.value = S.add.date;
       const l = document.getElementById('dateLbl'); if (l) l.textContent = L.fmtDay(S.add.date);
+      if (cfg().trips.length) { if (S.add.tripAuto) S.add.trip = (tripOn(S.add.date) || {}).id || null; render(); }
     },
     importfile: (el) => { const f = el.files && el.files[0]; importFile(f); el.value = ''; },
     spshopsel: (el) => { S.spStore = el.value || 'all'; S.spAll = false; render(); },

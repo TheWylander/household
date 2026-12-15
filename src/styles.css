@@ -1651,3 +1651,41 @@ html.xmas .card.ys-home { background: #22406F; }
 .e-day::after { content: ''; position: absolute; left: -8px; right: -8px; top: 50%; height: 44px; transform: translateY(-50%); }
 .search-x[hidden] { display: none; }
 .search-none .btn { margin-top: 16px; }
+
+/* ---------- trips ---------- */
+.trip-pick { margin: 0 0 14px; }
+.trip-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.trip-seg button .ic, .trip-chips .chip .ic { width: 17px; height: 17px; flex: none; }
+.trip-seg button[aria-pressed="true"]:not([style]) { background: var(--cobalt); color: #FFFAF3; box-shadow: 0 0 0 2px var(--ink); }
+.trip-chips .chip { display: inline-flex; align-items: center; gap: 6px; }
+.trip-hint { margin: 8px 4px 0; }
+.trip-note { display: flex; gap: 8px; align-items: flex-start; margin: -4px 0 16px; }
+.trip-note .ic { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.tag.trip { display: inline-flex; align-items: center; gap: 4px; background: var(--cobalt-soft); border-color: var(--cobalt); color: var(--text); }
+.tag.trip .ic { width: 14px; height: 14px; }
+.trip-dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.trip-dates .input { min-width: 0; }
+.trip-form h2, .trip-empty h2 { font-size: 20px; margin-bottom: 8px; }
+.trip-form .btn { margin-top: 4px; }
+.trip-form .after-card { margin: 8px 0 0; }
+.trip-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.trip-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; margin: 0; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.trip-row.on { box-shadow: 0 0 0 3px var(--cobalt); }
+.trip-ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--cobalt-soft); color: var(--cobalt); border: 2px solid var(--ink); }
+.trip-ic .ic { width: 22px; height: 22px; }
+.trip-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.trip-n { font-family: var(--display); font-weight: 800; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trip-s { font-size: 14px; color: var(--text2); }
+.trip-amt { display: flex; flex-direction: column; align-items: flex-end; font-weight: 800; font-variant-numeric: tabular-nums; }
+.trip-of { font-size: 13px; font-weight: 600; color: var(--text2); }
+.trip-paid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 4px 14px; font-size: 15px; color: var(--text2); }
+.trip-paid .hint { flex-basis: 100%; margin-top: 2px; }
+.trip-add { margin-bottom: 14px; }
+.trip-day-h { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; margin-bottom: 6px; }
+.trip-day-h .amt { font-variant-numeric: tabular-nums; }
+.trip-empty p { color: var(--text2); }
+html.xmas .tag.trip { background: #22406F; border-color: #F5D9A0; color: #FFF7EA; }
+html.xmas .trip-ic { background: #22406F; color: #FFF7EA; border-color: #F5D9A0; }
+html.xmas .trip-row.on { box-shadow: 0 0 0 3px var(--marigold); }
+html.xmas .trip-seg button[aria-pressed="true"]:not([style]) { background: var(--marigold); color: #1C2A20; }
+.trip-form .hint { margin: -2px 0 14px; }
