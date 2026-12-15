@@ -193,6 +193,24 @@ try:
         a.locator('#dayCard').screenshot(path=str(SHOTS / 'p44-receipt-day.png'))
         act(a, 'go', 'home')
 
+        # ---------- a receipt on a trip's day goes to the trip, and says so ----------
+        a.evaluate("""(t) => { const d = JSON.parse(localStorage.getItem('__fbdb'));
+          d['hh/settings'].trips = [{ id: 'trip-r', name: 'Hobart', start: t, end: t, budget: null, saved: 0, look: '' }];
+          localStorage.setItem('__fbdb', JSON.stringify(d)); }""", str(TODAY))
+        a.reload(); a.wait_for_timeout(900)
+        act(a, 'go', 'settings'); act(a, 'go', 'upload')
+        snap(a, reply={'shop': 'Salamanca Market', 'date': str(TODAY), 'total': 18, 'category': 'Other', 'items': [{'name': 'Scallop pie', 'price': 18}]})
+        dl = a.locator('.dialog')
+        pressed = [b.inner_text().strip() for b in dl.locator('.trip-pick [aria-pressed="true"]').all()]
+        check(pressed == ['Hobart'] and dl.locator('#rcpBudget').count() == 0 and 'out of the monthly budget' in dl.locator('.trip-note').inner_text(),
+              'a receipt from a trip day starts on the trip, with no budget box: ' + json.dumps(pressed))
+        act(a, 'rcptrip', 'none'); a.wait_for_timeout(200)
+        check(dl.locator('#rcpBudget').count() == 1 and dl.locator('.trip-note').count() == 0, 'Day to day brings the budget box back')
+        act(a, 'rcptrip', 'trip-r'); a.wait_for_timeout(200)
+        act(a, 'rcpsave'); a.wait_for_timeout(500)
+        sm = [e for e in entries(a) if e['title'] == 'Salamanca Market']
+        check(len(sm) == 1 and sm[0].get('trip') == 'trip-r' and 'to Hobart' in a.locator('.toast').inner_text(), 'it saves into the trip, and the note says so: ' + a.locator('.toast').inner_text())
+
         # ---------- with App Check's key in the config ----------
         b = ctx.new_page()
         b.on('pageerror', lambda e: problems.append(f'pageerror {e}'))

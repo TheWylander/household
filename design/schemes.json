@@ -1,48 +1,11 @@
 {
-  "warm": {
-    "label": "Warm",
-    "vars": {"ground": "#FFF3E4", "card": "#FFFAF3", "ink": "#2B1B12", "ink2": "#6A4F40", "line": "#EBD5BF", "dash": "#E2C9B0", "input": "#9A7C66", "track": "#F3E2CF",
-             "hi": "#F5B83D", "hiSoft": "#FDEBC2", "add": "#F07A5A", "errSoft": "#FCDCD2", "danger": "#A63E24", "ok": "#276A49", "okSoft": "#D7EEDF", "focus": "#2F57A4"},
-    "people": {"cobalt": {"main": "#2F57A4", "soft": "#DCE6F7", "on": "#FFFFFF", "label": "Blue"},
-               "coral": {"main": "#F07A5A", "soft": "#FCDCD2", "on": "#2B1B12", "label": "Coral"},
-               "marigold": {"main": "#F5B83D", "soft": "#FDEBC2", "on": "#2B1B12", "label": "Marigold"},
-               "fern": {"main": "#276A49", "soft": "#D7EEDF", "on": "#FFFFFF", "label": "Green"}}
-  },
-  "sea": {
-    "label": "Sea",
-    "vars": {"ground": "#EAF3F3", "card": "#F6FAFA", "ink": "#0F2529", "ink2": "#3D575B", "line": "#CFE1E1", "dash": "#B8D0D0", "input": "#6B878B", "track": "#DAE9E9",
-             "hi": "#6CCFBF", "hiSoft": "#D2F1EC", "add": "#FF8C6B", "errSoft": "#FFE1D8", "danger": "#A8361C", "ok": "#1F6B5C", "okSoft": "#D5EEE8", "focus": "#1F5FA8"},
-    "people": {"cobalt": {"main": "#1F5FA8", "soft": "#D9E7F7", "on": "#FFFFFF", "label": "Blue"},
-               "coral": {"main": "#FF8C6B", "soft": "#FFE1D8", "on": "#0F2529", "label": "Salmon"},
-               "marigold": {"main": "#F2C14E", "soft": "#FBEBC4", "on": "#0F2529", "label": "Sand"},
-               "fern": {"main": "#1F6B5C", "soft": "#D5EEE8", "on": "#FFFFFF", "label": "Teal"}}
-  },
-  "garden": {
-    "label": "Garden",
-    "vars": {"ground": "#F2F3E6", "card": "#FAFBF3", "ink": "#1E2616", "ink2": "#4C5841", "line": "#DDE2C8", "dash": "#C9D1AE", "input": "#7C8868", "track": "#E5EAD3",
-             "hi": "#E9B949", "hiSoft": "#F6E6BC", "add": "#E07A5F", "errSoft": "#F7DDD5", "danger": "#9E3B22", "ok": "#3B6E35", "okSoft": "#DCEBD6", "focus": "#2D5A8C"},
-    "people": {"cobalt": {"main": "#2D5A8C", "soft": "#DCE5F0", "on": "#FFFFFF", "label": "Blue"},
-               "coral": {"main": "#E07A5F", "soft": "#F7DDD5", "on": "#1E2616", "label": "Terracotta"},
-               "marigold": {"main": "#E9B949", "soft": "#F6E6BC", "on": "#1E2616", "label": "Mustard"},
-               "fern": {"main": "#3B6E35", "soft": "#DCEBD6", "on": "#FFFFFF", "label": "Olive"}}
-  },
-  "berry": {
-    "label": "Berry",
-    "vars": {"ground": "#FBEFF2", "card": "#FFF8FA", "ink": "#2A1420", "ink2": "#654356", "line": "#EED3DC", "dash": "#E3BFCC", "input": "#9A7385", "track": "#F4DFE6",
-             "hi": "#FFB547", "hiSoft": "#FFE9C7", "add": "#F25C8A", "errSoft": "#FBD9DF", "danger": "#A3264D", "ok": "#2E6B4F", "okSoft": "#D6ECE1", "focus": "#5B3FA0"},
-    "people": {"cobalt": {"main": "#5B3FA0", "soft": "#E6DDF5", "on": "#FFFFFF", "label": "Plum"},
-               "coral": {"main": "#F25C8A", "soft": "#FCD9E5", "on": "#2A1420", "label": "Pink"},
-               "marigold": {"main": "#FFB547", "soft": "#FFE9C7", "on": "#2A1420", "label": "Apricot"},
-               "fern": {"main": "#2E6B4F", "soft": "#D6ECE1", "on": "#FFFFFF", "label": "Green"}}
-  },
-  "xmas": {
-    "label": "Christmas",
-    "vars": {"page": "#5C1322", "ground": "#102C1F", "card": "#173D2B", "ink": "#0A1A10", "ink2": "#5E7D69", "line": "#0D2418", "dash": "#3E6B52", "input": "#86A892", "track": "#224A35",
-             "hi": "#F2C14E", "hiSoft": "#6E1F2A", "add": "#D2473A", "errSoft": "#5A1D1D", "danger": "#FF9C8C", "ok": "#8FD19E", "okSoft": "#1F4A33", "focus": "#9CC2FF", "focusSoft": "#22406F",
-             "text": "#FFF4E2", "text2": "#CFE0CF", "onInk": "#FFF4E2"},
-    "people": {"cobalt": {"main": "#2F57A4", "soft": "#22406F", "on": "#FFFFFF", "label": "Blue"},
-               "coral": {"main": "#CC4234", "soft": "#5A2420", "on": "#FFFFFF", "label": "Cranberry"},
-               "marigold": {"main": "#F2C14E", "soft": "#4A3B14", "on": "#1C2A20", "label": "Gold"},
-               "fern": {"main": "#1E5A3D", "soft": "#1F4A33", "on": "#FFFFFF", "label": "Pine"}}
-  }
+  "warm": {"label": "Warm", "vars": {"ground": "#FFF3E4", "card": "#FFFAF3", "ink": "#2B1B12", "ink2": "#6A4F40", "line": "#EBD5BF", "dash": "#E2C9B0", "input": "#9A7C66", "track": "#F3E2CF", "hi": "#F5B83D", "hiSoft": "#FDEBC2", "add": "#F07A5A", "errSoft": "#FCDCD2", "danger": "#A63E24", "ok": "#276A49", "okSoft": "#D7EEDF", "focus": "#2F57A4"}, "people": {"cobalt": {"main": "#2F57A4", "soft": "#DCE6F7", "on": "#FFFFFF", "label": "Blue"}, "coral": {"main": "#F07A5A", "soft": "#FCDCD2", "on": "#2B1B12", "label": "Coral"}, "marigold": {"main": "#F5B83D", "soft": "#FDEBC2", "on": "#2B1B12", "label": "Marigold"}, "fern": {"main": "#276A49", "soft": "#D7EEDF", "on": "#FFFFFF", "label": "Green"}}},
+  "sea": {"label": "Sea", "vars": {"ground": "#EAF3F3", "card": "#F6FAFA", "ink": "#0F2529", "ink2": "#3D575B", "line": "#CFE1E1", "dash": "#B8D0D0", "input": "#6B878B", "track": "#DAE9E9", "hi": "#6CCFBF", "hiSoft": "#D2F1EC", "add": "#FF8C6B", "errSoft": "#FFE1D8", "danger": "#A8361C", "ok": "#1F6B5C", "okSoft": "#D5EEE8", "focus": "#1F5FA8"}, "people": {"cobalt": {"main": "#1F5FA8", "soft": "#D9E7F7", "on": "#FFFFFF", "label": "Blue"}, "coral": {"main": "#FF8C6B", "soft": "#FFE1D8", "on": "#0F2529", "label": "Salmon"}, "marigold": {"main": "#F2C14E", "soft": "#FBEBC4", "on": "#0F2529", "label": "Sand"}, "fern": {"main": "#1F6B5C", "soft": "#D5EEE8", "on": "#FFFFFF", "label": "Teal"}}},
+  "garden": {"label": "Garden", "vars": {"ground": "#F2F3E6", "card": "#FAFBF3", "ink": "#1E2616", "ink2": "#4C5841", "line": "#DDE2C8", "dash": "#C9D1AE", "input": "#7C8868", "track": "#E5EAD3", "hi": "#E9B949", "hiSoft": "#F6E6BC", "add": "#E07A5F", "errSoft": "#F7DDD5", "danger": "#9E3B22", "ok": "#3B6E35", "okSoft": "#DCEBD6", "focus": "#2D5A8C"}, "people": {"cobalt": {"main": "#2D5A8C", "soft": "#DCE5F0", "on": "#FFFFFF", "label": "Blue"}, "coral": {"main": "#E07A5F", "soft": "#F7DDD5", "on": "#1E2616", "label": "Terracotta"}, "marigold": {"main": "#E9B949", "soft": "#F6E6BC", "on": "#1E2616", "label": "Mustard"}, "fern": {"main": "#3B6E35", "soft": "#DCEBD6", "on": "#FFFFFF", "label": "Olive"}}},
+  "berry": {"label": "Berry", "vars": {"ground": "#FBEFF2", "card": "#FFF8FA", "ink": "#2A1420", "ink2": "#654356", "line": "#EED3DC", "dash": "#E3BFCC", "input": "#9A7385", "track": "#F4DFE6", "hi": "#FFB547", "hiSoft": "#FFE9C7", "add": "#F25C8A", "errSoft": "#FBD9DF", "danger": "#A3264D", "ok": "#2E6B4F", "okSoft": "#D6ECE1", "focus": "#5B3FA0"}, "people": {"cobalt": {"main": "#5B3FA0", "soft": "#E6DDF5", "on": "#FFFFFF", "label": "Plum"}, "coral": {"main": "#F25C8A", "soft": "#FCD9E5", "on": "#2A1420", "label": "Pink"}, "marigold": {"main": "#FFB547", "soft": "#FFE9C7", "on": "#2A1420", "label": "Apricot"}, "fern": {"main": "#2E6B4F", "soft": "#D6ECE1", "on": "#FFFFFF", "label": "Green"}}},
+  "trip-coast": {"label": "Coast and vines", "vars": {"ground": "#F2EDE3", "card": "#FFFDF8", "ink": "#13303A", "ink2": "#4A5F64", "line": "#E0D6C4", "dash": "#D3C7B1", "input": "#857A67", "track": "#EAE2D2", "hi": "#E6BE7A", "hiSoft": "#F6E9CC", "add": "#E59874", "errSoft": "#F7DED3", "danger": "#9A3A22", "ok": "#3D6838", "okSoft": "#E1EAD5", "focus": "#1E6A82"}, "people": {"cobalt": {"main": "#1E6A82", "soft": "#D4E8EE", "on": "#FFFFFF", "label": "Gulf blue"}, "coral": {"main": "#E59874", "soft": "#F7DED3", "on": "#13303A", "label": "Apricot"}, "marigold": {"main": "#E6BE7A", "soft": "#F6E9CC", "on": "#13303A", "label": "Sand"}, "fern": {"main": "#3D6838", "soft": "#E1EAD5", "on": "#FFFFFF", "label": "Vine"}}},
+  "trip-beach": {"label": "Beach", "vars": {"ground": "#EEF6F4", "card": "#FBFEFD", "ink": "#0E2B33", "ink2": "#42605F", "line": "#CFE4E0", "dash": "#BAD6D1", "input": "#6E8C8A", "track": "#DCEDEA", "hi": "#FFCB5C", "hiSoft": "#FFEFC7", "add": "#FF8F70", "errSoft": "#FFE0D7", "danger": "#A33B1F", "ok": "#1D6E5F", "okSoft": "#D3EEE7", "focus": "#1E64A6"}, "people": {"cobalt": {"main": "#1E64A6", "soft": "#D8E6F6", "on": "#FFFFFF", "label": "Blue"}, "coral": {"main": "#FF8F70", "soft": "#FFE0D7", "on": "#0E2B33", "label": "Coral"}, "marigold": {"main": "#FFCB5C", "soft": "#FFEFC7", "on": "#0E2B33", "label": "Sun"}, "fern": {"main": "#1D6E5F", "soft": "#D3EEE7", "on": "#FFFFFF", "label": "Teal"}}},
+  "trip-city": {"label": "City", "vars": {"ground": "#EEF0F4", "card": "#FCFCFE", "ink": "#1A2033", "ink2": "#4D5470", "line": "#D9DCE6", "dash": "#C6CAD8", "input": "#767C93", "track": "#E3E6EE", "hi": "#F2B84B", "hiSoft": "#FCEBC6", "add": "#F0806A", "errSoft": "#FCDDD6", "danger": "#A0331E", "ok": "#2C6B55", "okSoft": "#D8EDE5", "focus": "#3B4FB0"}, "people": {"cobalt": {"main": "#3B4FB0", "soft": "#DDE1F6", "on": "#FFFFFF", "label": "Blue"}, "coral": {"main": "#F0806A", "soft": "#FCDDD6", "on": "#1A2033", "label": "Coral"}, "marigold": {"main": "#F2B84B", "soft": "#FCEBC6", "on": "#1A2033", "label": "Amber"}, "fern": {"main": "#2C6B55", "soft": "#D8EDE5", "on": "#FFFFFF", "label": "Green"}}},
+  "trip-snow": {"label": "Snow", "vars": {"ground": "#EEF3F8", "card": "#FDFEFF", "ink": "#172A3A", "ink2": "#4B5F71", "line": "#D5E0EA", "dash": "#C2D1DE", "input": "#72869A", "track": "#E2EAF2", "hi": "#F5C451", "hiSoft": "#FCEDC8", "add": "#F2876F", "errSoft": "#FCDFD8", "danger": "#9F3420", "ok": "#2B6A5A", "okSoft": "#D6ECE5", "focus": "#2D5FA6"}, "people": {"cobalt": {"main": "#2D5FA6", "soft": "#DCE6F5", "on": "#FFFFFF", "label": "Blue"}, "coral": {"main": "#F2876F", "soft": "#FCDFD8", "on": "#172A3A", "label": "Coral"}, "marigold": {"main": "#F5C451", "soft": "#FCEDC8", "on": "#172A3A", "label": "Gold"}, "fern": {"main": "#2B6A5A", "soft": "#D6ECE5", "on": "#FFFFFF", "label": "Green"}}},
+  "xmas": {"label": "Christmas", "vars": {"page": "#5C1322", "ground": "#102C1F", "card": "#173D2B", "ink": "#0A1A10", "ink2": "#5E7D69", "line": "#0D2418", "dash": "#3E6B52", "input": "#86A892", "track": "#224A35", "hi": "#F2C14E", "hiSoft": "#6E1F2A", "add": "#D2473A", "errSoft": "#5A1D1D", "danger": "#FF9C8C", "ok": "#8FD19E", "okSoft": "#1F4A33", "focus": "#9CC2FF", "focusSoft": "#22406F", "text": "#FFF4E2", "text2": "#CFE0CF", "onInk": "#FFF4E2"}, "people": {"cobalt": {"main": "#2F57A4", "soft": "#22406F", "on": "#FFFFFF", "label": "Blue"}, "coral": {"main": "#CC4234", "soft": "#5A2420", "on": "#FFFFFF", "label": "Cranberry"}, "marigold": {"main": "#F2C14E", "soft": "#4A3B14", "on": "#1C2A20", "label": "Gold"}, "fern": {"main": "#1E5A3D", "soft": "#1F4A33", "on": "#FFFFFF", "label": "Pine"}}}
 }
