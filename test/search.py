@@ -134,7 +134,7 @@ try:
 
         # one spend through the app, as the pattern for the rest
         if a.locator('[data-act="addpick"]').count():
-            act(a, 'addpick'); act(a, 'pickadd')
+            act(a, 'add')
         else:
             act(a, 'add')
         for k in ['4', '2']:

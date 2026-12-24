@@ -49,7 +49,7 @@ def text(page):
 
 
 def open_add(page):
-    act(page, 'go', 'home'); act(page, 'addpick'); act(page, 'pickadd')
+    act(page, 'go', 'home'); act(page, 'add')
 
 
 server = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -109,6 +109,13 @@ def try_write(page, path, data, merge=True):
     return page.evaluate("""([p, d, m]) => firebase.firestore().doc(p).set(d, m ? { merge: true } : undefined).then(() => 'saved', (e) => e.code)""", [path, data, merge])
 
 
+def who(page):
+    """Whose phone it is: Home's top wears their colour, and the key under the month names it."""
+    return page.evaluate("""() => { const m = document.querySelector('main.main'), s = document.querySelector('.strip'), k = document.getElementById('stripSay'); if (!m || !s || !k) return '';
+      const n = [...k.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent.replace(/ paid .*/, '').trim()), v = (e, p) => e.style.getPropertyValue(p).trim();
+      return v(m, '--me') === v(s, '--pa') ? n[0] : v(m, '--me') === v(s, '--pb') ? n[1] : ''; }""")
+
+
 server = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'], cwd=ROOT,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(0.8)
@@ -140,7 +147,7 @@ try:
         check('Hello, you two' in text(a), 'on the old rules, the app starts as it always has')
         a.fill('#sna', 'Ari'); a.fill('#snb', 'Noor'); act(a, 'sme', 'a'); act(a, 'snext')
         a.fill('#sbudget', '2000'); act(a, 'snext'); act(a, 'sfinish', wait=500)
-        act(a, 'addpick'); act(a, 'pickadd')
+        act(a, 'add')
         for k in ['4', '2', '.', '5']:
             act(a, 'key', k)
         a.fill('#addTitle', 'Dinner'); act(a, 'saveadd', wait=400)
@@ -158,7 +165,7 @@ try:
         create_login(b, 'noor@example.com')
         if b.locator('[data-act="welcomein"]').count():
             act(b, 'welcomein', wait=400)
-        check('Hi Noor' in text(b), "Noor's in, on the old rules")
+        check(who(b) == 'Noor', "Noor's in, on the old rules")
 
         # a stranger on the old rules is turned away, as before
         x = watch(ctx.new_page(), 'stranger')
@@ -174,7 +181,7 @@ try:
         d = db(a)
         hid = (d.get('users/uid-ari') or {}).get('hid')
         H = d.get('households/%s' % hid) or {}
-        check(bool(hid) and 'Hi Ari' in t, 'Ari opens straight into the moved-across household: ' + str(hid))
+        check(bool(hid) and who(a) == 'Ari', 'Ari opens straight into the moved-across household: ' + str(hid))
         check(H.get('legacy') is True and H.get('pilot') == {'splitwise': True, 'insights': True} and H.get('members') == ['uid-ari'] and H.get('emails') == ['ari@example.com'],
               'it is marked as the original, with every pilot feature on: ' + json.dumps(H)[:200])
         moved = [k for k in d if k.startswith('households/%s/months/' % hid)]
@@ -201,7 +208,7 @@ try:
         d = db(b)
         check((d.get('users/uid-noor') or {}).get('hid') == hid and d['households/%s' % hid]['members'] == ['uid-ari', 'uid-noor'], 'Noor joins the same household')
         t = text(b)
-        check('Hi Noor' in t, "Noor's phone carries on as before")
+        check(who(b) == 'Noor', "Noor's phone carries on as before")
         act(b, 'go', 'settings')
         check(b.locator('main [data-act="go"][data-arg="admin"]').count() == 0 and 'Households' not in text(b), "Noor doesn't get the owner's list")
         act(b, 'go', 'home')
@@ -212,7 +219,7 @@ try:
           delete d['users/uid-ari']; localStorage.setItem('__fbdb', JSON.stringify(d)); }""", hid)
         a.reload(); a.wait_for_timeout(1800)
         d = db(a)
-        check((d.get('users/uid-ari') or {}).get('hid') == hid and (d['households/%s/hh/settings' % hid].get('goal') or {}).get('name') == 'Japan' and 'Hi Ari' in text(a),
+        check((d.get('users/uid-ari') or {}).get('hid') == hid and (d['households/%s/hh/settings' % hid].get('goal') or {}).get('name') == 'Japan' and who(a) == 'Ari',
               "picking up a stopped move keeps what was saved since")
 
         # ---------- a new couple ----------
@@ -249,7 +256,7 @@ try:
         t = text(r)
         card = db(r)['households/%s/hh/settings' % rhid].get('card') or {}
         check(card.get('none') is True and card.get('earns') is None, 'saved with no shared card: ' + json.dumps(card)[:160])
-        check('Hi Robin' in t and 'Get set up' in t and 'Invite Jules' in t, 'home has the getting-started list')
+        check(who(r) == 'Robin' and 'Get set up' in t and 'Invite Jules' in t, 'home has the getting-started list')
         check('Set a monthly budget' not in t, 'no budget on Home')
         check(r.locator('.nav [data-arg="insights"]').count() == 0 and r.locator('.nav [data-arg="settings"]').count() == 1, 'Settings takes the place of Insights')
         check(db(r)['households/%s' % rhid].get('label') == 'Robin & Jules', 'labelled with their names')
@@ -362,7 +369,7 @@ try:
         check(d['households/%s' % rhid]['members'] == ['uid-robin', 'uid-jules'] and d['invites/' + code].get('usedBy') == 'uid-jules', 'Jules is in, and the code is used up')
         check('Welcome home, Jules' in t, "Jules gets the welcome tour from Robin")
         act(j, 'welcomein', wait=400)
-        check('Hi Jules' in text(j), "Jules is in")
+        check(who(j) == 'Jules', "Jules is in")
         r.wait_for_timeout(400)
         act(r, 'go', 'settings')
         check("You're both in" in text(r), "Robin's Settings says they're both in")
@@ -454,7 +461,7 @@ try:
         check(len(homes) == 1 and ha and ha == hb, 'opened at the same moment, they still end up in one household: ' + str(homes))
         H = d.get(homes[0]) if homes else {}
         check(sorted(H.get('members') or []) == ['uid-ari', 'uid-noor'] and H.get('pilot') == {'splitwise': True, 'insights': True}, 'both in, with the pilot features on: ' + json.dumps({'members': H.get('members'), 'pilot': H.get('pilot')}))
-        check('Hi Ari' in text(a) and 'Hi Noor' in text(b), 'both phones open normally')
+        check(who(a) == 'Ari' and who(b) == 'Noor', 'both phones open normally')
         check(len((d.get('shared/web') or {}).get('items') or []) == 1, "the shared specials are filled whichever phone moved it")
 
         browser.close()

@@ -92,6 +92,12 @@
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-24', date: '2026-12-24', title: 'A new look', items: [
+      ['home', 'The month at a glance.', 'Home shows a column for each day in our two colours, with bills still to come hatched. Press and slide along it to read any day. The top is in your own colour on your phone.'],
+      ['plus', 'Quicker to add.', 'The + opens straight on the keypad. Type the amount, what it was and who paid, then Save. The camera button reads a receipt.'],
+      ['scan', 'Cards in one tap.', 'The Cards tab above the bar brings up the loyalty card you used last, barcode first, with the others as tabs along its top. In Deals each card has its own tab.'],
+      ['tag', 'Deals, sooner.', 'The week\'s specials start near the top. Gift cards and OzBargain have their own tabs.']
+    ] },
     { id: '2026-12-15-2', date: '2026-12-15', title: 'Trips, better on the day and after', items: [
       ['case', 'What you can spend there.', 'A trip now shows what\'s left for spending there and about how much a day. Flights and stays booked before you go are counted, but kept to one side.'],
       ['cal', 'Day by day.', 'A strip of the trip\'s days, each tapping to that day. The Calendar marks the trip\'s days, and the month shows day to day and the trip apart.'],
@@ -494,7 +500,9 @@
       r.other + ' on everything else (dining included), then ' + r.after + ' after $10,000 in a statement cycle.' + (earns === 'altitude' ? ' ' + (ratio || pr.ratio) + ' Altitude Points move to 1 Velocity Point.' : '');
   }
   const strRates = (r) => ({ intl: String(r.intl), everyday: String(r.everyday), other: String(r.other), after: String(r.after) });
-  const meVars = () => { const c = colOf(S.me || 'a'); return '--me:' + c.main + ';--me-soft:' + c.soft; };
+  /* Home's stage is this phone's own colour, most of the way to a card's: mixed here, as older phones can't in styles. */
+  const mixHex = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+  const meVars = () => { const c = colOf(S.me || 'a'); return '--me:' + c.main + ';--me-soft:' + c.soft + ';--stage:' + mixHex(c.soft, pal().vars.card, .72); };
 
   /* ---------- storage ---------- */
   function MemoryDB() {
@@ -1085,8 +1093,8 @@
     const nav = ['home', 'cal', 'search', 'trips', 'trip', 'deals', 'tcn', 'out', 'insights', 'settings', 'upload', 'custom', 'profile', 'newsedit', 'recap', 'tab', 'help', 'admin', 'feedback'].indexOf(S.view) >= 0;
     const sw = S.view === 'insights' || S.view === 'recap' ? (S.insMode === 'year' ? 'insyear' : 'recapmove') : S.view === 'cal' ? 'calmove' : '';
     const dlg = dialogHtml(), behind = dlg ? ' inert' : '';
-    return bn + '<main class="main' + (nav ? '' : ' no-nav') + '" style="' + meVars() + '"' + (sw ? ' data-swipe="' + sw + '"' : '') + behind + '>' + viewFor(S.view) + '</main>' +
-      (nav ? '<div data-live="nav"' + behind + '>' + navBar() + '</div>' : '') + dlg;
+    return bn + '<main class="main v-' + esc(S.view) + (nav ? '' : ' no-nav') + '" style="' + meVars() + '"' + (sw ? ' data-swipe="' + sw + '"' : '') + behind + '>' + viewFor(S.view) + '</main>' +
+      (nav ? '<div data-live="nav"' + behind + '>' + cardTab() + navBar() + '</div>' : '') + dlg;
   }
   /* While someone types, refresh only the marked live regions that don't hold the field in use. */
   function patchLive(active) {
@@ -1112,22 +1120,23 @@
     const ownLights = html.indexOf('class="lights"') >= 0;
     let out = html.replace(/<section class="hero"([^>]*)><span class="blob" aria-hidden="true"><\/span>/g,
       (m, rest) => '<section class="hero xmas"' + rest + '>' + LIGHTS + '<span class="snow" aria-hidden="true"></span>');
-    out = out.replace(/(<div class="dialog" [^>]*>)/, '$1<div class="dlg-garland" aria-hidden="true">' + LIGHTS + '</div>');
+    if (!(S.dialog && S.dialog.type === 'wallet')) out = out.replace(/(<div class="dialog" [^>]*>)/, '$1<div class="dlg-garland" aria-hidden="true">' + LIGHTS + '</div>');
     /* Snow on the tops of the big headings' letters: the heading's words, copied into data-snow for the white top. */
     out = out.replace(/<h1 class="title"([^>]*)>([^<]+)<\/h1>/g, (m, a, t) => '<h1 class="title"' + a + ' data-snow="' + t + '">' + t + '</h1>')
       .replace(/(<div class="card-head"><h2)([^>]*)>([^<]+)<\/h2>/g, (m, a, b, t) => a + b + ' data-snow="' + t + '">' + t + '</h2>');
     /* Home's card is Christmas Eve: the moon, and a sleigh that flies in when Home opens. */
-    if (XART.moon && XART.sleigh) out = out.replace(/(<section id="homeHero" class="hero xmas"[^>]*>)/, '$1<span class="xart xmoon" aria-hidden="true">' + XART.moon + '</span><span class="xart xsleigh" aria-hidden="true">' + XART.sleigh + '</span>');
+    if (XART.moon && XART.sleigh) out = out.replace(/(<section id="homeHero" class="stage xmas"[^>]*>)/, '$1<span class="xart xmoon" aria-hidden="true">' + XART.moon + '</span><span class="xart xsleigh" aria-hidden="true">' + XART.sleigh + '</span>');
     /* Each main page ends on a snowy hill with its own character. */
     const who = XSCENE[S.view];
     if (who && XART.hills && XART[who]) out = out.replace(/<\/main>/, '<div class="xscene xs-' + who + '" aria-hidden="true"><span class="xs-c">' + XART[who] + '</span><span class="xs-h">' + XART.hills + '</span></div></main>');
-    if (ownLights || /class="(hero|out-hero) xmas"/.test(out)) return out;
+    if (ownLights || /class="(hero|stage|out-hero) xmas"/.test(out)) return out;
     let done = false;
     out = out.replace(/<header class="top[^"]*"[^>]*>[\s\S]*?<\/header>/, (m) => { done = true; return m + GARLAND(); });
     if (!done) out = out.replace(/<div class="(setup|welcome)[^"]*"[^>]*>/, (m) => m + GARLAND());
     return out;
   }
   function render() {
+    if (S.vt) { S.vtWait = true; return; }
     const key = focusKey();
     applyScheme();
     const html = dress(buildHtml());
@@ -1136,6 +1145,9 @@
     if (shownWelcome !== null && html === shownWelcome && root.querySelector('.welcome')) return;
     shownWelcome = html.indexOf('<div class="welcome') >= 0 ? html : null;
     const sk = screenKey(), now = performance.now();
+    const order = ['home', 'cal', 'out', 'deals'], oa = order.indexOf(String(S.enterKey).split('|')[0]), ob = order.indexOf(sk.split('|')[0]);
+    if (sk !== S.enterKey && !S.enterDir && oa >= 0 && ob >= 0 && oa !== ob && !document.documentElement.getAttribute('data-vt')) S.enterDir = ob > oa ? 1 : -1;
+    const navWas = root.querySelector('.nav-i.on'), nx = navWas ? navWas.getBoundingClientRect().left : null;
     if (sk !== S.enterKey) { S.enterKey = sk; S.enterAt = now; S.enterDirNow = S.enterDir; }
     S.enterDir = 0;
     const since = now - S.enterAt, entering = sk !== 'pre' && since < 1400 && !reduceMotion();
@@ -1144,6 +1156,9 @@
     root.classList.toggle('from-l', entering && S.enterDirNow < 0);
     root.style.setProperty('--enter', (entering ? -Math.round(since) : 0) + 'ms');
     root.innerHTML = html;
+    const navNow = root.querySelector('.nav-i.on');
+    if (navNow && nx !== null && !reduceMotion()) { const dx = nx - navNow.getBoundingClientRect().left, m = navNow.querySelector('.nav-m'); if (m && Math.abs(dx) > 1) m.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 320, easing: EASE }); }
+    if (S.stripNow && S.view === 'home') { const keep = S.stripNow; clearTimeout(S.stripT); S.stripT = setTimeout(() => { S.stripShown = keep; }, 1200); }
     sheetHooks();
     scanAwake();
     runCounts();
@@ -1331,14 +1346,13 @@
   }
   function navBar() {
     const on = (v) => S.view === v || (v === 'deals' && S.view === 'tcn') || (v === 'cal' && (S.view === 'search' || S.view === 'trips' || S.view === 'trip'));
-    const item = (v, ic, label, extra) => '<button class="nav-i' + (on(v) ? ' on' : '') + '" data-act="go" data-arg="' + v + '"' + (on(v) ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span>' + (extra || '') + '</button>';
+    const item = (v, ic, label, extra) => '<button class="nav-i' + (on(v) ? ' on' : '') + '" data-act="go" data-arg="' + v + '"' + (on(v) ? ' aria-current="page"' : '') + '>' + (on(v) ? '<i class="nav-m" aria-hidden="true"></i>' : '') + icon(ic) + '<span>' + label + '</span>' + (extra || '') + '</button>';
     const fresh = notices().some((x) => x.kind === 'sp');
     /* Two each side of the +. With Out and about, it sits before Deals, and Insights moves to Home and Settings. */
     const deals = item('deals', 'tag', 'Deals', fresh ? '<span class="dot-badge" aria-hidden="true"></span><span class="sr">, new specials</span>' : '');
     const right = pilot('out') ? item('out', festive() ? 'tree' : 'star', 'Out') + deals : deals + (pilot('insights') ? item('insights', 'chart', 'Insights') : item('settings', 'gear', 'Settings'));
     return '<nav class="nav" aria-label="Main">' + item('home', 'home', 'Home') + item('cal', 'cal', 'Calendar') +
-      (S.readOnly ? '' : snapReady() ? '<button class="nav-add" data-act="addpick" aria-label="Add a spend or capture a receipt">' + icon('plus') + '</button>'
-        : '<button class="nav-add" data-act="add" aria-label="Add a spend">' + icon('plus') + '</button>') +
+      (S.readOnly ? '' : '<button class="nav-add" data-act="add" aria-label="Add a spend' + (snapReady() ? ' or capture a receipt' : '') + '">' + icon('plus') + '</button>') +
       right + '</nav>';
   }
   /* While it opens: the other one of us rotating, or the blob before there's a photo. Each redraw picks the turn up
@@ -1579,54 +1593,36 @@
     const C = cfg(), t = today(), p = curPeriod(), all = spendsIn(p), bt = L.budgetTotals(all, C.budgetSkip), spent = C.budget ? bt.towards : bt.all;
     const daysLeft = L.daysBetweenInclusive(t, p.end);
     const xm = xmasOn(), cd = xm ? outCountdown(t) : '';
-    let hero;
-    if (C.budget) {
-      const left = C.budget - spent, over = left < 0, pct = Math.min(100, Math.round(spent / C.budget * 100));
-      const perDay = !over && daysLeft > 0 ? Math.floor(left / daysLeft / 100) * 100 : 0;
-      hero = '<section id="homeHero" class="hero' + (xm ? ' xmas' : '') + '" aria-label="Budget">' +
-        (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
-        '<p class="hero-k">' + (over ? 'Over budget by' : 'Left to spend') + '</p>' +
-        '<p class="hero-v' + (over ? ' over' : '') + '" data-count="' + Math.abs(left) + '" data-ck="home-left">' + L.fmtRound(Math.abs(left)) + '</p>' +
-        '<p class="hero-sub">Spent ' + L.fmt(spent) + ' of ' + L.fmtRound(C.budget) + (C.budgetSkip.length ? '<span class="hint" style="display:block;margin-top:2px">Not counting ' + esc(listNames(C.budgetSkip)) + '</span>' : '') +
-          (bt.marked ? '<span class="hint" style="display:block;margin-top:2px">+ ' + L.fmt(bt.marked) + ' not in the budget</span>' : '') + '</p>' +
-        '<div class="meter" role="img" aria-label="' + pct + ' percent of the budget spent"><span style="width:' + pct + '%"></span></div>' +
-        '<div class="hero-foot"><span class="sticker' + (over ? ' coral' : '') + '">' + (over ? 'Over budget' : 'About ' + L.fmtRound(perDay) + ' a day') + '</span>' +
-        '<span class="muted">' + (daysLeft === 1 ? 'Last day' : daysLeft + ' days left') + '</span></div></section>';
-    } else {
-      hero = '<section id="homeHero" class="hero' + (xm ? ' xmas' : '') + '" aria-label="Spending">' +
-        (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '<span class="blob" aria-hidden="true"></span>') +
-        '<p class="hero-k">Spent so far</p><p class="hero-v" data-count="' + spent + '" data-ck="home-spent">' + L.fmtRound(spent) + '</p>' +
-        '<p class="hero-sub">' + esc(L.periodLabel(p, t)) + ' · ' + (daysLeft === 1 ? 'last day' : daysLeft + ' days left') + '</p>' +
-        (pilot('insights') ? '<div class="hero-foot"><button class="link" data-act="go" data-arg="custom">Set a monthly budget</button></div>' : '') + '</section>';
-    }
+    let story = '';
+    const left = C.budget ? C.budget - spent : 0, over = left < 0, perDay = C.budget && !over && daysLeft > 0 ? Math.floor(left / daysLeft / 100) * 100 : 0;
+    const days = daysLeft === 1 ? 'today' : 'the next ' + daysLeft + ' days';
+    /* The month as a picture: a column a day in our two colours, on the phone's own colour. One number, one sentence. */
+    const hero = '<section id="homeHero" class="stage' + (xm ? ' xmas' : '') + '" aria-label="' + (C.budget ? 'Budget' : 'Spending') + '">' + (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') +
+      '<p class="stage-v' + (over ? ' over' : '') + '" data-count="' + Math.abs(C.budget ? left : spent) + '" data-ck="home-left">' + L.fmtRound(Math.abs(C.budget ? left : spent)) + '</p>' +
+      '<p class="stage-say">' + (!C.budget ? 'spent so far, with ' + daysLeft + (daysLeft === 1 ? ' day' : ' days') + ' to go'
+        : over ? 'over budget, with ' + daysLeft + (daysLeft === 1 ? ' day' : ' days') + ' to go' : 'left for ' + days + (daysLeft > 1 ? ', about <strong>' + L.fmtRound(perDay) + ' a day</strong>' : '')) + '</p>' +
+      monthStrip(p, t, all, C) +
+      (C.budget ? '<p class="stage-of">Spent ' + L.fmt(spent) + ' of ' + L.fmtRound(C.budget) + (bt.marked ? ', plus ' + L.fmt(bt.marked) + ' not in the budget' : '') + (C.budgetSkip.length ? '. Not counting ' + esc(listNames(C.budgetSkip)) : '') + '</p>'
+        : pilot('insights') ? '<button class="link" data-act="go" data-arg="custom">Set a monthly budget</button>' : '') + '</section>';
     /* Through December this year's story so far, and all January last year's, waits under the main card. */
     const mo = t.slice(5, 7), ysY = mo === '12' ? Number(t.slice(0, 4)) : mo === '01' ? Number(t.slice(0, 4)) - 1 : 0;
-    if (ysY && pilot('insights') && S.entries.some((e) => L.isSpend(e) && e.date.slice(0, 4) === String(ysY))) hero += storyCard(ysY, true, mo === '12');
+    if (ysY && pilot('insights') && S.entries.some((e) => L.isSpend(e) && e.date.slice(0, 4) === String(ysY))) story = homeRow('yearstory', ysY, 'star', mo === '12' ? 'Our ' + ysY + ' so far' : 'Our ' + ysY + ' is ready', 'Your year together, one tap at a time', 'hl-story');
     /* The greeting runs the full width, so the countdown fits on its line; the month and the two of you sit under it. */
-    let out = '<header class="top home-top"><p class="eyebrow"><span class="hi">Hi ' + esc(nm(S.me)) + (cd ? ' ·' : '') + '</span>' +
-      (cd ? '<span class="xmas-cd">' + icon('star') + esc(cd) + '</span>' : '') + '</p><div class="home-top-row"><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1>' +
-      '<div class="top-right"><div class="duo" aria-hidden="true">' + av('a') + av('b') + '</div>' +
-      '<button class="icon-btn" data-act="go" data-arg="settings" aria-label="Settings">' + icon('gear') + '</button></div></div></header>' + notices().map(noticeHtml).join('') + stagedCard() + hero;
+    let out = '<header class="top home-top' + (xm ? ' xmas' : '') + '"><div><h1 class="title">' + esc(L.periodLabel(p, t)) + '</h1>' + (cd ? '<p class="xmas-cd">' + esc(cd) + '</p>' : '') + '</div>' +
+      '<button class="icon-btn" data-act="go" data-arg="settings" aria-label="Settings">' + icon('gear') + '</button></header>' + hero + notices().map(noticeHtml).join('') + stagedCard();
 
-    out += guideCard();
-    const items = tabItems();
-    if (S.tab && S.tab.open) {
-      out += '<button class="card row-card attn" data-act="go" data-arg="tab"><span class="row-lead"><span><span class="k">Day tab open</span>' +
-        '<span class="row-t">' + items.length + (items.length === 1 ? ' spend' : ' spends') + ' · ' + L.fmt(sumAmt(items)) + '</span></span></span>' + icon('arrow') + '</button>';
-    }
+    /* Home keeps to the day to day: who owes who straight under the budget, then one short list of what's waiting for
+       us and what's on (things to do first), then Insights in short with the bills coming up. */
+    out += balanceCard() + guideCard();
+    const items = tabItems(), rows = [];
+    if (S.tab && S.tab.open) rows.push(homeRow('go', 'tab', 'sun', items.length + (items.length === 1 ? ' spend' : ' spends') + ' · ' + L.fmt(sumAmt(items)), 'Day tab open', 'attn'));
     const n = pendingAll().length;
-    if (n) {
-      out += '<button class="card row-card attn" data-act="go" data-arg="upload"><span class="row-lead"><span class="count">' + n + '</span>' +
-        '<span><span class="row-t">' + (n === 1 ? 'spend' : 'spends') + ' to check</span><span class="k">' + (hasCard() ? 'From ' + esc(poss(nm(holder()))) + ' card' : 'From card statements') + '</span></span></span>' + icon('arrow') + '</button>';
-    }
+    if (n) rows.push(homeRow('go', 'upload', n, 'Check ' + n + (n === 1 ? ' spend' : ' spends'), hasCard() ? 'From ' + poss(nm(holder())) + ' card' : 'From card statements', 'attn'));
     const waiting = isEditor() && !S.readOnly && rel().length ? noteFor(rel()[0].id) : null;
-    if (waiting && waiting.status === 'draft') {
-      out += '<button class="card row-card attn" data-act="go" data-arg="newsedit"><span><span class="k">Note for ' + esc(nm(other(S.me))) + '</span><span class="row-t">Claude\'s draft for ' + esc(dateY(waiting.date)) + ' is ready</span></span>' + icon('arrow') + '</button>';
-    }
-    /* Home keeps to the day to day: who owes who, the bills coming up, what's on, and Insights in short.
-       Sale days and specials live in Deals, and gift card savings in Insights. */
-    out += balanceCard();
-    out += outHomeCard();
+    if (waiting && waiting.status === 'draft') rows.push(homeRow('go', 'newsedit', 'pencil', 'Note for ' + nm(other(S.me)), 'Claude\'s draft for ' + dateY(waiting.date) + ' is ready', 'attn'));
+    rows.push(outHomeCard(), story);
+    const list = rows.filter(Boolean);
+    if (list.length) out += '<section class="card home-list" aria-label="For you two">' + list.join('') + '</section>';
     if (C.home.recap !== false && pilot('insights')) out += homeInsights(p, t, C.home.soon !== false);
     else if (C.home.soon !== false) out += comingUpCard();
     if (!S.entries.length) {
@@ -1663,14 +1659,53 @@
         : '<p class="muted">Bills that repeat in your spends show up here before they\'re due.</p>') + '</div>' : '') +
       '<p class="home-ins-links"><button class="link sm" data-act="go" data-arg="recap">How ' + prevName + ' went</button>' + add + '</p></section>';
   }
+  /* One line of Home's list: an icon or a count, what it is, and a word on it. */
+  function homeRow(act, arg, ic, title, sub, cls) {
+    return '<button class="hl-row' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" data-arg="' + esc(String(arg)) + '"><span class="hl-ic" aria-hidden="' + (typeof ic !== 'number') + '">' + (typeof ic === 'number' ? ic : icon(ic)) + '</span>' +
+      '<span class="hl-t"><span class="row-t">' + esc(title) + '</span><span class="k">' + esc(sub) + '</span></span>' + icon('arrow') + '</button>';
+  }
+  /* Who owes who, as the two of you: the one who owes, how much, and settling it. */
   function balanceCard() {
-    const b = balance();
-    if (b.state === 'square') return '<section class="card bal slim"><p class="k">Between you two</p><p class="v">All square</p></section>';
-    const label = b.from === S.me ? 'You owe ' + esc(nm(b.to)) : esc(nm(b.from)) + ' owes you';
+    const b = balance(), was = S.balWas;
+    S.balWas = b.state === 'square' ? 'square' : 'owes';
+    if (b.state === 'square') return '<section class="card owe square' + (was === 'owes' ? ' just' : '') + '"><span class="duo" aria-hidden="true">' + av('a') + av('b') + '</span><p class="owe-t"><strong>All square</strong><span class="k">Nobody owes anybody</span></p></section>';
     const near = tripNear(), inc = near && S.entries.some((e) => e.trip === near.id && L.isSpend(e));
-    return '<section class="card bal bold"><div><p class="k">' + label + '</p><p class="v">' + L.fmt(b.amount) + '</p>' + (inc ? '<p class="bal-trip">' + icon('case') + 'Includes ' + esc(near.name) + '</p>' : '') + '</div>' +
+    return '<section class="card bal owe">' + av(b.from) + '<p class="owe-t"><span class="k">' + (b.from === S.me ? 'You owe ' + esc(nm(b.to)) : esc(nm(b.from)) + ' owes you') + '</span><strong class="v">' + L.fmt(b.amount) + '</strong>' + (inc ? '<span class="k bal-inc">Includes ' + esc(near.name) + '</span>' : '') + '</p>' +
       (S.readOnly ? '' : '<button class="btn btn-secondary btn-small" data-act="settle">Settle up</button>') + '</section>';
   }
+  /* The month, a column for each day: who paid, in our own colours, then the bills still to come, hatched. A day far
+     above the rest is cut short, with a gap to say so. Press or slide along it to read a day. */
+  function monthStrip(p, t, all, C) {
+    const D = {}, n = L.daysBetweenInclusive(p.start, p.end), F = {};
+    all.forEach((e) => { if (C.budget && !L.inBudget(e, C.budgetSkip)) return; const d = D[e.date] = D[e.date] || { a: 0, b: 0 }, pd = e.paid || {}; const a = e.payer === 'b' ? 0 : e.payer === 'a' ? e.amount : (pd.a || 0); d.a += a; d.b += e.amount - a; });
+    comingUpRows().forEach((r) => { if (!r.rent && r.when > t && r.when <= p.end) F[r.when] = (F[r.when] || 0) + r.amount; });
+    const tot = Object.keys(D).map((k) => D[k].a + D[k].b).concat(Object.keys(F).map((k) => F[k])).sort((x, y) => y - x);
+    const cap = tot.length > 3 && tot[0] > tot[2] * 1.6 ? tot[2] * 1.35 : tot[0] || 1, shown = S.stripShown || {}, now = {};
+    let sa = 0, sb = 0, cols = '';
+    for (let i = 0; i < n; i++) {
+      const d = L.addDays(p.start, i), x = D[d] || { a: 0, b: 0 }, v = x.a + x.b, f = F[d] || 0, h = Math.min(1, (v || f) / cap), px = v || f ? Math.max(5, Math.round(h * 100)) : 0;
+      sa += x.a; sb += x.b; now[d] = v ? px : 0;
+      const was = shown[d] || 0;
+      cols += '<i class="sc' + (d === t ? ' now' : d > t ? ' fut' : '') + (f && !v ? ' bill' : '') + (v > cap || (!v && f > cap) ? ' over' : '') + '" data-d="' + d + '">' +
+        (px ? '<b class="' + (v && was !== px ? 'mv' : '') + '" style="height:' + px + '%;--f:' + (was / px).toFixed(3) + ';--n:' + (S.stripShown ? 0 : i) + '">' + (v ? (x.a ? '<u class="pa" style="flex:' + x.a + '"></u>' : '') + (x.b ? '<u class="pb" style="flex:' + x.b + '"></u>' : '') : '') + '</b>' : '<s></s>') + '</i>';
+    }
+    S.stripNow = now;
+    return '<div class="strip" data-strip role="img" aria-label="' + esc('Each day of ' + L.periodLabel(p, t) + '. ' + nm('a') + ' paid ' + L.fmt(sa) + ', ' + nm('b') + ' paid ' + L.fmt(sb)) + '" style="--pa:' + colOf('a').main + ';--pb:' + colOf('b').main + '">' + cols + '</div>' +
+      '<div class="strip-say" id="stripSay" style="--pa:' + colOf('a').main + ';--pb:' + colOf('b').main + '"><span class="pd pa"></span>' + esc(nm('a')) + ' paid ' + L.fmtRound(sa) + '<span class="pd pb"></span>' + esc(nm('b')) + ' paid ' + L.fmtRound(sb) + '</div>';
+  }
+  function stripRead(x) {
+    const cs = Array.from(root.querySelectorAll('.strip .sc')), say = document.getElementById('stripSay');
+    if (!cs.length || !say) return;
+    const c = cs.filter((k) => k.getBoundingClientRect().right >= x)[0] || cs[cs.length - 1], d = c.getAttribute('data-d');
+    if (c.classList.contains('on')) return;
+    cs.forEach((k) => k.classList.toggle('on', k === c)); c.parentNode.classList.add('reading');
+    const list = spendsIn(curPeriod()).filter((e) => e.date === d).sort((a, b) => b.amount - a.amount), bill = comingUpRows().filter((r) => !r.rent && r.when === d && d > today())[0];
+    say.innerHTML = '<button class="strip-day" data-act="pickday" data-arg="' + d + '"><strong>' + esc(L.fmtDay(d)) + '</strong> ' + (list.length ? L.fmt(sumAmt(list)) + ' · ' + esc(list[0].title) + (list.length > 1 ? ' and ' + (list.length - 1) + ' more' : '') : bill ? esc(bill.name) + ', about ' + L.fmtRound(bill.amount) : d > today() ? 'Still to come' : 'Nothing spent') + icon('arrow') + '</button>';
+  }
+  let stripOn = false;
+  document.addEventListener('pointerdown', (ev) => { stripOn = !!(ev.target.closest && ev.target.closest('[data-strip]')); if (stripOn) stripRead(ev.clientX); });
+  document.addEventListener('pointermove', (ev) => { if (stripOn) stripRead(ev.clientX); });
+  ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { stripOn = false; }));
   function weekCard() {
     const t = today(), days = [];
     for (let i = 6; i >= 0; i--) days.push(L.addDays(t, -i));
@@ -1747,7 +1782,7 @@
     const isThisMonth = ym === t.slice(0, 7);
     const pill = tripNear();
     return '<header class="top"><div>' + (pill ? '<button class="trip-pill" data-act="tripopen" data-arg="' + esc(pill.id) + '" aria-label="' + esc(tripShort(pill)) + ', open the trip">' + icon('case') + '<span>' + esc(tripShort(pill)) + '</span></button>'
-      : '<p class="eyebrow">Every spend, day by day</p>') + '<h1 class="title">Calendar</h1></div><div class="top-acts">' +
+      : '') + '<h1 class="title">Calendar</h1></div><div class="top-acts">' +
       (pilot('insights') ? '<button class="link" data-act="go" data-arg="recap">Insights</button>' : '') +
       '<button class="icon-btn" data-act="go" data-arg="search" aria-label="Search spends">' + icon('search') + '</button>' +
       '<button class="icon-btn" data-act="go" data-arg="trips" aria-label="Trips">' + icon('case') + '</button></div></header>' +
@@ -2188,7 +2223,7 @@
       out += order.filter((k) => groups[k]).map((k) => {
         const rows = groups[k].sort((a, b) => (k === 'before' || k === 'after' ? (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) : 0) || (b.createdAt || 0) - (a.createdAt || 0));
         const tot = sumAmt(rows.filter(L.isSpend));
-        const h = k === 'before' ? 'Before you left' : k === 'after' ? 'After you got back' : 'Day ' + L.daysBetweenInclusive(x.start, k) + '<span class="trip-day-d"> · ' + esc(L.fmtDay(k)) + '</span>';
+        const h = k === 'before' ? (P.k === 'before' ? 'Booked' : 'Before you left') : k === 'after' ? 'After you got back' : 'Day ' + L.daysBetweenInclusive(x.start, k) + '<span class="trip-day-d"> · ' + esc(L.fmtDay(k)) + '</span>';
         return '<section class="card trip-day" id="tday-' + k + '"><h2 class="trip-day-h"><span>' + h + '</span><span class="amt">' + L.fmt(tot) + '</span></h2>' +
           '<ul class="list">' + rows.map((e) => entryRow(e, k === 'before' ? 'trip-before' : 'trip')).join('') + '</ul></section>';
       }).join('');
@@ -2313,7 +2348,7 @@
     if (!r.ok) return 'Check the amount';
     if (r.items.length > 1) return r.items.length + ' spends · a note for each below';
     if (A.expr) return 'Tap + to add another line';
-    return 'Use + to add up a day of spends, line by line';
+    return 'Use + to add up a few';
   }
   function saveLabel(A, r) {
     if (A.id) return 'Save changes';
@@ -2392,10 +2427,11 @@
         k('.', '.', '', 'Decimal point') + k('0', '0', 'zero') + '</div>';
     };
     const isImport = A.orig && A.orig.source === 'import';
-    let payerBlock = '';
+    let payerBlock = '', payerSeg = '';
     if (!A.locked) {
-      payerBlock = '<fieldset><legend>Who paid?</legend><div class="seg">' + segBtn('addpayer', 'a', A.payer === 'a', nm('a'), 'a') + segBtn('addpayer', 'b', A.payer === 'b', nm('b'), 'b') + segBtn('addpayer', 'both', A.payer === 'both', 'Both') + '</div></fieldset>' +
-        (hasCard() ? '<label class="check-row"><input type="checkbox" id="addCard" data-bind="add.onCard"' + (A.onCard ? ' checked' : '') + '> On ' + esc(poss(nm(H))) + ' ' + esc(cardLabel()) + '</label>' : '');
+      const who = (v, label) => '<button type="button" class="who' + (A.payer === v ? ' on' : '') + '" data-act="addpayer" data-arg="' + v + '" aria-pressed="' + (A.payer === v) + '"' + (v === 'both' ? '' : ' style="--c:' + colOf(v).main + ';--con:' + colOf(v).on + '"') + '>' + av(v, true) + '<span>' + esc(label) + '</span></button>';
+      payerSeg = '<fieldset class="add-who"><legend class="sr">Who paid?</legend><div class="who-row">' + who('a', nm('a') + ' paid') + who('b', nm('b') + ' paid') + who('both', 'Both') + '</div></fieldset>';
+      payerBlock = (hasCard() ? '<label class="check-row"><input type="checkbox" id="addCard" data-bind="add.onCard"' + (A.onCard ? ' checked' : '') + '> On ' + esc(poss(nm(H))) + ' ' + esc(cardLabel()) + '</label>' : '');
     }
     /* Whether it counts towards the monthly budget: on unless it's a one-off you'd rather keep out. A category left out in
        Customise is out anyway, so then the box says so. Only shown once there's a budget. */
@@ -2413,20 +2449,19 @@
       '<h1 class="title sm">' + (A.id ? 'Edit spend' : 'Add a spend') + '</h1>' +
       '<label class="date-chip"><span id="dateLbl">' + esc(L.fmtDay(A.date)) + '</span><input type="date" id="addDate" value="' + A.date + '" data-change="adddate" aria-label="Date of the spend"></label></header>' +
       tripSwitch(A) +
-      (!A.id && snapReady() ? '<label class="btn btn-secondary btn-block file-btn snap-add">' + icon('camera') + 'Capture a receipt<input type="file" accept="image/*" data-change="rcpfile" aria-label="Capture a receipt"></label>' : '') +
-      againRow(A) +
-      '<section class="amount-box" aria-live="polite"><p class="amt-total" id="amtTotal">' + L.fmt(r.ok ? r.total : 0) + '</p><p class="amt-expr" id="amtExpr">' + esc(exprLine(A, r)) + '</p></section>' +
-      (A.locked ? '<p class="hint" style="text-align:center;margin:-6px 0 16px">' + esc(A.orig.parts ? A.orig.parts.map((x) => nm(x.payer) + ' ' + L.fmt(x.amount)).join(', ') : '') + '</p>' : keypad()) +
+      '<section class="amount-box" aria-live="polite"><p class="amt-total" id="amtTotal" role="img" aria-label="' + L.fmt(r.ok ? r.total : 0) + '">' + amtChars(A, r) + '</p><p class="amt-expr" id="amtExpr">' + esc(exprLine(A, r)) + '</p></section>' +
+      (A.locked ? '<p class="hint" style="text-align:center;margin:-6px 0 16px">' + esc(A.orig.parts ? A.orig.parts.map((x) => nm(x.payer) + ' ' + L.fmt(x.amount)).join(', ') : '') + '</p>' : '') +
+      '<div class="add-what"><label class="aw-l"><span class="sr">What was it?</span><input class="aw-in" id="addTitle" data-bind="add.title" value="' + esc(A.title) + '" placeholder="What was it?" autocomplete="off" maxlength="60" enterkeyhint="done"></label>' +
+        (!A.id && snapReady() ? '<label class="snap-add file-btn">' + icon('camera') + '<span class="sr">Receipt</span><input type="file" accept="image/*" data-change="rcpfile" aria-label="Capture a receipt"></label>' : '') + '</div>' +
+      (isImport ? '<p class="hint" style="margin:-4px 4px 12px">On the statement: ' + esc(A.orig.raw || '') + '</p>' : '') +
+      againRow(A) + payerSeg + (A.locked ? '' : keypad()) +
       linesCard(A) +
-      '<section class="card">' + payerBlock + payBlock(A, r) +
-      '<label class="field"><span>What was it?</span><input class="input" id="addTitle" data-bind="add.title" value="' + esc(A.title) + '" placeholder="Dinner, groceries, a gift" autocomplete="off" maxlength="60"></label>' +
-      (isImport ? '<p class="hint" style="margin:-10px 0 16px">On the statement: ' + esc(A.orig.raw || '') + '</p>' : '') +
-      '<fieldset><legend>Category</legend><div class="chips">' + cats.map((c) => '<button type="button" class="chip" data-act="addcat" data-arg="' + esc(c) + '" aria-pressed="' + (A.category === c) + '">' + esc(c) + '</button>').join('') + '</div>' +
+      '<section class="card add-more"><fieldset><legend>Category</legend><div class="chips">' + cats.map((c) => '<button type="button" class="chip" data-act="addcat" data-arg="' + esc(c) + '" aria-pressed="' + (A.category === c) + '">' + esc(c) + '</button>').join('') + '</div>' +
       (C.categories.length ? '' : '<p class="hint">Add your own categories in Customise.</p>') + '</fieldset>' +
-      budgetRow + split + '<div id="nudge">' + nudgeHtml(A, r) + '</div></section>' +
+      payBlock(A, r) + payerBlock + budgetRow + split + '<div id="nudge">' + nudgeHtml(A, r) + '</div></section>' +
       '<p class="after-card">' + (A.id ? (isImport ? '<button class="link" data-act="markadd">Not shared? Mark it as ' + esc(poss(nm(H))) + '</button><br><button class="link danger" data-act="deladd">Delete this spend</button>' : '<button class="link danger" data-act="deladd">Delete this spend</button>')
         : '<button class="link" data-act="go" data-arg="tab">Out all day? Start a tab instead</button>') + '</p>' +
-      '<div class="savebar"><button class="btn btn-primary btn-block" id="saveBtn" data-act="saveadd"' + (r.ok && r.total > 0 ? '' : ' disabled') + '>' + esc(saveLabel(A, r)) + '</button></div>';
+      '<div class="savebar"><button class="btn btn-primary btn-block" id="saveBtn" data-act="saveadd"' + (r.ok && r.total > 0 ? '' : ' disabled') + '>' + saveChars(A, r) + '</button></div>';
   }
   function stepper(act, a) {
     return '<div class="stepper"><button type="button" class="icon-btn" data-act="' + act + '" data-arg="-5" aria-label="Less for ' + esc(nm('a')) + '"' + (a <= 0 ? ' disabled' : '') + '>' + icon('left') + '</button>' +
@@ -2455,13 +2490,48 @@
     if (n !== before) { if (A.notes && A.notes.length > n) A.notes = A.notes.slice(0, n); render(); return; }
     updateAmount();
   }
+  /* The amount, a digit at a time, each with a name of its own, so typing slides the ones already there along (comma
+     and all) and brings only the new one in. Cents you haven't typed wait in a lighter ink. */
+  function amtChars(A, r) {
+    const s = L.fmt(r.ok ? r.total : 0), dot = s.indexOf('.'), one = !A.locked && A.expr.indexOf(' + ') < 0, typed = A.locked || !one ? 9 : !A.expr ? -9 : A.expr.indexOf('.') < 0 ? -1 : A.expr.length - A.expr.indexOf('.') - 1;
+    let i = 0, cm = (s.match(/,/g) || []).length;
+    return s.split('').map((c, k) => {
+      const dec = dot >= 0 && k >= dot, id = c === ',' ? 'c' + (cm--) : c === '.' ? 'dot' : dec ? 'f' + (k - dot) : /\d/.test(c) ? 'i' + (i++) : 's';
+      return '<span class="ch' + ((dec ? k - dot > typed : typed === -9) ? ' wait' : '') + '" data-k="' + id + '">' + c + '</span>';
+    }).join('');
+  }
+  const EASE = 'cubic-bezier(.16, 1, .3, 1)';
+  function rollTo(el, html) {
+    const was = {};
+    if (!reduceMotion()) el.querySelectorAll('.ch').forEach((c) => { was[c.dataset.k] = { x: c.getBoundingClientRect().left, t: c.textContent }; });
+    el.innerHTML = html;
+    if (reduceMotion() || !el.animate) return;
+    el.querySelectorAll('.ch').forEach((c) => {
+      const w = was[c.dataset.k], x = c.getBoundingClientRect().left;
+      if (!w || w.t !== c.textContent) c.animate([{ transform: 'translateY(.34em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: EASE });
+      else if (Math.abs(w.x - x) > .5) c.animate([{ transform: 'translateX(' + (w.x - x) + 'px)' }, { transform: 'none' }], { duration: 240, easing: EASE });
+    });
+  }
+  function saveChars(A, r) { return esc(saveLabel(A, r)); }
+  /* One screen turning into the next: the + opening into Add a spend, a saved spend landing on its day. Phones without
+     it just change screens. */
+  function morph(kind, fn, first) {
+    if (!document.startViewTransition || reduceMotion() || document.hidden) return fn();
+    const de = document.documentElement;
+    de.setAttribute('data-vt', kind);
+    if (first) first();
+    /* A redraw part way through would cancel it, so data that lands in that half second is drawn straight after. */
+    const v = document.startViewTransition(() => { S.vt = false; fn(); S.vt = true; });
+    v.finished.catch(noop).then(() => { S.vt = false; if (de.getAttribute('data-vt') === kind) de.removeAttribute('data-vt'); if (S.vtWait) { S.vtWait = false; render(); } });
+  }
   function updateAmount() {
     const A = S.add, r = addTotal(A);
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    set('amtTotal', L.fmt(r.ok ? r.total : 0));
+    const at = document.getElementById('amtTotal');
+    if (at) { rollTo(at, amtChars(A, r)); at.setAttribute('aria-label', L.fmt(r.ok ? r.total : 0)); }
     set('amtExpr', exprLine(A, r));
     const b = document.getElementById('saveBtn');
-    if (b) { b.textContent = saveLabel(A, r); b.disabled = !(r.ok && r.total > 0); }
+    if (b) { b.innerHTML = saveChars(A, r); b.disabled = !(r.ok && r.total > 0); }
     const n = document.getElementById('nudge');
     if (n) n.innerHTML = nudgeHtml(A, r);
     const gs = document.getElementById('giftSum');
@@ -2470,6 +2540,7 @@
     if (parts.length > 1) set('lnAmt' + (parts.length - 1), L.fmt(partCents(parts[parts.length - 1])));
   }
   function saveAdd() {
+    if (S.addSaving) return;
     const A = S.add, C = cfg(), r = addTotal(A);
     if (!r.ok || r.total <= 0) { toast('Enter an amount first.'); return; }
     const base = A.orig || {};
@@ -2500,9 +2571,13 @@
     if (base.source === 'import' && base.key && C.remember && A.category && A.category !== base.category && C.categories.indexOf(A.category) >= 0) saveRule(base.key, null, A.category);
     done.then((ok) => { if (!ok) return; const tr = tripOf(e); toast((A.id ? 'Updated ' : 'Saved ') + L.fmt(e.amount) + ' on ' + L.fmtDay(e.date) + (tr && !A.id ? ' to ' + tr.name : '')); if (!A.id) spendPop([e], e.title); });
     const back = A.from || 'home';
-    S.add = null;
-    if (back === 'cal') initCal(e.date);
-    S.view = back; render(); window.scrollTo(0, 0);
+    /* Add stays until the hand-off starts, so the save's own redraw doesn't take it away first. */
+    S.addSaving = true;
+    const land = back === 'home' && !e.trip;
+    let gone = false;
+    const leave = () => { if (gone) return; gone = true; morph(land ? 'land' : 'close', () => { S.add = null; S.addSaving = false; if (back === 'cal') initCal(e.date); S.view = back; render(); window.scrollTo(0, 0); const c = land && root.querySelector('.strip .sc[data-d="' + e.date + '"]'); if (c) c.classList.add('landing'); }); };
+    /* With the save already in, Home opens on the new total; a slow connection doesn't hold it up. */
+    if (document.startViewTransition && !reduceMotion()) { done.then(leave, leave); setTimeout(leave, 160); } else leave();
   }
 
   /* ---------- day tab ---------- */
@@ -2513,7 +2588,7 @@
   }
   function viewTab() {
     const H = holder(), open = S.tab && S.tab.open;
-    let out = '<header class="top"><div><p class="eyebrow">For days out</p><h1 class="title">Day tab</h1></div></header>';
+    let out = '<header class="top"><div><h1 class="title">Day tab</h1></div></header>';
     if (!open) {
       return out + '<section class="card bold tab-hero"><span class="sticker">Out all day?</span><h2>Start a tab</h2>' +
         '<p>Add each spend as you go. You can both add to it from your phones. Close it at the end of the day and it saves as one spend with the total.</p>' +
@@ -2642,16 +2717,6 @@
     if (e && e.code && m.indexOf(e.code) < 0) m = e.code + (m ? ': ' + m : '');
     if (st && m.indexOf(String(st)) < 0) m += ' (HTTP ' + st + ')';
     return m.slice(0, 220);
-  }
-  /* What the + opens: capture a receipt (straight to the camera) or add a spend by hand. */
-  function addPickDialog() {
-    return '<div class="dlg-head"><h2 id="dlgT">Add</h2><button class="icon-btn" data-act="dlgclose" aria-label="Close">' + icon('close') + '</button></div>' +
-      '<div class="pick-grid">' +
-      '<label class="pick file-btn"><span class="pick-ic" aria-hidden="true">' + icon('camera') + '</span><span class="pick-t">Capture a receipt</span><span class="pick-s">Gemini reads the shop, total and items</span>' +
-      '<input type="file" accept="image/*" capture="environment" data-change="rcpfile" aria-label="Capture a receipt with the camera"></label>' +
-      '<button class="pick" data-act="pickadd"><span class="pick-ic" aria-hidden="true">' + icon('plus') + '</span><span class="pick-t">Add a spend</span><span class="pick-s">Type in what we spent</span></button>' +
-      '</div>' + (tripOn(today()) ? '<p class="pick-trip">' + icon('case') + '<span>Goes to ' + esc(tripShort(tripOn(today()))) + '. You can switch it to day to day.</span></p>' : '') +
-      '<label class="link sm file-btn pick-photos">' + icon('image') + 'Or choose a receipt from your photos<input type="file" accept="image/*" data-change="rcpfile" aria-label="Choose a photo of a receipt"></label>';
   }
   function aiTokenDialog(d) {
     const has = !!aiToken();
@@ -3035,7 +3100,7 @@
   function viewInsights() {
     S.pace = null; S.paceOn = false;
     return '<header class="top"><div>' + (pilot('out') ? '<button class="back-link" data-act="go" data-arg="home">' + icon('left') + 'Home</button>' : '') +
-      '<p class="eyebrow">How you two spend</p><h1 class="title">Insights</h1></div></header>' +
+      '<h1 class="title">Insights</h1></div></header>' +
       '<div class="seg ins-mode" role="group" aria-label="Show">' + segBtn('insmode', 'month', S.insMode !== 'year', 'Month') + segBtn('insmode', 'year', S.insMode === 'year', 'Year') + '</div>' +
       (S.insMode === 'year' ? insYearView() : insMonthView());
   }
@@ -3844,7 +3909,7 @@
     if (!pilot('out')) return viewHome();
     loadOut();
     const P = S.picks, xm = xmasOn(), sc = outScope(), t = sc.t, G = sc.G, f = sc.f, day = sc.day, cd = xm ? outCountdown(t) : '';
-    let out = '<header class="top"><div><p class="eyebrow">' + (cd ? '<span class="xmas-cd">' + icon('star') + esc(cd) + '</span>' : 'What\'s on in Sydney') + '</p><h1 class="title">Out and about</h1></div></header>';
+    let out = '<header class="top"><div><h1 class="title">Out and about</h1>' + (cd ? '<p class="xmas-cd">' + esc(cd) + '</p>' : '') + '</div></header>';
     const mName = L.MONTHS_FULL[Number(sc.month.slice(5)) - 1], nGo = sc.monthAll.filter((x) => G[x.key]).length;
     const line = P ? sc.monthAll.length + (sc.monthAll.length === 1 ? ' pick in ' : ' picks in ') + mName + (nGo ? ' · ' + nGo + ' going' : '') : 'Plans for two';
     out += '<section class="out-strip' + (xm ? ' xmas' : '') + '">' + (xm ? LIGHTS + '<span class="snow" aria-hidden="true"></span>' : '') + '<p class="out-strip-t">' + esc(line) + '</p></section>';
@@ -3951,9 +4016,7 @@
     const v = go || pick;
     if (!v) return '';
     const when = v.date === t ? 'Tonight' : v.date === L.addDays(t, 1) ? 'Tomorrow' : L.fmtDay(v.date);
-    return '<button class="card row-card out-home' + (xmasOn() ? ' xmas' : '') + '" data-act="go" data-arg="out"><span class="out-home-l"><span class="out-home-ic" aria-hidden="true">' + icon(festive(t) ? 'tree' : 'star') + '</span><span>' +
-      '<span class="k">' + (go ? (go.who.length === 2 ? 'You\'re both going' : 'Going out') : 'Out and about this week') + ' · ' + esc(when) + '</span>' +
-      '<span class="row-t">' + esc(v.title) + '</span></span></span>' + icon('arrow') + '</button>';
+    return homeRow('go', 'out', festive(t) ? 'tree' : 'star', v.title, (go ? (go.who.length === 2 ? 'You\'re both going' : 'Going out') : 'Out and about') + ' · ' + when, 'hl-out');
   }
   function outCalDialog(d) {
     const x = outItems().filter((i) => i.key === d.key)[0];
@@ -4668,8 +4731,8 @@
     const chip = (v, label, n) => '<button type="button" class="chip sm" data-act="spstore" data-arg="' + esc(v) + '" aria-pressed="' + (S.spStore === v) + '">' + esc(label) + ' <span class="n">' + n + '</span></button>';
     const shopChips = '<div class="chips sp-shops hscroll" role="group" aria-label="Shop">' + chip('all', 'All', (q ? every : all).length) + stores.map((x) => chip(x, shopLabel(x), counts[x])).join('') + '</div>';
     return '<section class="specials sp-open" id="spCard"><h2 class="sr">Everything on special</h2>' + shopChips + fetching +
-      '<label class="sr" for="spQ">Search specials</label><input class="input sp-search" id="spQ" type="search" placeholder="Search ' + every.length + (every.length === 1 ? ' special' : ' specials') + '" autocomplete="off" enterkeyhint="search" data-bind="spQuery" data-input="spsearch" value="' + esc(S.spQuery) + '">' +
       '<div class="sp-filters">' +
+      '<label class="sr" for="spQ">Search specials</label><input class="input sp-search" id="spQ" type="search" placeholder="Search ' + every.length + (every.length === 1 ? ' special' : ' specials') + '" autocomplete="off" enterkeyhint="search" data-bind="spQuery" data-input="spsearch" value="' + esc(S.spQuery) + '">' +
       pick('spCat', 'spcatsel', 'Category', cat === 'all' ? 'Categories' : cat === 'watch' ? 'Our watch list · ' + wn : ((aisles.filter((a) => a[0] === cat)[0] || [0, 'Categories'])[1] + ' · ' + ac[cat]),
         opt('all', 'All categories', null, cat === 'all') + (D.watch.length ? opt('watch', 'Our watch list', wn, cat === 'watch') : '') + aisles.map((a) => opt(a[0], a[1], ac[a[0]], cat === a[0])).join('')) +
       '<label class="sp-sort' + (S.spSort !== 'best' ? ' on' : '') + '" for="spSort">' + icon('sort') + '<span class="sr">Sort by</span>' +
@@ -4863,7 +4926,7 @@
   }
   function viewTcn() {
     const F = S.feed, T = F && F.tcn, back = '<button class="back-link" data-act="go" data-arg="deals">' + icon('left') + 'Deals</button>';
-    const head = '<header class="top"><div>' + back + '<p class="eyebrow">The Card Network</p><h1 class="title">TCN gift cards</h1></div></header>';
+    const head = '<header class="top"><div>' + back + '<h1 class="title">TCN gift cards</h1></div></header>';
     if (!T || (!T.cards.length && !T.deals.length)) return head + '<section class="card"><p class="muted">TCN’s deals and cards haven’t come through yet. They come in with the rest of the deals.</p></section>';
     const live = tcnSorted(), c = cfg().card;
     return head +
@@ -4982,28 +5045,36 @@
     if (!pilot('wallet')) return '';
     const C = cfg(), list = walletSorted(C);
     const add = list.length && !S.readOnly ? '<button class="link sm" data-act="walletadd">Add a card</button>' : '';
-    const stack = '<ul class="lc-stack" aria-label="Our loyalty cards">' + list.map((c) => '<li>' + walletFace(C, c, 'button',
-      ' data-act="walletshow" data-arg="' + esc(c.id) + '" aria-label="' + esc(walletName(c) + ', ' + walletWho(C, c) + ', ending in ' + c.num.slice(-4)) + '"') + '</li>').join('') + '</ul>';
+    /* A slim strip, yours first: each card its own colour, one tap from its barcode. */
+    const stack = '<ul class="lc-strip hscroll" aria-label="Our loyalty cards">' + walletDeck(C).map((c) => { const col = walletCol(c); return '<li><button class="lc-tab" style="--lc:' + col + ';color:' + inkOn(col) + '"' +
+      ' data-act="walletshow" data-arg="' + esc(c.id) + '" aria-label="' + esc(walletName(c) + ', ' + walletWho(C, c) + ', ending in ' + c.num.slice(-4)) + '">' + av(c.who === 'both' ? 'both' : c.who, true) + '<span>' + esc(walletName(c)) + '</span></button></li>'; }).join('') +
+      (S.readOnly ? '' : '<li><button class="lc-tab add" data-act="walletadd" aria-label="Add a card">' + icon('plus') + '</button></li>') + '</ul>';
     const empty = S.readOnly ? '<p class="muted">No loyalty cards saved yet.</p>'
       : '<button class="lc-ghost" data-act="walletadd">' + icon('plus') + '<span class="lc-ghost-t">Add your first card</span><span class="lc-ghost-s">Everyday Rewards, Flybuys, Qantas and more. Tap it at the checkout to show the barcode.</span></button>';
+    if (list.length) return '<section class="lc-slim" id="walletCard" aria-labelledby="walletH"><h2 id="walletH" class="sr">Loyalty cards</h2>' + stack + '</section>';
     return '<section class="card lc-card" id="walletCard" aria-labelledby="walletH"><div class="card-head"><h2 id="walletH">Loyalty cards</h2>' + add + '</div>' +
       (list.length ? stack : empty) + '</section>';
   }
   function walletDialog(d) {
-    const C = cfg(), order = walletDeck(C), i = order.map((x) => x.id).indexOf(d.id), c = order[i], n = order.length;
+    const C = cfg(), order = walletDeck(C), c = order.filter((x) => x.id === d.id)[0];
     if (!c) return '<h2 id="dlgT">That card\'s gone</h2><p class="muted">It may have been removed on the other phone.</p><div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">OK</button></div>';
-    const svg = barcodeSvg(c.num, walletFmt(c));
-    return '<div class="lc-sheet" data-swipe="walletstep"><h2 id="dlgT" class="sr">' + esc(walletName(c)) + '</h2>' + walletFace(C, c, 'div', ' aria-hidden="true"').replace(/ id="lcPrev\w+"/g, '') +
-      (svg ? '<button type="button" class="lc-code" data-act="walletscan" data-arg="' + esc(c.id) + '" aria-label="Scan mode: the barcode on a bright white screen">' + svg + '<span class="lc-code-k">' + icon('scan') + 'Tap for scan mode</span></button>' : '') +
-      '<p class="lc-num" id="lcNum">' + esc(walletGroups(c.num)) + '</p>' +
-      (c.note ? '<p class="lc-note">' + esc(c.note) + '</p>' : '') +
-      '<p class="lc-tip">' + (svg ? 'Scan mode fills the screen with white and keeps it on. Still won\'t scan? Read out the number.' : 'Read out or copy the number when you book or pay.') + '</p>' +
-      (n > 1 ? '<div class="op-nav lc-nav"><button type="button" class="op-step" data-act="walletstep" data-arg="-1" aria-label="Previous card"' + (i > 0 ? '' : ' disabled') + '>' + icon('left') + '<span>Previous</span></button>' +
-        '<span class="op-pos" aria-live="polite">' + (i + 1) + ' of ' + n + '</span>' +
-        '<button type="button" class="op-step" data-act="walletstep" data-arg="1" aria-label="Next card"' + (i < n - 1 ? '' : ' disabled') + '><span>Next</span>' + icon('right') + '</button></div>' : '') +
-      '<div class="lc-acts"><button class="btn btn-secondary" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy number</button>' +
-        (S.readOnly ? '' : '<button class="btn btn-secondary" data-act="walletedit" data-arg="' + esc(c.id) + '">' + icon('pencil') + 'Edit</button>') + '</div>' +
-      '<button class="btn btn-primary btn-block" data-act="dlgclose">Done</button></div>';
+    const svg = barcodeSvg(c.num, walletFmt(c)), col = walletCol(c);
+    /* The other cards stay behind it, a tab each, so changing card is one tap as well (or a swipe). */
+    const tabs = order.length > 1 ? '<div class="lc-idx hscroll" role="group" aria-label="Our cards">' + order.map((x) => { const k = walletCol(x); return '<button type="button" class="lc-ix' + (x.id === c.id ? ' on' : '') + '" style="--lc:' + k + ';color:' + inkOn(k) + '" data-act="walletpick" data-arg="' + esc(x.id) + '" aria-pressed="' + (x.id === c.id) + '">' + esc(walletName(x)) + '</button>'; }).join('') + '</div>' : '';
+    return '<div class="lc-sheet" data-swipe="walletstep">' + tabs + '<div class="lc-pulled" style="--lc:' + col + ';color:' + inkOn(col) + '"><div class="lc-ph"><h2 id="dlgT">' + esc(walletName(c)) + '</h2><p>' + esc(walletWho(C, c)) + '</p></div>' +
+      '<div class="lc-paper">' + (svg ? '<button type="button" class="lc-code" data-act="walletscan" data-arg="' + esc(c.id) + '" aria-label="Scan mode: the barcode on a bright white screen">' + svg + '</button>' : '') +
+        '<p class="lc-num" id="lcNum">' + esc(walletGroups(c.num)) + '</p>' + (c.note ? '<p class="lc-note">' + esc(c.note) + '</p>' : '') +
+        '<p class="lc-tip">' + (svg ? 'Won\'t scan? Tap the barcode.' : 'Read out or copy the number when you book or pay.') + '</p></div>' +
+      '<div class="lc-acts"><button type="button" data-act="walletcopy" data-arg="' + esc(c.id) + '">Copy number</button>' + (S.readOnly ? '' : '<button type="button" data-act="walletedit" data-arg="' + esc(c.id) + '">Edit card</button>') + '<button type="button" data-act="dlgclose">Done</button></div></div></div>';
+  }
+  /* The pull tab above the tab bar: this phone's last used card (or its own first one), one tap from the barcode. Not
+     on Deals, where every card already has a tab of its own. */
+  function cardTab() {
+    if (!pilot('wallet') || ['home', 'cal', 'out'].indexOf(S.view) < 0) return '';
+    const list = walletDeck(cfg());
+    if (!list.length) return '';
+    const last = lsGet('hh.lastCard'), c = list.filter((x) => x.id === last)[0] || list[0], back = list.filter((x) => x !== c).slice(0, 2);
+    return '<button type="button" class="pull" data-act="walletshow" data-arg="' + esc(c.id) + '" aria-label="' + esc('Get out ' + walletName(c) + ' to scan') + '">' + back.map((x) => '<i style="background:' + walletCol(x) + '"></i>').reverse().join('') + '<span style="background:' + walletCol(c) + ';color:' + inkOn(walletCol(c)) + '">' + icon('scan') + 'Cards</span></button>';
   }
   /* Scan mode: the barcode as big as it goes on a white screen, which reads best on a checkout scanner. A web app can't
      turn the brightness up, so it says how, and keeps the screen from dimming or locking while it's open. */
@@ -5017,10 +5088,10 @@
   }
   let scanLock = null;
   function scanAwake() {
-    const want = !!(S.dialog && S.dialog.type === 'walletscan') && document.visibilityState === 'visible';
+    const want = !!(S.dialog && (S.dialog.type === 'walletscan' || S.dialog.type === 'wallet')) && document.visibilityState === 'visible';
     if (want && !scanLock && navigator.wakeLock && navigator.wakeLock.request) {
       scanLock = 'asking';
-      navigator.wakeLock.request('screen').then((l) => { scanLock = l; l.addEventListener('release', () => { if (scanLock === l) scanLock = null; }); if (!(S.dialog && S.dialog.type === 'walletscan')) { l.release(); scanLock = null; } },
+      navigator.wakeLock.request('screen').then((l) => { scanLock = l; l.addEventListener('release', () => { if (scanLock === l) scanLock = null; }); if (!(S.dialog && (S.dialog.type === 'walletscan' || S.dialog.type === 'wallet'))) { l.release(); scanLock = null; } },
         () => { scanLock = null; });
     } else if (!want && scanLock && scanLock !== 'asking') { const l = scanLock; scanLock = null; l.release().catch(noop); }
   }
@@ -5162,9 +5233,23 @@
   function dealsView() {
     const F = S.feed, t = today(), rep = F && F.sources.report, hf = F && F.sources.harris;
     const wk = F ? (rep.to >= t ? rep : hf.to >= t ? hf : null) : null;
-    return '<header class="top"><div><p class="eyebrow">Specials for us</p><h1 class="title">Deals</h1></div>' +
-      '<div class="top-right"><button class="link deals-gc" data-act="go" data-arg="tcn">Gift cards</button>' + listBtn() + '</div></header>' +
-      walletCard() + dealsHero(wk) + everythingCard() + matchesCard() + (tcnLive().length ? tcnCard() + ozbCard() : ozbCard() + tcnCard()) + dealsFoot();
+    return '<header class="top"><div><h1 class="title">Deals</h1></div>' +
+      '<div class="top-right">' + listBtn() + '</div></header>' + walletCard() + dealTabs() +
+      ({ gift: tcnCard, ozb: ozbCard }[dealOn()] || (() => dealsLine(wk) + everythingCard() + matchesCard() + dealsFoot()))();
+  }
+  /* What Deals shows: the specials, gift cards or OzBargain. One with nothing in it has no tab, and a dot says a gift
+     card deal is on. */
+  const DEAL_TABS = [['sp', 'Specials'], ['gift', 'Gift cards'], ['ozb', 'OzBargain']];
+  const dealHas = (k) => k === 'sp' || !!(k === 'gift' ? tcnCard() : ozbCard());
+  const dealOn = () => (dealHas(S.dealTab || 'sp') ? S.dealTab || 'sp' : 'sp');
+  function dealTabs() {
+    const on = dealOn(), list = DEAL_TABS.filter((x) => dealHas(x[0])), t = today(), live = S.feed && S.feed.tcn && tcnLive().some((d) => !d.from || d.from <= t);
+    return list.length < 2 ? '' : '<div class="seg seg3 deal-tabs" role="group" aria-label="Show">' + list.map((x) => '<button type="button" data-act="dealtab" data-arg="' + x[0] + '" aria-pressed="' + (on === x[0]) + '">' + x[1] + (x[0] === 'gift' && live ? '<i class="deal-dot" aria-hidden="true"></i><span class="sr">, a deal is on</span>' : '') + '</button>').join('') + '</div>';
+  }
+  function dealsLine(wk) {
+    const all = S.feed ? specialsShown() : [], D = dealsCfg(), m = D.watch.length && S.feed ? watchByWord().reduce((a, x) => a + x.sp, 0) : 0;
+    return '<p class="deals-line"><strong>This week\'s specials</strong><span>' + (wk && wk.from && wk.to ? esc(weekSpan(wk.from, wk.to)) : all.length ? '' : 'New ones come in on Wednesdays') + '</span></p>' +
+      (m ? '<button class="sticker deals-watch" data-act="spwatch">' + m + ' from our watch list</button>' : '');
   }
   /* The week's dates, without the month twice: Wed 2 to Tue 8 Dec. */
   function weekSpan(a, b) {
@@ -5583,7 +5668,7 @@
     if (!S.newsId || !rel().some((r) => r.id === S.newsId)) S.newsId = rel().length ? rel()[0].id : null;
     if (!S.newsEdit || S.newsEdit.id !== S.newsId) S.newsEdit = S.newsId ? clone(noteFor(S.newsId)) : null;
     const n = S.newsEdit;
-    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">Just for you</p><h1 class="title">Notes for ' + esc(them) + '</h1></div></header>';
+    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><h1 class="title">Notes for ' + esc(them) + '</h1></div></header>';
     if (!n) return out + '<section class="card empty"><h2>No notes yet</h2><p>When there\'s an update, Claude\'s draft shows up here.</p></section>';
     out += '<p class="muted" style="margin:0 4px 14px">Claude drafts a note for each update. Change anything you like, then show it to ' + esc(them) + ', who sees it once, the next time the app opens.</p>';
     const seen = cfg().news[other(S.me)] === n.id;
@@ -5610,7 +5695,7 @@
   function viewProfile() {
     if (!S.draft) S.draft = makeDraft();
     const D = S.draft, ro = S.readOnly ? ' disabled' : '';
-    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">You two</p><h1 class="title">Profiles</h1></div></header>';
+    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><h1 class="title">Profiles</h1></div></header>';
     out += ['a', 'b'].map((p) => {
       const has = hasPhoto(p), busy = S.photoBusy === p, soft = !ro && !busy && p === S.me && photoSmall(p);
       return '<section class="card profile"><div class="profile-top">' + av(p, 'xl') + '<div class="profile-act">' +
@@ -5652,7 +5737,7 @@
   }
   function viewSettings() {
     const fb = S.mode === 'firebase', them = esc(nm(other(S.me || 'a')));
-    let out = '<header class="top"><div><p class="eyebrow">Two of Us</p><h1 class="title">Settings</h1></div><div class="duo" aria-hidden="true">' + av('a') + av('b') + '</div></header>';
+    let out = '<header class="top"><div><h1 class="title">Settings</h1></div><div class="duo" aria-hidden="true">' + av('a') + av('b') + '</div></header>';
     out += householdCard();
     const waiting = pendingAll().length;
     out += setRow('go', 'upload', 'up', 'Upload', (hasCard() ? esc(poss(nm(holder()))) + ' ' + esc(cardBank() || 'card') + ' statement' : 'Card statements') + (pilot('splitwise') ? ' and Splitwise files' : ''),
@@ -5777,7 +5862,7 @@
     if (pilot('insights')) items.splice(5, 0, ['chart', 'Insights and budgets', 'Set a monthly budget in Customise. Insights then shows how each month is tracking and where the money goes.']);
     if (pilot('out')) items.splice(5, 0, ['tree', 'Out and about', 'Things to do around Sydney each month, with times, prices and how long it takes to get there. Tap Let\'s go on one and it shows on both phones and in the Calendar.']);
     const off = Object.keys(PILOTS).filter((k) => !pilot(k));
-    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">How it works</p><h1 class="title">Using Two of Us</h1></div></header>';
+    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><h1 class="title">Using Two of Us</h1></div></header>';
     out += '<section class="card"><ol class="wl-tour help-list">' + items.map((it) => '<li><span class="wl-ic">' + icon(it[0]) + '</span><span><strong>' + esc(it[1]) + '</strong><span class="wl-t">' + esc(it[2]) + '</span></span></li>').join('') + '</ol></section>';
     if (!standalone()) out += '<button class="card row-card" data-act="a2hs"><span><span class="row-t">Put it on your Home Screen</span><span class="k">How to add Two of Us like an app</span></span>' + icon('arrow') + '</button>';
     if (off.length) out += '<section class="card"><div class="card-head"><h2>Pilot features</h2></div><p class="muted">A few features are being tried with some households first: ' + esc(listNames(off.map((k) => PILOTS[k]).map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)))) + '. They\'ll appear once they\'re switched on for you.</p></section>';
@@ -5788,7 +5873,7 @@
      household's name so they know who it's from. */
   function viewFeedback() {
     const F = S.fb || (S.fb = { text: '', busy: false, error: null });
-    return '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">Tell us</p><h1 class="title">Send feedback</h1></div></header>' +
+    return '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><h1 class="title">Send feedback</h1></div></header>' +
       '<section class="card"><label class="field"><span>What\'s on your mind?</span><textarea class="input wl-text" id="fbText" rows="6" maxlength="1000" placeholder="An idea, something that didn\'t work, or something you\'d change" data-bind="fb.text">' + esc(F.text) + '</textarea></label>' +
       '<p class="hint" style="margin:-6px 0 14px">It goes to the person who runs Two of Us, with your household\'s name and your email, so they can get back to you.</p>' +
       (F.error ? '<p class="err-text" role="alert">' + esc(F.error) + '</p>' : '') +
@@ -5837,7 +5922,7 @@
   function viewAdmin() {
     const A = S.admin || {};
     if (!A.list && !A.busy && !A.error) { setTimeout(adminLoad, 0); loadNotes(); }
-    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">Just for you</p><h1 class="title">Households</h1></div></header>';
+    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><h1 class="title">Households</h1></div></header>';
     if (A.error) out += '<p class="err-text" role="alert">' + esc(A.error) + '</p>';
     if (!A.list) return out + '<p class="hint" role="status">Loading the list…</p>';
     const wk = L.addDays(today(), -6), used = A.list.filter((h) => typeof h.active === 'string' && h.active >= wk).length;
@@ -6003,7 +6088,7 @@
     const sw = (key, label) => '<label class="switch-row"><span>' + label + '</span><input type="checkbox" class="switch" role="switch" data-bind="draft.home.' + key + '" data-change="dirty"' + (D.home[key] ? ' checked' : '') + ro + '></label>';
     const days = []; for (let i = 1; i <= 28; i++) days.push('<option value="' + i + '"' + (String(i) === String(D.resetDay) ? ' selected' : '') + '>' + ordinal(i) + ' of the month</option>');
     const unused = SUGGESTED.filter((c) => D.categories.indexOf(c) < 0);
-    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><p class="eyebrow">Make it yours</p><h1 class="title">Customise</h1></div></header>';
+    let out = '<header class="top"><div><button class="back-link" data-act="go" data-arg="settings">' + icon('left') + 'Settings</button><h1 class="title">Customise</h1></div></header>';
     out += '<section class="card"><div class="card-head"><h2>Colour scheme</h2></div>' + schemePicker('cscheme', D.scheme) +
       '<p class="hint">Tap one to preview the whole app, then save to keep it for both of you.' + (festive(today()) && D.festive !== false ? ' Christmas colours are on for December, so your pick shows from 1 January.' : '') + '</p>' +
       '<label class="check-row" style="margin-top:12px"><input type="checkbox" id="dfestive" data-bind="draft.festive" data-change="festivetoggle"' + (D.festive !== false ? ' checked' : '') + ro + '> Christmas look in December</label></section>';
@@ -6369,9 +6454,17 @@
 
   /* ---------- dialogs ---------- */
   function openDialog(d) { S.dialog = d; render(); }
+  /* The tab a card came out of, to pull it from and tuck it back into. */
+  const cardFrom = (id) => Array.from(root.querySelectorAll('.lc-tab, .pull')).filter((b) => b.getAttribute('data-arg') === id)[0];
+  function slideCard(way) {
+    const p = root.querySelector('.lc-paper'), on = root.querySelector('.lc-ix.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+    if (p && p.animate && !reduceMotion()) p.animate([{ transform: 'translateX(' + (way * 26) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: EASE });
+  }
   function closeDialog() {
     /* Scan mode closes back to the card it came from. */
     if (S.dialog && S.dialog.type === 'walletscan') { S.dialog = { type: 'wallet', id: S.dialog.id }; render(); return; }
+    if (S.dialog && S.dialog.type === 'wallet' && !S.dialog.away) { const id = S.dialog.id; S.dialog.away = true; morph('cardback', () => { S.dialog = null; render(); const b = cardFrom(id); if (b) b.classList.add('vt-card'); }); return; }
     if (S.dialog && S.dialog.type === 'news' && !S.dialog.preview) markNewsSeen(S.dialog.id);
     const story = S.dialog && S.dialog.type === 'yearstory' ? S.dialog.year : null;
     S.dialog = S.dialog && S.dialog.back ? (typeof S.dialog.back === 'object' ? { type: S.dialog.back.type, key: S.dialog.back.key } : { type: S.dialog.back }) : null;
@@ -6480,8 +6573,6 @@
       body = aiTokenDialog(d);
     } else if (d.type === 'ghtoken') {
       body = ghTokenDialog(d);
-    } else if (d.type === 'addpick') {
-      body = addPickDialog();
     } else if (d.type === 'inscat') {
       body = insCatDialog(d);
     } else if (d.type === 'news') {
@@ -6626,12 +6717,10 @@
     outgcal: (k) => { const x = outItems().filter((i) => i.key === k)[0]; if (x) window.open(gcalUrl(x), '_blank', 'noopener'); outBack(); render(); },
     outreload: () => { loadOut(true); render(); },
     outfinds: () => { S.outFindsAll = !S.outFindsAll; render(); },
-    add: () => openAdd({}),
-    addpick: () => openDialog({ type: 'addpick' }),
-    pickadd: () => { S.dialog = null; openAdd({}); },
+    add: () => morph('open', () => openAdd({})),
     addon: (d) => openAdd({ date: d }),
     edit: (id) => openEdit(id),
-    closeadd: () => { const back = (S.add && S.add.from) || 'home'; S.add = null; S.view = back; render(); window.scrollTo(0, 0); },
+    closeadd: () => morph('close', () => { const back = (S.add && S.add.from) || 'home'; S.add = null; S.view = back; render(); window.scrollTo(0, 0); }),
     key: (k) => pressKey(k),
     addcat: (c) => { S.add.category = S.add.category === c ? null : c; render(); },
     /* A recent spend, again: fills in its amount, category and note to check, and leaves who paid, the day and the split. */
@@ -6660,6 +6749,7 @@
     searchchip: (a) => { const Q = sq(), i = String(a).indexOf(':'), k = a.slice(0, i), v = a.slice(i + 1); if (k in Q) { Q[k] = Q[k] === v ? '' : v; Q.more = 0; render(); } },
     searchclear: () => { const Q = sq(); Q.q = ''; Q.more = 0; const el = document.getElementById('searchQ'); if (el) { el.value = ''; el.focus(); } searchPatch(); },
     searchreset: () => { const Q = sq(); Q.who = Q.when = Q.cat = ''; Q.more = 0; render(); },
+    dealtab: (v) => { S.dealTab = v; render(); },
     searchmore: () => { sq().more += SEARCH_PAGE; searchPatch(); },
     addtrip: (v) => { if (!S.add) return; S.add.trip = v !== 'none' && tripById(v) ? v : null; S.add.tripAuto = false; render(); },
     tripnew: () => { S.tripForm = { id: null, name: '', start: '', end: '', budget: '', look: '', error: '' }; render(); const n = document.getElementById('tripName'); if (n) n.focus(); },
@@ -6971,12 +7061,13 @@
       render();
     },
     walletadd: () => openDialog({ type: 'walletedit', form: { id: '', prog: 'everyday', name: '', num: '', who: S.me || 'both', fmt: 'auto', note: '' }, error: null }),
-    walletshow: (id) => openDialog({ type: 'wallet', id }),
+    walletshow: (id) => { lsSet('hh.lastCard', id); morph('card', () => openDialog({ type: 'wallet', id }), () => { const b = cardFrom(id); if (b) b.classList.add('vt-card'); }); },
+    walletpick: (id) => { const d = S.dialog; if (!d || d.type !== 'wallet' || d.id === id) return; lsSet('hh.lastCard', id); const o = walletDeck(cfg()).map((c) => c.id); d.go = o.indexOf(id) > o.indexOf(d.id) ? 1 : -1; d.id = id; render(); slideCard(d.go); },
     walletedit: (id) => { const c = cfg().wallet.filter((x) => x.id === id)[0]; if (c) openDialog({ type: 'walletedit', form: Object.assign({}, c), error: null }); },
     walletsave: () => walletSave(),
     walletstep: (n) => {
       const d = S.dialog, o = walletDeck(cfg()).map((c) => c.id), i = d && d.type === 'wallet' ? o.indexOf(d.id) : -1, j = i + (Number(n) > 0 ? 1 : -1);
-      if (i >= 0 && j >= 0 && j < o.length) { d.id = o[j]; render(); }
+      if (i >= 0 && j >= 0 && j < o.length) ACT.walletpick(o[j]);
     },
     walletwho: (w) => { const d = S.dialog; if (d && d.type === 'walletedit' && ['a', 'b', 'both'].indexOf(w) >= 0) { d.form.who = w; render(); } },
     walletdel: (id) => {

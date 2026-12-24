@@ -45,7 +45,7 @@ def household(ctx):
     a.fill('#sna', 'Robin'); a.fill('#snb', 'Jules'); act(a, 'sme', 'a'); act(a, 'snext')
     a.fill('#sbudget', '2000'); act(a, 'snext'); act(a, 'sfinish'); a.wait_for_timeout(500)
     for amount in ['84.20', '12.50']:
-        act(a, 'addpick'); act(a, 'pickadd')
+        act(a, 'add')
         for k in amount:
             act(a, 'key', k)
         act(a, 'saveadd'); a.wait_for_timeout(250)
@@ -70,21 +70,21 @@ try:
         browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         a = household(ctx_for(browser, False))
         a.wait_for_timeout(1500)
-        final = a.inner_text('.hero-v')
+        final = a.inner_text('.stage-v')
         # leaving Home and coming back after a spend: the number moves from what you saw to the new value
-        act(a, 'addpick'); act(a, 'pickadd')
+        act(a, 'add')
         for k in '30':
             act(a, 'key', k)
         a.locator('[data-act="saveadd"]').click()
-        a.wait_for_timeout(60)
-        mid = a.inner_text('.hero-v')
+        a.wait_for_timeout(420)  # the amount lands on its day first, as the number counts
+        mid = a.inner_text('.stage-v')
         check(a.evaluate("document.getElementById('app').classList.contains('enter')"), 'coming back to Home plays its entrance')
         a.wait_for_timeout(1500)
-        after = a.inner_text('.hero-v')
+        after = a.inner_text('.stage-v')
         to_c = lambda t: int(round(float(t.replace('$', '').replace(',', '')) * 100))
         check(to_c(after) == to_c(final) - 3000, f'Left to spend counts to the new value: {final} to {after}')
         check(to_c(after) <= to_c(mid) <= to_c(final) and mid not in (after,), f'mid-way it shows a number in between ({mid})')
-        check(not a.evaluate("document.getElementById('app').classList.contains('enter')") or a.evaluate("getComputedStyle(document.querySelector('.hero')).opacity") == '1', 'the entrance settles')
+        check(not a.evaluate("document.getElementById('app').classList.contains('enter')") or a.evaluate("getComputedStyle(document.querySelector('.stage')).opacity") == '1', 'the entrance settles')
         # a redraw while a screen is still opening carries on rather than starting again
         act(a, 'go', 'insights'); a.wait_for_timeout(250)
         e1 = a.evaluate("parseFloat(document.getElementById('app').style.getPropertyValue('--enter'))")
@@ -115,7 +115,7 @@ try:
         b = household(ctx_for(browser, True))
         act(b, 'go', 'cal'); act(b, 'go', 'home')
         check(not b.evaluate("document.getElementById('app').classList.contains('enter')"), 'reduced motion: no entrance')
-        check(b.evaluate("getComputedStyle(document.querySelector('.hero')).animationName") == 'none', 'reduced motion: nothing animates')
+        check(b.evaluate("getComputedStyle(document.querySelector('.stage')).animationName") == 'none' and b.evaluate("[...document.querySelectorAll('.strip b')].every((e) => getComputedStyle(e).animationName === 'none')"), 'reduced motion: nothing animates, the month\'s columns included')
         browser.close()
 finally:
     server.terminate()

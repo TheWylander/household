@@ -98,13 +98,11 @@ try:
         state['deals'] = [GONE]
         a.reload(); a.wait_for_timeout(900)
         act(a, 'go', 'deals'); a.wait_for_timeout(500)
+        check(a.locator('.deal-dot').count() == 0 and a.locator('.sp-row, #spCard').first.is_visible(), 'Deals opens on the specials, with no dot on Gift cards while nothing is on')
+        act(a, 'dealtab', 'gift')
         tc = a.locator('#tcnCard')
         check(tc.count() == 1 and 'No TCN deals on right now' in tc.inner_text() and tc.locator('.tcn-deal').count() == 0 and tc.locator('#tcnQ').count() == 0,
               'with nothing on, Deals says so, leaves out the one that ended, and keeps the cards for the page')
-        order = a.evaluate("() => [...document.querySelectorAll('section.card')].map((s) => s.id || s.className)")
-        ozb_i = next((i for i, x in enumerate(order) if 'ozb' in x), -1)
-        tcn_i = next((i for i, x in enumerate(order) if x == 'tcnCard'), -1)
-        check(ozb_i >= 0 and tcn_i > ozb_i, 'with nothing on, it comes after the OzBargain card: ' + str(order))
         act(a, 'go', 'tcn'); a.wait_for_timeout(400)
         check('TCN gift cards' in a.locator('h1.title').inner_text() and a.locator('.nav-i.on').inner_text().strip() == 'Deals', 'the TCN page opens, under Deals')
         rows = a.locator('#tcnList .tcn-row').all_inner_texts()
@@ -127,10 +125,8 @@ try:
         state['deals'] = [SOON, LIVE, GONE]
         a.reload(); a.wait_for_timeout(900)
         act(a, 'go', 'deals'); a.wait_for_timeout(500)
-        order = a.evaluate("() => [...document.querySelectorAll('section.card')].map((s) => s.id || s.className)")
-        ozb_i = next((i for i, x in enumerate(order) if 'ozb' in x), -1)
-        tcn_i = next((i for i, x in enumerate(order) if x == 'tcnCard'), -1)
-        check(tcn_i >= 0 and tcn_i < ozb_i, 'with a deal on, it comes before the OzBargain card')
+        check(a.locator('.deal-tabs [data-arg="sp"][aria-pressed="true"]').count() == 1 and a.locator('.deal-tabs [data-arg="gift"] .deal-dot').count() == 1, 'with a deal on, Gift cards wears a dot')
+        act(a, 'dealtab', 'gift')
         deals = a.locator('#tcnCard .tcn-deal').all_inner_texts()
         check(len(deals) == 2 and '2 deals' in a.locator('#tcnCard .card-head').inner_text(), 'the one on now and the one coming, not the one that ended')
         d0 = deals[0].replace('\n', ' | ')
@@ -215,7 +211,7 @@ try:
                                                      body=json.dumps(deals_fixture.feed(TODAY.isoformat()))))
         a.reload(); a.wait_for_timeout(900)
         act(a, 'go', 'deals'); a.wait_for_timeout(500)
-        check(a.locator('#tcnCard').count() == 0 and a.locator('.ozb').count() == 1, 'a deals file from before TCN shows no card and nothing breaks')
+        check(a.locator('#tcnCard').count() == 0 and a.locator('.deal-tabs [data-arg="gift"]').count() == 0 and a.locator('#spCard').count() == 1, 'a deals file from before TCN has no Gift cards tab, and shows the specials')
         browser.close()
 finally:
     server.terminate()

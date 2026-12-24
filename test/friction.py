@@ -314,7 +314,7 @@ try:
         ent = [v[1] for v in live(a).values() if v[1]['title'] == 'Parking'][0]
         card = db(a)['hh/settings']['wallet'][0]['id']
         a.evaluate("() => { const s = document.createElement('style'); s.id = 'noToast'; s.textContent = '#toast { display: none !important; }'; document.head.appendChild(s); }")
-        openers = [('addpick', None, 'Add'), ('billsopen', None, 'Regular bills'), ('settle', None, 'Settle up'), ('delentry', ent['id'], 'Delete this spend?'),
+        openers = [('billsopen', None, 'Regular bills'), ('settle', None, 'Settle up'), ('delentry', ent['id'], 'Delete this spend?'),
                    ('walletadd', None, 'Add a card'), ('walletshow', card, 'Everyday Rewards'), ('walletedit', card, 'Edit card'), ('saleadd', TODAY.isoformat(), 'Add a sale day'),
                    ('watchopen', None, 'Our watch list'), ('shoplist', None, 'Weekend shopping list'), ('a2hs', None, 'Put Two of Us on your Home Screen'),
                    ('hhdelete', None, 'Delete your household?'), ('aitoken', None, 'Receipt reading setup'), ('ghtoken', None, 'Instant pop-ups'),

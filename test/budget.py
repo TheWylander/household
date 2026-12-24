@@ -50,11 +50,11 @@ def titled(page, title):
 
 
 def home_sub(page):
-    return page.locator('.hero .hero-sub').first.inner_text().replace('\n', ' | ')
+    return page.locator('.stage .stage-of').first.inner_text().replace('\n', ' | ')
 
 
 def open_add(page):
-    act(page, 'go', 'home'); act(page, 'addpick'); act(page, 'pickadd')
+    act(page, 'go', 'home'); act(page, 'add')
 
 
 def add_spend(page, keys, title, cat, untick=False):
@@ -95,7 +95,7 @@ try:
             act(a, 'scat', c)
         a.fill('#snewcat', 'Bills'); act(a, 'saddcat')
         act(a, 'sfinish'); a.wait_for_timeout(500)
-        check('Left to spend' in a.locator('#app').inner_text(), 'set up with a $2,000 budget')
+        check('left for ' in a.locator('#app').inner_text(), 'set up with a $2,000 budget')
 
         # ---------- adding: the box starts ticked, and can be unticked ----------
         open_add(a)
@@ -113,15 +113,15 @@ try:
         check(len(e1) == 1 and e1[0].get('offBudget') is True and e1[0]['owed'] == {'a': 6000, 'b': 6000} and e1[0]['paid'] == {'a': 12000, 'b': 0},
               'saved as not in the budget, and split as usual: ' + json.dumps({k: e1[0].get(k) for k in ('offBudget', 'owed', 'paid')} if e1 else {}))
         t, sub = a.locator('#app').inner_text(), home_sub(a)
-        check('$2,000' in a.locator('.hero .hero-v').first.inner_text(), 'Home: the whole budget is still left')
-        check('Spent $0.00 of $2,000' in sub and '+ $120.00 not in the budget' in sub, 'Home says what was spent against the budget, and what was left out: ' + sub)
+        check('$2,000' in a.locator('.stage .stage-v').first.inner_text(), 'Home: the whole budget is still left')
+        check('Spent $0.00 of $2,000' in sub and 'plus $120.00 not in the budget' in sub, 'Home says what was spent against the budget, and what was left out: ' + sub)
         check('Jules owes you' in t and '$60.00' in t, 'it still counts in the balance: Jules owes Robin half')
 
         add_spend(a, ['8', '0'], 'Groceries run', 'Groceries')
         e2 = titled(a, 'Groceries run')
         check(len(e2) == 1 and e2[0].get('offBudget') is False, 'the next spend starts ticked again and counts')
         sub = home_sub(a)
-        check('Spent $80.00 of $2,000' in sub and '+ $120.00 not in the budget' in sub and '$1,920' in a.locator('.hero .hero-v').first.inner_text(),
+        check('Spent $80.00 of $2,000' in sub and 'plus $120.00 not in the budget' in sub and '$1,920' in a.locator('.stage .stage-v').first.inner_text(),
               'Home: $80 against the budget, $1,920 left, and the $120 left out: ' + sub)
         a.evaluate('window.scrollTo(0, 0)'); a.wait_for_timeout(150)
         a.screenshot(path=str(SHOTS / 'b02-home-not-in-budget.png'))
@@ -179,7 +179,7 @@ try:
         a.fill('#addTitle', 'Water bill'); act(a, 'saveadd'); a.wait_for_timeout(300)
         check(titled(a, 'Water bill')[0].get('offBudget') is False, "a Bills spend isn't marked: it's out because of its category")
         sub = home_sub(a)
-        check('Spent $80.00 of $2,000' in sub and 'Not counting Bills' in sub and '+ $120.00 not in the budget' in sub, 'Home: Bills not counted, and the marked spend noted once: ' + sub)
+        check('Spent $80.00 of $2,000' in sub and 'Not counting Bills' in sub and 'plus $120.00 not in the budget' in sub, 'Home: Bills not counted, and the marked spend noted once: ' + sub)
 
         # ---------- closing a day tab ----------
         open_add(a); act(a, 'go', 'tab'); act(a, 'tabstart'); a.wait_for_timeout(200)
@@ -206,7 +206,7 @@ try:
 
         act(a, 'go', 'home')
         sub = home_sub(a)
-        check('Spent $80.00 of $2,000' in sub and '+ $202.37 not in the budget' in sub, 'Home adds up everything marked not in the budget: ' + sub)
+        check('Spent $80.00 of $2,000' in sub and 'plus $202.37 not in the budget' in sub, 'Home adds up everything marked not in the budget: ' + sub)
 finally:
     server.terminate()
 

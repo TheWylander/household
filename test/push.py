@@ -116,7 +116,7 @@ try:
         a.reload(); a.wait_for_timeout(1200)
 
         def add_spend(keys, title, cat=None, payer=None):
-            act(a, 'go', 'home'); act(a, 'addpick'); act(a, 'pickadd')
+            act(a, 'go', 'home'); act(a, 'add')
             for k in keys:
                 act(a, 'key', k)
             a.fill('#addTitle', title)

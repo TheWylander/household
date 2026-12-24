@@ -80,7 +80,7 @@ try:
 
         # one spend through the app, as the pattern for the rest
         if a.locator('[data-act="addpick"]').count():
-            act(a, 'addpick'); act(a, 'pickadd')
+            act(a, 'add')
         else:
             act(a, 'add')
         for k in ['4', '2']:
@@ -156,7 +156,7 @@ try:
 
         # ---------- Settings ----------
         act(a, 'go', 'home', wait=300); act(a, 'go', 'settings', wait=400)
-        check(a.locator('.top .eyebrow').inner_text().startswith('Two of Us') and a.locator('.top .duo .av').count() == 2, 'Settings: Two of Us, with both of you')
+        check(a.locator('.top h1').inner_text() == 'Settings' and a.locator('.top .duo .av').count() == 2, 'Settings, with both of you')
         check('Robin & Jules' in a.locator('#partnerCard').inner_text(), 'who is in the household, at the top')
         order = a.evaluate("() => [...document.querySelectorAll('main .set-row, main .set-group, main #pushCard, main .set-links')].map((x) => x.dataset.arg || x.dataset.act || x.id || x.className)")
         check(order[:5] == ['upload', 'insights', 'card set-group', 'custom', 'profile'], 'Upload, Insights, Customise and the Christmas switch, then Profiles: ' + str(order))

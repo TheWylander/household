@@ -67,7 +67,7 @@ def dressed(page):
     """How this screen wears Christmas: lights under its heading, or lights in its green card."""
     return page.evaluate("""() => ({
       garland: document.querySelectorAll('#app .garland .lights .b').length,
-      hero: document.querySelectorAll('#app .hero.xmas .lights .b, #app .out-strip.xmas .lights .b').length,
+      hero: document.querySelectorAll('#app .hero.xmas .lights .b, #app .stage.xmas .lights .b, #app .out-strip.xmas .lights .b').length,
       dialog: document.querySelectorAll('#app .dialog .dlg-garland .lights .b').length,
       wide: document.documentElement.scrollWidth > window.innerWidth })""")
 
@@ -195,7 +195,7 @@ try:
         if DECEMBER:
             # two spends today, so Insights has a pace line, a month column and a day of the week to draw
             for amount in ['84.20', '127']:
-                act(a, 'addpick'); act(a, 'pickadd')
+                act(a, 'add')
                 for k in amount:
                     act(a, 'key', k, wait=60)
                 act(a, 'saveadd', wait=350)
@@ -206,14 +206,14 @@ try:
               snow: (() => { const f = document.querySelector('.snowfall'), app = document.getElementById('app');
                 return !!f && getComputedStyle(f, '::before').backgroundImage.includes('radial-gradient') && getComputedStyle(f).position === 'fixed' && Number(getComputedStyle(f).zIndex) === 0
                   && getComputedStyle(app).position === 'relative' && Number(getComputedStyle(app).zIndex) === 1 && f.compareDocumentPosition(app) & Node.DOCUMENT_POSITION_FOLLOWING; })(),
-              cardsClear: [...document.querySelectorAll('#app .hero .snow, #app .out-strip .snow')].every((e) => getComputedStyle(e).display === 'none' || getComputedStyle(e).animationName === 'none'),
+              cardsClear: [...document.querySelectorAll('#app .hero .snow, #app .stage .snow, #app .out-strip .snow')].every((e) => getComputedStyle(e).display === 'none' || getComputedStyle(e).animationName === 'none'),
               fall: getComputedStyle(document.body, '::before').animationName, glow: document.querySelectorAll('#app .lights .h[filter]').length > 0 && !!document.getElementById('hhGlow'),
-              theme: document.querySelector('meta[name=theme-color]').content, bar: getComputedStyle(document.querySelector('.nav')).borderRadius })""")
+              theme: document.querySelector('meta[name=theme-color]').content, bar: (() => { const r = document.querySelector('.nav').getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom)]; })() })""")
             check(look['page'] == 'rgb(92, 19, 34)' and look['theme'].upper() == '#5C1322', 'a maroon page, and a maroon status bar: ' + json.dumps(look))
             check(look['snow'] and look['cardsClear'] and look['glow'], 'snow on its own layer behind the app, none falling on the cards (Home\'s card has still stars), and lights that glow: ' + json.dumps(look))
-            check(look['bar'] == '30px', 'the tab bar is rounded all round: ' + look['bar'])
+            check(look['bar'] == [0, 0, 0], 'the tab bar runs edge to edge along the bottom: ' + str(look['bar']))
             # every page in the app
-            for view, want in [('cal', 'garland'), ('deals', 'hero'), ('tcn', 'garland'), ('out', 'hero'), ('insights', 'hero'), ('settings', 'garland'),
+            for view, want in [('cal', 'garland'), ('deals', 'garland'), ('tcn', 'garland'), ('out', 'hero'), ('insights', 'hero'), ('settings', 'garland'),
                                ('custom', 'garland'), ('profile', 'garland'), ('help', 'garland'), ('newsedit', 'garland'), ('upload', 'garland'), ('tab', 'garland')]:
                 go(a, view); a.wait_for_timeout(450)
                 screen(a, view, want)

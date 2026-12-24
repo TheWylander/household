@@ -59,7 +59,7 @@ def text(page):
 
 
 def open_add(page):
-    act(page, 'go', 'home'); act(page, 'addpick'); act(page, 'pickadd')
+    act(page, 'go', 'home'); act(page, 'add')
 
 
 server = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -139,8 +139,8 @@ try:
         check(len(w) == 1 and w[0]['col'] == '#2266AA', 'the colour is saved with the card: ' + json.dumps([c.get('col') for c in w]))
         a.screenshot(path=str(SHOTS / 'colour01-picked.png'))
         run(a, 'dlgclose')
-        f = face('#walletCard .lc-face')
-        check(f and f['lc'] == '#2266AA', 'and the card in the stack wears it: ' + json.dumps(f))
+        f = face('#walletCard .lc-tab')
+        check(f and f['lc'] == '#2266AA', 'and its tab on Deals wears it: ' + json.dumps(f))
 
         # 2. a brand the app knows, picked or typed: its colour, with no lookup
         act(a, 'walletadd'); a.wait_for_timeout(200)

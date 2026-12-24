@@ -46,16 +46,13 @@ def sections(page):
 
 
 def stack(page):
-    return page.evaluate("[...document.querySelectorAll('#walletCard .lc-stack .lc-face')].map((e) => e.getAttribute('aria-label'))")
+    """The cards as tabs on Deals, last to first, so the one that opens first is at the end."""
+    return page.evaluate("[...document.querySelectorAll('#walletCard .lc-tab:not(.add)')].map((e) => e.getAttribute('aria-label')).reverse()")
 
 
 def front(page):
-    """The card in front: the one whose whole face shows, at the bottom of the stack."""
-    return page.evaluate("""() => { const f = [...document.querySelectorAll('#walletCard .lc-stack .lc-face')];
-      const r = f.map((e) => { const b = e.getBoundingClientRect(); return { l: e.getAttribute('aria-label'), top: b.top, h: b.height,
-        hit: document.elementFromPoint(b.left + b.width / 2, b.bottom - 20) }; });
-      const x = r.filter((c) => c.hit && f.some((e) => e === c.hit.closest('.lc-face') && e.getAttribute('aria-label') === c.l));
-      return x.length ? x[x.length - 1].l : null; }""")
+    """The first tab, at the left edge."""
+    return page.evaluate("(() => { const e = document.querySelector('#walletCard .lc-tab'); return e && e.getBoundingClientRect().left >= 0 ? e.getAttribute('aria-label') : null; })()")
 
 
 def shortcut(page):
@@ -66,7 +63,7 @@ def sheet(page):
     d = page.locator('.dialog')
     if not d.count():
         return None
-    return d.locator('.lc-name').inner_text() + ' | ' + d.locator('.lc-owner').inner_text().strip().split('\n')[-1]
+    return d.locator('.lc-ph h2').inner_text() + ' | ' + d.locator('.lc-ph p').inner_text().replace("'s", '')
 
 
 server = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -126,16 +123,16 @@ try:
         # no cards yet: the shortcut opens Deals, cards at the top, no empty sheet
         shortcut(a)
         top = a.evaluate("(() => { const e = document.getElementById('walletCard'); return e ? Math.round(e.getBoundingClientRect().top) : -1; })()")
-        check(a.locator('.deals-hero').count() == 1 and a.locator('.dialog').count() == 0 and 0 < top < 300 and a.locator('#walletCard .lc-ghost').is_visible(),
+        check(a.locator('h1.title').inner_text() == 'Deals' and a.locator('.dialog').count() == 0 and 0 < top < 300 and a.locator('#walletCard .lc-ghost').is_visible(),
               f'with no cards saved, the shortcut opens Deals with the cards in view (top at {top}px) and no sheet')
         check(a.evaluate('location.search') == '' and a.evaluate('location.pathname').endswith('/pwa/site/'), 'and takes ?open=cards off the address: ' + a.evaluate('location.href'))
 
         # the cards come first on Deals, and December still hangs its lights in the week's card
         s = sections(a)
-        check(s[:2] == ['walletCard', 'hero deals-hero xmas'] or s[:2] == ['walletCard', 'hero deals-hero'], 'Deals opens on our loyalty cards, then the week of specials: ' + ', '.join(s[:3]))
+        check(s[:2] == ['walletCard', 'spCard'], 'Deals opens on our loyalty cards, then the specials: ' + ', '.join(s[:3]))
         if a.evaluate("document.documentElement.classList.contains('xmas')"):
-            lights = a.evaluate("[document.querySelectorAll('#app .deals-hero.xmas .lights .b').length, document.querySelectorAll('#app .garland').length]")
-            check(lights == [12, 0], "December: the week's card still has its string of lights, and no second string under the heading: " + str(lights))
+            lights = a.evaluate("[document.querySelectorAll('#app .garland .lights .b').length, document.querySelectorAll('#app .garland').length]")
+            check(lights == [12, 1], "December: one string of lights, under the heading: " + str(lights))
 
         # one card each: mine sits in front
         add('flybuys', '6008943012345678', 'b')
@@ -150,9 +147,9 @@ try:
         check(a.locator('.main #walletCard').count() == 1 and a.locator('.nav [data-arg="deals"][aria-current="page"], .nav .on[data-arg="deals"]').count() >= 1, 'on Deals, behind the sheet')
         check(a.evaluate('location.search') == '', 'the address is tidied: ' + a.evaluate('location.href'))
         a.screenshot(path=str(SHOTS / 'reach02-sheet.png'))
-        check(a.inner_text('.dialog .op-pos') == '1 of 2' and a.locator('.dialog [data-act="walletstep"][data-arg="-1"]').is_disabled(), 'it counts from the front: 1 of 2, nothing before it')
-        act(a, 'walletstep', '1')
-        check(sheet(a) == 'Flybuys | Jules', 'Next goes back through the stack to the card behind: ' + str(sheet(a)))
+        check(a.locator('.dialog .lc-ix').evaluate_all('(b) => (b.findIndex((e) => e.classList.contains("on")) + 1) + " of " + b.length') == '1 of 2', 'its tab is the first of the two')
+        a.locator('.dialog .lc-ix').nth(1).click(); a.wait_for_timeout(250)
+        check(sheet(a) == 'Flybuys | Jules', 'the next tab goes back through the stack to the card behind: ' + str(sheet(a)))
         a.reload(); a.wait_for_timeout(1500)
         check(a.locator('.dialog').count() == 0, 'a reload does not open it again')
 
@@ -164,7 +161,7 @@ try:
         check([x.split(',')[1].strip() for x in st] == ["Jules's", 'Both of us', "Robin's", "Robin's"] and st[2].startswith('Everyday') and st[3].startswith('Boost Juice'),
               "Jules's at the back, shared next, mine in front, in the same order each time: " + str(st))
         shortcut(a)
-        check(sheet(a) == 'Boost Juice | Robin' and a.inner_text('.dialog .op-pos') == '1 of 4', 'the shortcut opens the card in front, one of mine, as 1 of 4: ' + str(sheet(a)))
+        check(sheet(a) == 'Boost Juice | Robin' and a.locator('.dialog .lc-ix').evaluate_all('(b) => (b.findIndex((e) => e.classList.contains("on")) + 1) + " of " + b.length') == '1 of 4', 'the shortcut opens the card in front, one of mine, as 1 of 4: ' + str(sheet(a)))
 
         # on Jules's phone, Jules's card is the one in front and the one the shortcut opens
         run(a, 'dlgclose'); run(a, 'claim', 'b'); a.wait_for_timeout(500)

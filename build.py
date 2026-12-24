@@ -44,7 +44,7 @@ def page(preset_js, head_extra='', before_scripts='', after_scripts=''):
         assert '</script' not in text.lower(), name + ' contains a closing script tag'
     html = shell
     if head_extra:
-        anchor = '<meta name="theme-color" content="#FFF3E4">'
+        anchor = '<meta name="theme-color" content="#F4F3F1">'
         assert html.count(anchor) == 1
         html = html.replace(anchor, anchor + '\n' + head_extra)
     if before_scripts:
@@ -139,7 +139,7 @@ for art, sfx in [('household-icon.png', ''), ('household-icon-xmas.png', '-xmas'
 manifest = {
     'name': 'Our household', 'short_name': 'Household', 'description': 'Shared spending for the two of you.',
     'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
-    'background_color': '#FFF3E4', 'theme_color': '#FFF3E4',
+    'background_color': '#F4F3F1', 'theme_color': '#F4F3F1',
     'icons': [
         {'src': 'icon-192%s.png' % SFX, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
         {'src': 'icon-512%s.png' % SFX, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},

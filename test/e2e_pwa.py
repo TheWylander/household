@@ -210,12 +210,12 @@ try:
         a.fill('#sbudget', '2000'); act(a, 'snext')
         act(a, 'sfinish'); a.wait_for_timeout(500)
         t = text(a)
-        check('Hi Robin' in t and '$2,000' in t and 'All square' in t, 'home after setup')
+        check('left for ' in t and '$2,000' in t and 'All square' in t, 'home after setup')
         settings = a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/settings']")
         check(settings['members']['a'] == 'uid-robin' and settings['members']['b'] is None, 'this phone linked to Robin\'s login')
 
         # a spend, saved through Firestore
-        act(a, 'addpick'); act(a, 'pickadd')
+        act(a, 'add')
         for k in ['4', '2', '.', '5']:
             act(a, 'key', k)
         a.fill('#addTitle', 'Dinner')
@@ -270,7 +270,7 @@ try:
               "straight in after the tour: the latest update note is marked read, not shown on top")
         t = text(b)
         bal = re.search(r'You owe Robin\s*\$([\d,]+\.\d\d)', t)
-        check('Hi Jules' in t and bal is not None and bal.group(1) == m2.group(2), "Jules's phone shows the same balance from her side: " + (bal.group(0) if bal else 'none'))
+        check('left for ' in t and bal is not None and bal.group(1) == m2.group(2), "Jules's phone shows the same balance from her side: " + (bal.group(0) if bal else 'none'))
         settings = b.evaluate("JSON.parse(localStorage.getItem('__fbdb'))['hh/settings']")
         check(settings['members'] == {'a': 'uid-robin', 'b': 'uid-jules'}, 'each phone linked to its own login')
 
@@ -286,10 +286,10 @@ try:
         act(a, 'go', 'deals'); a.wait_for_timeout(500)
         t = text(a)
         cards = a.evaluate("[...document.querySelectorAll('#app .main > section, #app .main > button.card')].map((e) => e.id || e.className)")
-        check(cards[0] == 'walletCard' and cards[1].startswith('hero deals-hero') and cards[2] == 'spCard' and 'Everything on special' in t and 'Rarely this cheap' in t and 'Sale days' not in t and a.locator('[data-act="salemonth"]').count() == 0,
+        check(cards[0] == 'walletCard' and cards[1] == 'spCard' and a.locator('.deal-tabs button').all_inner_texts() == ['Specials', 'OzBargain'] and a.locator('.deal-tabs [aria-pressed="true"]').inner_text() == 'Specials' and 'Rarely this cheap' in t and 'Sale days' not in t and a.locator('[data-act="salemonth"]').count() == 0,
               "Our loyalty cards first, then this week's specials, then everything on special, and sale days have moved to the Calendar: " + ', '.join(cards[:4]))
-        hero = a.locator('.deals-hero').inner_text()
-        check("This week's specials" in hero and '22 on special at 5 shops' in hero, 'the week in a card under the loyalty cards: ' + hero.replace('\n', ' | '))
+        hero = a.locator('.deals-line').inner_text()
+        check("This week's specials" in hero and a.locator('.sp-row').first.bounding_box()['y'] < 640, 'the week in a line, and the first special on the first screen, under the loyalty cards: ' + hero.replace('\n', ' | '))
         check(a.locator('.nav [data-arg="deals"]').count() == 1 and a.locator('.nav [data-arg="inbox"]').count() == 0, 'the tab bar has Deals where Inbox was')
         shops = ' | '.join(x.replace('\n', ' ') for x in a.locator('.sp-shops .chip').all_inner_texts())
         check('All 22' in shops and 'Coles 9' in shops and 'Woolies 9' in shops and 'Harris Farm 2' in shops and 'Umall 1' in shops and 'Meat Emporium 1' in shops and a.locator('#spShop').count() == 0,
@@ -435,11 +435,13 @@ try:
         st = a.evaluate(kb_state)
         check(st == {'open': False, 'bottom': '10px', 'nav': 'visible'}, 'and back when it goes, floating just above the bottom: ' + str(st))
         close(a)
+        act(a, 'dealtab', 'ozb')
         ozb = a.locator('.ozb-list').inner_text()
         check(ozb.index('Tony') < ozb.index('Iceberg') and '44' in ozb and 'Sushi Rice' not in ozb and '191 More' not in ozb and 'Ended last week' not in ozb, 'OzBargain deals for our shops, most votes first, without the half-price post or ended deals')
         check('15% off Online' in ozb and 'Liquorland ·' in ozb, 'Liquorland counts as one of our shops: ' + ozb.replace('\n', ' | ')[:300])
         act(a, 'ozball')
         check('Sushi Rice' in a.locator('.ozb-list').inner_text(), 'see every grocery deal')
+        act(a, 'dealtab', 'sp')
         act(a, 'go', 'home'); a.wait_for_timeout(300)
         note = a.locator('.notice').first.inner_text() if a.locator('.notice').count() else ''
         check('Weetbix is on special' in note and 'Sanitarium Weet-Bix 575g at Coles' in note and 'On special this week' not in text(a), 'a heads-up at the top of Home for a watch-list special')
@@ -531,7 +533,7 @@ try:
         check("That email and password don't match" in text(a), 'wrong password message')
         a.fill('#aupw', 'correct horse 1')
         act(a, 'auin'); a.wait_for_timeout(900)
-        check('Hi Robin' in text(a), 'signed back in, data still there')
+        check('left for ' in text(a) and 'Robin paid' in text(a), 'signed back in, data still there')
 
         # next week's half-price list, posted early, says when it starts
         feed_over['report_from'] = (TODAY + timedelta(days=1)).isoformat()

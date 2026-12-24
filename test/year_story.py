@@ -211,7 +211,7 @@ try:
 
         # one spend through the app, as the pattern for the rest
         if a.locator('[data-act="addpick"]').count():
-            act(a, 'addpick'); act(a, 'pickadd')
+            act(a, 'add')
         else:
             act(a, 'add')
         for k in ['4', '2']:
@@ -234,7 +234,7 @@ try:
         a.reload(); a.wait_for_timeout(900); no_news(a)
 
         # ---------- December: this year's story so far, on Home and in Insights ----------
-        hd = a.locator('.ys-home')
+        hd = a.locator('.hl-story')
         check(hd.count() == 1 and hd.get_attribute('data-arg') == '2026' and 'Our 2026 so far' in hd.inner_text(), 'in December, Home has "Our 2026 so far": ' + (hd.inner_text().replace('\n', ' | ') if hd.count() else 'none'))
         act(a, 'go', 'insights', wait=300); run(a, 'insmode', 'year', wait=400)
         cy = a.locator('.ys-card[data-act="yearstory"][data-arg="2026"]')
@@ -268,13 +268,13 @@ try:
         ctx.clock.set_fixed_time(datetime(2027, 1, 2, 10, 0, tzinfo=SYD))
         a.reload(); a.wait_for_timeout(900); no_news(a)
         act(a, 'go', 'home', wait=400)
-        home = a.locator('.ys-home')
+        home = a.locator('.hl-story')
         order = a.evaluate("() => [...document.querySelectorAll('main > *')].map((x) => x.id || x.className.split(' ').slice(0, 4).join('.'))")
         check(not a.evaluate("document.documentElement.classList.contains('xmas')") and home.count() == 1 and home.locator('.row-t').inner_text() == 'Our 2026 is ready',
               'on 2 January, Home has "Our 2026 is ready": ' + (home.inner_text().replace('\n', ' | ') if home.count() else 'none'))
         hi = order.index('homeHero') if 'homeHero' in order else -9
-        check(hi >= 0 and 'ys-home' in order[hi + 1], 'near the top, straight under the main card: ' + str(order[:6]))
-        low = a.evaluate(CONTRAST.replace('.ystory *', '.ys-home *'))
+        check(hi >= 0 and 'owe' in order[hi + 1] and 'home-list' in order[hi + 2] and a.locator('.home-list .hl-story').count() == 1, 'in the list under who owes who: ' + str(order[:6]))
+        low = a.evaluate(CONTRAST.replace('.ystory *', '.hl-story *'))
         check(low['n'] >= 2 and not low['low'], 'the Home card reads: ' + '; '.join(low['low']))
         home.screenshot(path=str(SHOTS / 'story-home-card.png'))
         a.screenshot(path=str(SHOTS / 'story-home.png'))
@@ -350,7 +350,7 @@ try:
         tap(a, 'left')
         check(state(a)['slide'] == 'cover', 'back on the first slide stays there')
         a.locator('.ys-close').click(); a.wait_for_timeout(250)
-        check(a.locator('.ystory').count() == 0 and a.locator('.ys-home').count() == 1, 'the X closes it')
+        check(a.locator('.ystory').count() == 0 and a.locator('.hl-story').count() == 1, 'the X closes it')
 
         # motion: the words rise in, unless reduced motion is asked for
         home.click(); a.wait_for_timeout(100)
@@ -392,7 +392,7 @@ try:
         ctx.clock.set_fixed_time(datetime(2027, 2, 2, 10, 0, tzinfo=SYD))
         a.reload(); a.wait_for_timeout(900); no_news(a)
         act(a, 'go', 'home', wait=300)
-        check(a.locator('#homeHero').count() == 1 and a.locator('.ys-home').count() == 0, 'gone from Home in February')
+        check(a.locator('#homeHero').count() == 1 and a.locator('.hl-story').count() == 0, 'gone from Home in February')
         act(a, 'go', 'insights', wait=300); run(a, 'insmode', 'year', wait=400)
         check(a.locator('[data-act="yearstory"]').count() == 0, 'not on 2027, which has only just begun')
         run(a, 'insyear', '-1', wait=400)

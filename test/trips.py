@@ -88,7 +88,7 @@ try:
 
         # one spend through the app, as the pattern for the rest
         if a.locator('[data-act="addpick"]').count():
-            act(a, 'addpick'); act(a, 'pickadd')
+            act(a, 'add')
         else:
             act(a, 'add')
         for k in ['4', '2']:
@@ -124,7 +124,7 @@ try:
 
         def home_sub():
             act(a, 'go', 'home', wait=300)
-            return a.locator('#homeHero .hero-sub').first.inner_text().replace('\n\n', '\n').replace('\n', ' | ')
+            return a.locator('#homeHero .stage-of').first.inner_text().replace('\n\n', '\n').replace('\n', ' | ')
 
         def bal():
             act(a, 'go', 'home', wait=300)
@@ -133,7 +133,7 @@ try:
         def open_add():
             act(a, 'go', 'home', wait=200)
             if a.locator('[data-act="addpick"]').count():
-                act(a, 'addpick'); act(a, 'pickadd')
+                act(a, 'add')
             else:
                 act(a, 'add')
             a.wait_for_timeout(200)
@@ -315,7 +315,7 @@ try:
         heroT = a.locator('.trip-hero').inner_text().replace('\n\n', '\n').replace('\n', ' | ')
         check(a.locator('h1.title').inner_text() == 'Seaside' and 'To spend there | $1,200' in heroT and 'Booked $300 of $1,500' in heroT and 'About $200 a day' in heroT,
               'and you land back on the trip: a booking, counted but kept to one side: ' + heroT)
-        check([x.inner_text().split('\n')[0] for x in a.locator('.trip-day-h > span:first-child').all()] == ['Before you left'], 'spends from before the trip sit under Before you left')
+        check([x.inner_text().split('\n')[0] for x in a.locator('.trip-day-h > span:first-child').all()] == ['Booked'], 'before the trip starts, what is paid already sits under Booked')
         aria = a.locator('.trip-meter').get_attribute('aria-label')
         check(aria == '20 percent of the trip budget spent', 'the meter says how much of the budget has gone: ' + str(aria))
 
@@ -374,9 +374,9 @@ try:
         check(a.locator('h1.title').inner_text() == 'Bowral weekend', 'tapping a trip tag opens the trip')
         act(a, 'go', 'trips', wait=200); run(a, 'go', 'home', wait=300)
         check('Includes Bowral weekend' in a.locator('.card.bal').inner_text(), 'the balance says it includes the trip')
-        act(a, 'addpick', wait=300)
-        check('Goes to Bowral weekend · Day 2' in a.locator('.pick-trip').inner_text(), 'the + says where a spend will go')
-        run(a, 'dlgclose', wait=200)
+        act(a, 'add', wait=300)
+        check('Bowral weekend' in a.locator('.trip-seg [aria-pressed="true"]').inner_text(), 'the + opens on the trip, and says so')
+        run(a, 'closeadd', wait=200)
         run(a, 'edit', pie[0]['id'], wait=300)
         check('Bowral weekend: ' in a.locator('.trip-hint').inner_text() and 'Seaside: ' in a.locator('.trip-hint').inner_text(), 'Edit shows each trip\'s dates: ' + a.locator('.trip-hint').inner_text())
         run(a, 'closeadd', wait=200)

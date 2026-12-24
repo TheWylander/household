@@ -222,7 +222,7 @@ try:
         a.fill('#spQ', ''); a.dispatch_event('#spQ', 'input'); a.wait_for_timeout(300)
         import re
         ph = a.get_attribute('#spQ', 'placeholder') or ''
-        hd = a.locator('.deals-hero .hero-sub').inner_text()
+        hd = a.locator('.sp-shops [data-arg="all"]').inner_text().replace('\n', ' ')
         nums = [int(re.sub(r'\D', '', x)) for x in (re.findall(r'[\d,]+', ph)[:1] + re.findall(r'[\d,]+', hd)[:1])]
         check(len(nums) == 2 and nums[0] == nums[1] + 1, 'the search box counts everything it looks through, one more than the list shows (the Carlton): ' + ph + ' / ' + hd)
         a.locator('.sp-shops [data-arg="Coles"]').click(); a.wait_for_timeout(250)

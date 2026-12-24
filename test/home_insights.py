@@ -73,7 +73,7 @@ try:
 
         # one spend through the app, as the pattern for the rest
         if a.locator('[data-act="addpick"]').count():
-            act(a, 'addpick'); act(a, 'pickadd')
+            act(a, 'add')
         else:
             act(a, 'add')
         for k in ['4', '2']:
@@ -125,7 +125,7 @@ try:
         check(top == 100 and abs(bars[1][1] / bars[0][1] - 0.4) < 0.03 and abs(bars[2][1] / bars[0][1] - 80 / 300) < 0.03 and (len(bars) == 3 or bars[3][0] == 'tocome'),
               'bars in proportion, on one scale with the bills to come: ' + str(bars))
         order = a.evaluate("() => [...document.querySelectorAll('main > section, main > button, main > div')].map((x) => x.id || x.className.split(' ').slice(0, 3).join('.'))")
-        check(order.index('homeIns') > next(i for i, x in enumerate(order) if 'bal' in x) and order.index('homeIns') < next((i for i, x in enumerate(order) if 'soon' in x), 99),
+        check(order.index('homeIns') > next(i for i, x in enumerate(order) if 'owe' in x) and order.index('homeIns') < next((i for i, x in enumerate(order) if 'soon' in x), 99),
               'tucked under the main cards, before Coming up: ' + str(order))
         a.screenshot(path=str(SHOTS / 'nav-home-402.png'))
         sec.screenshot(path=str(SHOTS / 'nav-home-insights.png'))

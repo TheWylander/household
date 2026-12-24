@@ -68,34 +68,29 @@ def style(page, sel, prop):
 
 def home_checks(a, xmas, tag):
     act(a, 'go', 'home', wait=500)
-    eb = a.locator('.home-top .eyebrow')
-    check(eb.locator('.hi').inner_text().startswith('Hi Robin') and style(a, '.home-top .eyebrow .hi', 'color') == ('rgb(243, 215, 182)' if xmas else style(a, '.k', 'color')),
-          tag + (': the greeting in soft cream on the maroon' if xmas else ': the greeting in the quiet ink colour'))
-    if xmas:
-        check(eb.locator('.xmas-cd svg').count() == 1 and 'till Christmas' in eb.inner_text() or 'Merry Christmas' in eb.inner_text() or 'New Year' in eb.inner_text(),
-              tag + ': then a star and the countdown in cranberry: ' + eb.inner_text())
-    else:
-        check(eb.locator('.xmas-cd').count() == 0 and '·' not in eb.inner_text(), tag + ': no countdown')
+    head = a.locator('.home-top')
+    check(a.locator('.eyebrow').count() == 0 and head.locator('h1').inner_text().strip() != '', tag + ': the month as the heading, nothing above it')
+    cd = head.locator('.xmas-cd')
+    check((cd.count() == 1 and any(w in cd.inner_text() for w in ('till Christmas', 'Merry Christmas', 'New Year'))) if xmas else cd.count() == 0, tag + (': the countdown under it' if xmas else ': no countdown'))
     hero = a.locator('#homeHero')
-    check(hero.count() == 1 and style(a, '#homeHero .hero-v', 'fontSize') == '52px', tag + ': the budget card, its figure at 52px')
-    check((hero.locator('.lights').count() == 1) == xmas and (hero.locator('.blob').count() == 0) == xmas, tag + ': lights in December, the blob otherwise')
-    bal = a.locator('.card.bal.slim')
-    print('   bal text:', repr(bal.inner_text()))
-    check(bal.count() == 1 and ' '.join(bal.inner_text().split()) == 'Between you two All square' and style(a, '.card.bal.slim', 'display') == 'flex'
-          and abs(bal.bounding_box()['height'] - 50) < 12, tag + ': all square on one slim line: ' + str(bal.bounding_box()['height'] if bal.count() else ''))
-    out = a.locator('.out-home')
-    check(out.count() == 1 and 'Film in the park' in out.inner_text() and out.locator('.out-home-ic svg').count() == 1
-          and (('xmas' in (out.get_attribute('class') or '')) == xmas), tag + ': the Out and about card with its icon tile')
+    check(hero.count() == 1 and style(a, '#homeHero .stage-v', 'fontSize') == '76px' and 'left for ' in hero.locator('.stage-say').inner_text(), tag + ': what\'s left, at 76px, and how long it has to last')
+    check((hero.locator('.lights').count() == 1) == xmas and hero.locator('.blob').count() == 0, tag + ': lights in December, no blob either way')
+    cols = a.evaluate("() => { const t = [...document.querySelectorAll('.strip .sc')]; return [t.length, t.filter((c) => c.classList.contains('now')).length, new Set(t.map((c) => c.dataset.d)).size]; }")
+    check(28 <= cols[0] <= 31 and cols[1] == 1 and cols[2] == cols[0], tag + ': a column for every day of the month, today marked: ' + str(cols))
+    bal = a.locator('.card.owe.square')
+    check(bal.count() == 1 and ' '.join(bal.inner_text().split()).endswith('All square Nobody owes anybody') and bal.locator('.duo .av').count() == 2, tag + ': all square, with the two of you together')
+    out = a.locator('.hl-out')
+    check(out.count() == 1 and 'Film in the park' in out.inner_text() and out.locator('.hl-ic svg').count() == 1, tag + ': Out and about as a line in the list')
     ins = a.locator('#homeIns')
-    check(ins.locator('.card-head h2').inner_text() == 'This month' and ins.locator('.home-soon').count() == 1 and ins.locator('.card-head [data-arg="insights"]').inner_text() == 'See all insights'
-          and 'bold' in (ins.get_attribute('class') or ''), tag + ': This month (Insights and Coming up) with See all insights up top, in an outlined card')
+    check(ins.locator('.card-head h2').inner_text() == 'This month' and ins.locator('.home-soon').count() == 1 and ins.locator('.card-head [data-arg="insights"]').inner_text() == 'See all insights',
+          tag + ': This month (Insights and Coming up) with See all insights up top')
     bars = a.evaluate("() => [...document.querySelectorAll('#homeIns .hi-bar i')].map((i) => getComputedStyle(i).backgroundColor)")
     want = [style(a, '.sticker', 'backgroundColor')]
     check(len(bars) >= 3 and len(set(bars[:3])) == 3, tag + ': three bars in three colours: ' + str(bars))
     order = a.evaluate("() => [...document.querySelectorAll('main > *')].map((x) => x.id || x.className.split(' ').slice(0, 3).join('.'))")
     idx = lambda f: next((i for i, x in enumerate(order) if f(x)), -1)
-    check(-1 < idx(lambda x: x == 'homeHero') < idx(lambda x: 'bal' in x) < idx(lambda x: 'out-home' in x) < idx(lambda x: x == 'homeIns') and idx(lambda x: 'soon' in x) == -1,
-          tag + ': in the design\'s order, budget, balance, Out and about, then This month with Coming up inside it: ' + str(order)[:200])
+    check(-1 < idx(lambda x: x == 'homeHero') < idx(lambda x: 'owe' in x) < idx(lambda x: 'home-list' in x) < idx(lambda x: x == 'homeIns') and idx(lambda x: 'soon' in x) == -1,
+          tag + ': in the design\'s order, budget, balance, the list, then This month with Coming up inside it: ' + str(order)[:200])
     over = a.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
     check(over, tag + ': nothing pokes out sideways')
 

@@ -151,21 +151,19 @@ try:
         act(a, 'closeadd'); a.wait_for_timeout(300)
         check(len(entries(a)) == 2, 'nothing else was saved')
 
-        # ---------- the + asks first: capture a receipt, or add a spend ----------
-        act(a, 'addpick'); a.wait_for_timeout(200)
-        pick = a.locator('.dialog').inner_text()
-        check('Capture a receipt' in pick and 'Add a spend' in pick and a.locator('.dialog input[capture="environment"]').count() == 1 and a.evaluate('document.activeElement.type') != 'file',
-              'the + asks: capture a receipt (straight to the camera) or add a spend')
-        a.locator('.dialog').screenshot(path=str(SHOTS / 'p15-plus-pick.png'))
-        act(a, 'pickadd'); a.wait_for_timeout(300)
-        check(a.locator('#amtTotal').count() == 1 and a.locator('.dialog').count() == 0, 'Add a spend opens the keypad')
-        act(a, 'closeadd'); a.wait_for_timeout(300)
-        act(a, 'addpick'); a.wait_for_timeout(200)
+        # ---------- the + opens on the keypad, with the receipt camera beside what it was ----------
+        act(a, 'add'); a.wait_for_timeout(300)
+        inp = a.locator('.snap-add input[type="file"]')
+        bx = a.locator('.snap-add').bounding_box()
+        check(a.locator('.key').count() == 14 and a.locator('.dialog').count() == 0 and inp.count() == 1 and inp.get_attribute('capture') is None and bx['width'] >= 44 and bx['height'] >= 44 and bx['y'] < 500,
+              'the + opens straight on the keypad, with a camera button that takes a photo or one you have')
+        a.screenshot(path=str(SHOTS / 'p15-plus-keypad.png'))
         a.evaluate("([r, m]) => { window.__aiReply = r; window.__aiMode = m; window.__aiCalls = []; }", [ai_fake.reply(str(TODAY - timedelta(days=2))), 'ok'])
-        a.locator('.dialog input[capture="environment"]').set_input_files(PHOTO); a.wait_for_timeout(900)
+        inp.set_input_files(PHOTO); a.wait_for_timeout(900)
         check('Check the receipt' in a.locator('.dialog').inner_text() and '$52.37' in a.locator('.dialog').inner_text(), 'Capture a receipt goes straight to reading it')
         a.locator('.dialog [data-act="dlgclose"]').first.click(); a.wait_for_timeout(200)
         check(len(entries(a)) == 2, 'and nothing is saved until you say so')
+        act(a, 'closeadd'); a.wait_for_timeout(200)
 
         # ---------- items that don't add up to the total still go with the spend ----------
         act(a, 'go', 'settings'); act(a, 'go', 'upload')

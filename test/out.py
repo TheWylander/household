@@ -244,8 +244,8 @@ try:
         act(a, 'go', 'out', wait=700)
         cd = countdown(TODAY)
         xmas = TODAY.month == 12
-        eb = a.locator('.top .eyebrow').inner_text().strip()
-        check((cd in eb and a.locator('.top .eyebrow .ic').count() == 1) if xmas else eb == "What's on in Sydney", 'the eyebrow: a star and the countdown in December, else what\'s on: ' + eb)
+        eb = a.locator('.top .xmas-cd').inner_text().strip() if a.locator('.top .xmas-cd').count() else ''
+        check(eb == cd if xmas else not eb, 'the countdown under the heading in December, nothing otherwise: ' + eb)
         strip = a.locator('.out-strip')
         sc, nights, spans = scope(M)
         st = strip.inner_text().strip()
@@ -425,7 +425,7 @@ try:
         create_login(b, 'jules@example.com')
         if b.locator('[data-act="welcomein"]').count():
             act(b, 'welcomein', wait=400)
-        home = b.locator('.out-home')
+        home = b.locator('.hl-out')
         check(home.count() == 1 and 'Going out' in home.inner_text() and 'Carols by the river' in home.inner_text() and 'Tonight' in home.inner_text(),
               "Jules's Home shows it: " + (home.inner_text().replace('\n', ' | ') if home.count() else 'none'))
         b.screenshot(path=str(SHOTS / 'out-04-home.png'))
@@ -451,7 +451,7 @@ try:
         act(a, 'selday', day(0), wait=300)
         check("You're both going to Carols by the river" in a.locator('#dayCard').inner_text(), 'and the day says who is going')
         act(a, 'go', 'home', wait=300)
-        check("You're both going" in a.locator('.out-home').inner_text(), 'Home says you\'re both going')
+        check("You're both going" in a.locator('.hl-out').inner_text(), 'Home says you\'re both going')
 
         # Robin changes their mind
         act(a, 'go', 'out', wait=300)
@@ -525,15 +525,15 @@ try:
         on = a.evaluate("document.documentElement.classList.contains('xmas')")
         check(on == xmas, 'the whole app wears Christmas colours in December, and only then: ' + str(on))
         if xmas:
-            hero = a.locator('.hero')
-            check('xmas' in (hero.get_attribute('class') or '') and hero.locator('.lights .b').count() == 12 and hero.locator('.blob').count() == 0,
-                  'Home: fairy lights and snow on the green hero in place of the blob')
-            eb = a.locator('.top .eyebrow').inner_text()
-            check(eb.startswith('Hi Robin') and countdown(TODAY) in eb, 'the greeting carries the countdown: ' + eb)
+            hero = a.locator('#homeHero')
+            check('xmas' in (hero.get_attribute('class') or '') and hero.locator('.lights .b').count() == 12 and hero.locator('.xsleigh').count() == 1,
+                  'Home: fairy lights, the moon and the sleigh on the night sky')
+            eb = a.locator('.home-top .xmas-cd').inner_text()
+            check(eb == countdown(TODAY), 'the countdown sits under the month: ' + eb)
             ground = a.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ground').trim()")
             add = a.evaluate("getComputedStyle(document.querySelector('.nav-add')).backgroundColor")
             card = a.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--card').trim()")
-            check(ground.upper() == '#102C1F' and card.upper() == '#173D2B' and add == 'rgb(210, 71, 58)', 'Christmas colours: pine cards on a dark pine ground, a cranberry + (' + ground + ', ' + card + ', ' + add + ')')
+            check(ground.upper() == '#102C1F' and card.upper() == '#173D2B' and add in ('rgb(210, 71, 58)', 'rgb(193, 58, 46)'), 'Christmas colours: pine cards on a dark pine ground, a cranberry + (' + ground + ', ' + card + ', ' + add + ')')
             act(a, 'go', 'cal', wait=300)
             if TODAY.month == 12:
                 xd = a.locator('.cal-day.xday')
@@ -550,7 +550,7 @@ try:
             b.wait_for_timeout(500)
             check(not b.evaluate("document.documentElement.classList.contains('xmas')"), "and Jules's phone goes back too")
             act(a, 'go', 'home', wait=300)
-            check(a.locator('.hero .lights').count() == 0 and a.locator('.hero .blob').count() == 1, 'Home is back to normal')
+            check(a.locator('#homeHero .lights').count() == 0 and a.locator('.strip .sc').count() >= 28, 'Home is back to normal')
             act(a, 'go', 'settings', wait=200); act(a, 'go', 'custom', wait=300)
             a.locator('#dfestive').check(); a.wait_for_timeout(200); act(a, 'savecustom', wait=400)
             check(a.evaluate("document.documentElement.classList.contains('xmas')"), 'and on again')

@@ -58,7 +58,7 @@ def text(page):
 
 
 def open_add(page):
-    act(page, 'go', 'home'); act(page, 'addpick'); act(page, 'pickadd')
+    act(page, 'go', 'home'); act(page, 'add')
 
 
 server = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -126,7 +126,7 @@ try:
 
         # Everyday Rewards: 13 digits with a valid check digit, drawn as EAN-13
         add('everyday', '9355 0000 0001 9', note='Linked to Qantas')
-        check(a.locator('.dialog .lc-name').inner_text() == 'Everyday Rewards' and a.locator('.dialog .lc-owner').inner_text().strip().endswith('Robin'), 'saved, it opens straight away: the program and whose card it is')
+        check(a.locator('.dialog .lc-ph h2').inner_text() == 'Everyday Rewards' and a.locator('.dialog .lc-ph p').inner_text() == "Robin's", 'saved, it opens straight away: the program and whose card it is')
         check(a.locator('#lcNum').inner_text() == '9355 0000 0001 9' and 'Linked to Qantas' in a.locator('.dialog').inner_text(), 'the number in groups of four, and the note')
         r = scan(a)
         check(r == [('9355000000019', 'EAN13')], 'the barcode scans as the card number, as EAN-13: ' + str(r))
@@ -137,7 +137,7 @@ try:
         add('flybuys', '6008943012345678', who='b')
         r = scan(a)
         check(r == [('6008943012345678', 'Code128')], 'a 16-digit card scans as Code 128: ' + str(r))
-        check(a.locator('.dialog .lc-owner').inner_text().strip().endswith('Jules'), "and it says it is Jules's card")
+        check(a.locator('.dialog .lc-ph p').inner_text() == "Jules's", "and it says it is Jules's card")
         close(a)
 
         # an odd number of digits, and letters
@@ -147,7 +147,7 @@ try:
         close(a)
         add('other', 'ab12-cd34', name='Boost Juice')
         r = scan(a)
-        check(r == [('AB12CD34', 'Code128')] and a.locator('.dialog .lc-name').inner_text() == 'Boost Juice', 'letters scan too, and Other takes its own name: ' + str(r))
+        check(r == [('AB12CD34', 'Code128')] and a.locator('.dialog .lc-ph h2').inner_text() == 'Boost Juice', 'letters scan too, and Other takes its own name: ' + str(r))
         close(a)
 
         # Qantas: just the number
@@ -163,14 +163,13 @@ try:
         close(a)
 
         # the tiles: mine first, then both, then Jules's
-        faces = sec.locator('.lc-stack .lc-face')
+        faces = sec.locator('.lc-tab[data-act="walletshow"]')
         labels = [faces.nth(i).get_attribute('aria-label') for i in range(faces.count())]
-        check(len(labels) == 5 and labels[0].startswith('Flybuys, Jules') and labels[1].startswith("My Dan's, Both") and labels[-1].startswith('Boost Juice, Robin')
-              and all(l.split('ending in ')[-1] for l in labels), "a stack of five: Jules's at the back, shared next, mine at the front: " + str(labels))
-        check('0019' in sec.inner_text() and '6008943012345678' not in sec.inner_text() and '9355000000019' not in sec.inner_text(), 'only the last four digits show on Deals')
-        hs = a.evaluate("() => [...document.querySelectorAll('#walletCard .lc-stack li')].map((li) => Math.round(li.getBoundingClientRect().top))")
-        gaps = [hs[i + 1] - hs[i] for i in range(len(hs) - 1)]
-        check(all(54 <= g <= 58 for g in gaps), 'each card shows a strip of the same height above the next: ' + str(gaps))
+        check(len(labels) == 5 and labels[-1].startswith('Flybuys, Jules') and labels[-2].startswith("My Dan's, Both") and labels[0].startswith('Boost Juice, Robin')
+              and all(l.split('ending in ')[-1] for l in labels), "five tabs: mine first, shared next, Jules's last: " + str(labels))
+        check('6008943012345678' not in sec.inner_text() and '9355000000019' not in sec.inner_text(), 'no card numbers show on Deals')
+        tb = a.evaluate("() => [...document.querySelectorAll('#walletCard .lc-tab')].map((e) => Math.round(e.getBoundingClientRect().height))")
+        check(all(h >= 44 for h in tb), 'every tab is a full size target: ' + str(tb))
         db = a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))")
         w = db['hh/settings'].get('wallet') or []
         check(len(w) == 5 and {c['num'] for c in w} == {'9355000000019', '6008943012345678', '123456789', 'AB12CD34', '1234567890'}, 'saved in the household settings, without spaces')
@@ -179,25 +178,29 @@ try:
         # copy, edit, remove
         a.evaluate("() => { window.__copied = null; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; }")
         everyday = [c['id'] for c in w if c['prog'] == 'everyday'][0]
-        # a tap on the card's strip in the stack opens it
-        a.locator(f'#walletCard .lc-face[data-arg="{everyday}"]').click(position={'x': 60, 'y': 24}); a.wait_for_timeout(250)
-        check(a.locator('.dialog .lc-name').inner_text() == 'Everyday Rewards', 'a tap on its strip opens the card')
-        pos = a.inner_text('.dialog .op-pos')
-        act(a, 'walletstep', '1')
-        check(a.inner_text('.dialog .op-pos') != pos and a.locator('.dialog .lc-name').inner_text() != 'Everyday Rewards', 'Next goes to the next card in the stack: ' + pos + ' then ' + a.inner_text('.dialog .op-pos'))
-        box = a.locator('.dialog .lc-sheet .lc-face').bounding_box()
-        a.evaluate('''([x, y]) => { const el = document.querySelector('.dialog .lc-sheet .lc-face');
+        # its tab on Deals pulls it out; the others are tabs along its top
+        a.locator(f'#walletCard .lc-tab[data-arg="{everyday}"]').click(); a.wait_for_timeout(250)
+        nm = lambda: a.locator('.dialog .lc-ph h2').inner_text()
+        check(nm() == 'Everyday Rewards' and a.locator('.dialog .lc-ix').count() == 5 and a.locator('.dialog .lc-ix.on').inner_text() == 'Everyday Rewards', 'a tap on its tab pulls the card out, with all five as tabs along the top')
+        a.locator('.dialog .lc-ix', has_text='Flybuys').click(); a.wait_for_timeout(250)
+        check(nm() == 'Flybuys' and a.locator('.dialog .lc-ix[aria-pressed="true"]').inner_text() == 'Flybuys', 'a tap on another tab changes card')
+        run(a, 'walletpick', everyday)
+        box = a.locator('.dialog .lc-ph').bounding_box()
+        swipe = lambda dx: a.evaluate('''([x, y, dx]) => { const el = document.querySelector('.dialog .lc-ph');
           const ev = (t, cx) => el.dispatchEvent(new PointerEvent(t, { pointerType: 'touch', clientX: cx, clientY: y, bubbles: true }));
-          ev('pointerdown', x - 20); ev('pointerup', x + 120); }''', [box['x'] + 100, box['y'] + 40])
-        a.wait_for_timeout(200)
-        check(a.inner_text('.dialog .op-pos') == pos, 'a swipe to the right goes back to the card before: ' + a.inner_text('.dialog .op-pos'))
+          ev('pointerdown', x); ev('pointerup', x + dx); }''', [box['x'] + 160, box['y'] + 20, dx])
+        swipe(-140); a.wait_for_timeout(250); after = nm()
+        swipe(140); a.wait_for_timeout(250)
+        check(after != 'Everyday Rewards' and nm() == 'Everyday Rewards', 'a swipe goes to the next card, and back again: ' + after)
         a.screenshot(path=str(SHOTS / 'wallet04-sheet.png'))
 
         # scan mode: tap the barcode for a white screen that stays on, and back to the same card
+        run(a, 'dlgclose')
         a.evaluate('''() => { window.__locks = []; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: (t) => {
           const l = { type: t, released: false, release() { this.released = true; return Promise.resolve(); }, addEventListener() {} }; window.__locks.push(l); return Promise.resolve(l); } } }); }''')
         run(a, 'walletshow', everyday)
         check(a.locator('.dialog a[href*="everyday.com.au"], .dialog .lc-wallet').count() == 0, 'no Add to Wallet link on the card')
+        check(a.evaluate('window.__locks.filter((l) => !l.released).length') == 1, 'the screen stays on while a card is out')
         a.locator('.dialog [data-act="walletscan"]').click(); a.wait_for_timeout(300)
         sc = a.evaluate('''() => { const d = document.querySelector('.dialog.scan'), b = d && d.querySelector('.lc-bars'), r = d && d.getBoundingClientRect();
           return d && { bg: getComputedStyle(d).backgroundColor, full: Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, bars: b ? b.getBoundingClientRect().width / innerWidth : 0,
@@ -208,10 +211,21 @@ try:
         check(sc and sc['locks'] == 1 and sc['held'] == 1 and sc['inert'], 'and asks the phone to keep the screen on: ' + json.dumps(sc))
         a.screenshot(path=str(SHOTS / 'wallet05-scan.png'))
         a.locator('.dialog.scan [data-act="dlgclose"]').click(); a.wait_for_timeout(300)
-        check(a.locator('.dialog .lc-sheet').count() == 1 and a.locator('.dialog .lc-name').inner_text() == 'Everyday Rewards' and a.evaluate('window.__locks.every((l) => l.released)'),
-              'Done goes back to the same card, and lets the screen sleep again')
+        check(a.locator('.dialog .lc-sheet').count() == 1 and a.locator('.dialog .lc-ph h2').inner_text() == 'Everyday Rewards' and True, 'Done goes back to the same card')
         a.locator('.dialog [data-act="walletscan"]').click(); a.wait_for_timeout(250); a.keyboard.press('Escape'); a.wait_for_timeout(250)
         check(a.locator('.dialog .lc-sheet').count() == 1 and a.locator('.dialog.scan').count() == 0, 'Escape does the same')
+        run(a, 'dlgclose'); check(a.locator('.dialog').count() == 0 and a.evaluate('window.__locks.every((l) => l.released)'), 'putting the card away lets the screen sleep again')
+        # the pull tab: the last card used, from Home, Calendar and Out, but not Deals, where they all have tabs
+        for v in ('home', 'cal', 'out', 'deals'):
+            run(a, 'go', v); a.wait_for_timeout(300)
+            n = a.locator('.pull').count()
+            check(n == (0 if v == 'deals' else 1), f'the Cards tab on {v}: {n}')
+        run(a, 'go', 'home'); a.wait_for_timeout(300)
+        check('Everyday Rewards' in a.locator('.pull').get_attribute('aria-label') and a.locator('.pull').bounding_box()['height'] >= 44, 'it holds the card used last')
+        a.locator('.pull').click(); a.wait_for_timeout(300)
+        check(a.locator('.dialog .lc-bars').count() == 1 and nm() == 'Everyday Rewards', 'and one tap from Home shows its barcode')
+        a.screenshot(path=str(SHOTS / 'wallet06-pull.png'))
+        run(a, 'dlgclose'); run(a, 'go', 'deals')
         other_id = [c['id'] for c in w if c['prog'] != 'everyday' and c['prog'] in ('flybuys', 'mydans', 'other')][0]
         run(a, 'walletshow', other_id)
         run(a, 'walletshow', everyday)
@@ -219,7 +233,7 @@ try:
         check(a.evaluate('window.__copied') == '9355000000019', 'Copy puts the number on the clipboard')
         act(a, 'walletedit', everyday)
         act(a, 'walletwho', 'both'); act(a, 'walletsave'); a.wait_for_timeout(300)
-        check(a.locator('.dialog .lc-owner').inner_text().strip().endswith('Both'), 'an edit sticks')
+        check(a.locator('.dialog .lc-ph p').inner_text() == 'Both of us', 'an edit sticks')
         act(a, 'walletedit', everyday); act(a, 'walletdel', everyday); a.wait_for_timeout(300)
         db = a.evaluate("JSON.parse(localStorage.getItem('__fbdb'))")
         check(len(db['hh/settings']['wallet']) == 4 and a.locator('.dialog').count() == 0 and 'Everyday Rewards' not in sec.inner_text(), 'Remove takes it off')

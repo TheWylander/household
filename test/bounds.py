@@ -101,7 +101,7 @@ try:
             a.fill('#sbudget', '2000'); act(a, 'snext'); act(a, 'sfinish'); a.wait_for_timeout(500)
             audit(a, 'home', width)
             # a day of spends with notes
-            act(a, 'addpick'); act(a, 'pickadd')
+            act(a, 'add')
             for k in ['7', '7', '+', '1', '3', '.', '5', '0', '+', '4', '2']:
                 act(a, 'key', k)
             a.fill('#lnNote0', 'Crepes at the market with a long note that keeps going'); a.fill('#lnNote1', 'Coffee')
@@ -164,7 +164,8 @@ try:
             a.locator('.dialog .sl-tick').first.click(); a.wait_for_timeout(150)
             audit(a, 'weekend shopping list', width)
             a.locator('.dialog [data-act="dlgclose"]').first.click(); a.wait_for_timeout(200)
-            act(a, 'spmore'); act(a, 'ozball'); audit(a, 'deals with a watch list and every special', width)
+            act(a, 'spmore'); audit(a, 'deals with a watch list and every special', width)
+            act(a, 'dealtab', 'ozb'); act(a, 'ozball'); audit(a, 'deals, OzBargain', width); act(a, 'dealtab', 'sp')
             act(a, 'spwatch'); audit(a, 'deals, just the watch list', width)
             act(a, 'spwatch'); a.select_option('#spCat', 'pantry'); a.wait_for_timeout(200); audit(a, 'deals, one aisle', width)
             # specials from a screenshot: the tick list to check, then how they show in the list
@@ -196,7 +197,7 @@ try:
             a.locator('[data-act="inscatopen"]').first.click(); a.wait_for_timeout(200)
             audit(a, 'category dialog with a spend open', width)
             a.locator('.dialog [data-act="dlgclose"]').first.click(); a.wait_for_timeout(200)
-            act(a, 'go', 'home'); act(a, 'addpick'); act(a, 'pickadd'); act(a, 'go', 'tab')
+            act(a, 'go', 'home'); act(a, 'add'); act(a, 'go', 'tab')
             if a.locator('[data-act="tabstart"]').count():
                 act(a, 'tabstart')
             a.fill('#tabAmt', '12.50'); a.fill('#tabLabel', 'Ice cream'); act(a, 'tabadd')
