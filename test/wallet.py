@@ -150,6 +150,13 @@ try:
         check(r == [('AB12CD34', 'Code128')] and a.locator('.dialog .lc-ph h2').inner_text() == 'Boost Juice', 'letters scan too, and Other takes its own name: ' + str(r))
         close(a)
 
+        # Boost: its own barcode has a # before the number and a ? after, which are not printed on the card
+        for num in ('BJB1234567', '1234567'):
+            add('other', num, name='Boost Juice')
+            r = scan(a)
+            check(r == [('#BJB1234567?', 'Code128')] and a.locator('#lcNum').inner_text().replace(' ', '') == num, 'a Boost card scans as its own does, and still shows the plain number: ' + str(r))
+            run(a, 'walletedit', a.locator('.lc-acts [data-act="walletedit"]').get_attribute('data-arg')); act(a, 'walletdel'); a.wait_for_timeout(300)
+
         # Qantas: just the number
         act(a, 'walletadd'); a.select_option('#lcProg', 'qantas'); a.wait_for_timeout(150)
         check(a.locator('#lcFmt').input_value() == 'none', 'an airline card is set to just the number')

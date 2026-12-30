@@ -88,7 +88,7 @@ head = '\n'.join([
     '<link rel="apple-touch-icon" href="apple-touch-icon%s.png">' % SFX,
     '<meta name="apple-mobile-web-app-capable" content="yes">',
     '<meta name="mobile-web-app-capable" content="yes">',
-    '<meta name="apple-mobile-web-app-title" content="Household">',
+    '<meta name="apple-mobile-web-app-title" content="Two of Us">',
     '<meta name="apple-mobile-web-app-status-bar-style" content="default">',
 ])
 before = '\n'.join(['<script src="firebase-config.js"></script>'] + ['<script src="%s"></script>' % f for f in VENDOR])
@@ -137,7 +137,7 @@ for art, sfx in [('household-icon.png', ''), ('household-icon-xmas.png', '-xmas'
         icon.resize((px, px), Image.LANCZOS).save(site / (name + sfx + '.png'), optimize=True)
 
 manifest = {
-    'name': 'Our household', 'short_name': 'Household', 'description': 'Shared spending for the two of you.',
+    'name': 'Two of Us', 'short_name': 'Two of Us', 'description': 'Shared spending for the two of you.',
     'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
     'background_color': '#F4F3F1', 'theme_color': '#F4F3F1',
     'icons': [

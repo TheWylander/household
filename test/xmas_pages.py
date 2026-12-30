@@ -170,7 +170,7 @@ try:
 
         a = watch(ctx.new_page(), 'robin')
         a.goto(BASE); a.wait_for_timeout(400)
-        a.evaluate("() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('__fbrules', JSON.stringify(['robin@example.com', 'jules@example.com'])); }")
+        a.evaluate("() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('hh.xmas', '1'); localStorage.setItem('__fbrules', JSON.stringify(['robin@example.com', 'jules@example.com'])); }")
         a.reload(); a.wait_for_timeout(700)
         if DECEMBER:
             screen(a, 'signin')

@@ -93,7 +93,7 @@ try:
         check(a.evaluate('window.__appCheck') is None and a.evaluate('window.__aiOpts') == {'app': 'hh-ai', 'limited': False} and 'reCAPTCHA' not in snapcard,
               'no App Check key yet: App Check stays off, and the note says nothing about it')
         check(len(calls) == 1 and c.get('model') == 'gemini-3.5-flash-lite' and c.get('mime') == 'image/jpeg' and c.get('size', 0) > 100
-              and (c.get('config') or {}).get('responseMimeType') == 'application/json' and set(schema.get('properties', {})) == {'shop', 'date', 'total', 'category', 'items'},
+              and (c.get('config') or {}).get('responseMimeType') == 'application/json' and set(schema.get('properties', {})) == {'shop', 'date', 'total', 'discount', 'discountName', 'category', 'items'},
               'one call to the small Gemini model, with a JPEG and a JSON shape to fill')
         check('$52.37' in a.locator('#rcpSum').inner_text() and 'Jules owes Robin $26.19' in a.locator('#rcpSum').inner_text(), 'all shared at first, split our usual way')
         a.locator('.rcp-who').nth(4).click(); a.wait_for_timeout(150)
@@ -179,16 +179,49 @@ try:
         snap(a, reply={'shop': 'Woolworths Ryde', 'date': str(TODAY), 'total': 20, 'category': 'Other', 'items': [
             {'name': 'Tim Tam 200g', 'price': 6}, {'name': 'Coffee 200g', 'price': 12}, {'name': 'Milk 2L', 'price': 4}]})
         gap = a.locator('#rcpSum').inner_text()
-        check('add up to $22.00' in gap and '$2.00 saved comes off them' in gap, 'and when savings printed at the end make them come to more')
+        check('$22.00 less Discount $2.00' in gap and a.input_value('#rcpDisc') == '2.00', 'and when savings printed at the end make them come to more: ' + gap.replace('\n', ' | '))
         act(a, 'rcpsave'); a.wait_for_timeout(500)
         w = [e for e in entries(a) if e['title'] == 'Woolworths Ryde']
         check(len(w) == 1 and w[0]['amount'] == 2000 and w[0]['items'] == [546, 1091, 363] and w[0]['notes'] == ['Tim Tam 200g', 'Coffee 200g', 'Milk 2L'],
               'the saving comes off each item in proportion, so they still add up to what was paid: ' + json.dumps(w[0]['items'] if w else None))
+        check(bool(w) and w[0].get('disc') == {'c': 200, 'name': 'Discount', 'was': [600, 1200, 400]}, 'and the discount is kept with the spend: ' + json.dumps(w[0].get('disc') if w else None))
+
+        # ---------- a discount at the end, with one person's own things ----------
+        snap(a, reply={'shop': 'Harbour Bistro', 'date': str(TODAY), 'total': 90, 'discount': 10, 'discountName': 'Member 10% off', 'category': 'Other', 'items': [
+            {'name': 'Steak', 'price': 40}, {'name': 'Pasta', 'price': 30}, {'name': 'Wine', 'price': 30}]})
+        a.locator('.rcp-who').nth(2).click(); a.wait_for_timeout(100); a.locator('.rcp-who').nth(2).click(); a.wait_for_timeout(150)
+        g = a.locator('#rcpSum').inner_text()
+        check('Shared $63.00' in g and 'Just Jules $27.00' in g and '$100.00 less Member 10% off $10.00' in g and 'Jules owes Robin $58.50' in g, "Jules's own wine gets its part of the discount: " + g.replace('\n', ' | '))
+        a.locator('.dialog').screenshot(path=str(SHOTS / 'p47-receipt-discount.png'))
+        act(a, 'rcpsave'); a.wait_for_timeout(500)
+        hb = {e['title']: e for e in entries(a) if e['title'].startswith('Harbour Bistro')}
+        sh2, j2 = hb.get('Harbour Bistro') or {}, hb.get('Harbour Bistro, just Jules') or {}
+        check(sh2.get('amount') == 6300 and sh2.get('items') == [3600, 2700] and sh2.get('disc') == {'c': 700, 'name': 'Member 10% off', 'was': [4000, 3000]}
+              and j2.get('amount') == 2700 and j2.get('disc') == {'c': 300, 'name': 'Member 10% off', 'was': None}, 'both spends keep their part: ' + json.dumps([sh2.get('disc'), j2.get('disc')]))
+
+        # ---------- the total read from before the discount: the panel asks ----------
+        snap(a, reply={'shop': 'Corner Cafe', 'date': str(TODAY), 'total': 50, 'discount': 5, 'discountName': 'Voucher', 'category': 'Other', 'items': [{'name': 'Brunch', 'price': 30}, {'name': 'Cake', 'price': 20}]})
+        g = a.locator('#rcpSum').inner_text()
+        check('also shows $5.00 off' in g and a.input_value('#rcpTotal') == '50.00', "a total that doesn't match its discount isn't changed without asking: " + g.replace('\n', ' | '))
+        act(a, 'rcpoff')
+        check(a.input_value('#rcpTotal') == '45.00' and a.input_value('#rcpDisc') == '5.00' and '$50.00 less Voucher $5.00' in a.locator('#rcpSum').inner_text(), 'one tap takes it off')
+        a.fill('#rcpDisc', ''); a.wait_for_timeout(100)
+        check(a.input_value('#rcpTotal') == '50.00', 'clearing the discount puts the total back')
+        a.locator('#rcpDisc').press_sequentially('12.50'); a.wait_for_timeout(100)
+        check(a.input_value('#rcpTotal') == '37.50', 'typing one takes it off the total: ' + a.input_value('#rcpTotal'))
+        act(a, 'rcpsave'); a.wait_for_timeout(500)
+        cc = [e for e in entries(a) if e['title'] == 'Corner Cafe']
+        check(len(cc) == 1 and cc[0]['amount'] == 3750 and sum(cc[0]['items']) == 3750 and cc[0]['disc']['was'] == [3000, 2000], 'and it saves at what was paid')
         act(a, 'go', 'cal'); act(a, 'selday', str(TODAY)); a.wait_for_timeout(300)
         day = a.locator('#dayCard').inner_text() if a.locator('#dayCard').count() else ''
-        check('Chicken Breast 1kg' in day and 'Other on the receipt' in day and 'Tim Tam 200g' in day and '$10.91' in day,
+        check('Chicken Breast 1kg' in day and 'Other on the receipt' in day and 'Tim Tam 200g' in day and '$12.00' in day and '\u2212$2.00' in day and 'Member 10% off' in day,
               'the calendar shows what was bought on the day: ' + day.replace('\n', ' | ')[:160])
         a.locator('#dayCard').screenshot(path=str(SHOTS / 'p44-receipt-day.png'))
+        # an edit that leaves the amount alone keeps the discount; a new amount drops it
+        cid = cc[0]['id']
+        act(a, 'edit', cid); a.fill('#addTitle', 'Corner Cafe brunch'); act(a, 'saveadd'); a.wait_for_timeout(700)
+        cc = [e for e in entries(a) if e['id'] == cid][0]
+        check(cc['title'] == 'Corner Cafe brunch' and cc['amount'] == 3750 and (cc.get('disc') or {}).get('c') == 1250, 'renaming it keeps the discount')
         act(a, 'go', 'home')
 
         # ---------- a receipt on a trip's day goes to the trip, and says so ----------

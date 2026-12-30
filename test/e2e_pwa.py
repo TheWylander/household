@@ -97,7 +97,7 @@ try:
         ctx0 = browser.new_context(reduced_motion='reduce', )
         r = ctx0.request.get(SITE + 'manifest.json')
         m = r.json()
-        check(r.ok and m['display'] == 'standalone' and m['start_url'] == './' and m['short_name'] == 'Household', 'manifest: standalone, starts at the app, named Household')
+        check(r.ok and m['display'] == 'standalone' and m['start_url'] == './' and m['short_name'] == 'Two of Us', 'manifest: standalone, starts at the app, named Two of Us')
         for icon in m['icons'] + [{'src': 'apple-touch-icon.png'}]:
             check(ctx0.request.get(SITE + icon['src']).ok, 'icon is there: ' + icon['src'])
         check(any(i.get('purpose') == 'maskable' for i in m['icons']), 'maskable icon for Android')

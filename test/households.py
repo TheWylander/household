@@ -386,6 +386,53 @@ try:
         check(try_write(y, 'households/%s' % rhid, {'members': ['uid-robin', 'uid-jules', 'uid-pat']}) == 'permission-denied', 'a full household takes no one else')
         y.close()
 
+        # someone who tapped Start before their partner's link came is asked whether to swap
+        k = watch(ctx.new_page(), 'kit'); k.goto(BASE); k.wait_for_timeout(600); create_login(k, 'kit@example.com'); act(k, 'gatestart', wait=900)
+        check('Which one are you?' in text(k) and k.locator('#sna').bounding_box()['y'] < k.locator('[data-act="sscheme"]').first.bounding_box()['y'], 'setup asks for names before colours')
+        k.fill('#sna', 'Kit'); k.fill('#snb', 'Lee'); act(k, 'sme', 'a'); act(k, 'snext'); act(k, 'snext'); act(k, 'sfinish', wait=700)
+        khid = db(k)['users/uid-kit']['hid']
+        act(k, 'guideinvite', wait=600); kcode = k.locator('#invCode').inner_text().strip()
+        check('is finishing the setup' not in text(k), "pop-ups don't say anyone is finishing the setup")
+        l = watch(ctx.new_page(), 'lee'); l.goto(BASE); l.wait_for_timeout(600); create_login(l, 'lee@example.com'); act(l, 'gatestart', wait=900)
+        lhid = db(l)['users/uid-lee']['hid']
+        l.goto(BASE + '?join=' + kcode); l.wait_for_timeout(1200)
+        check("Join Kit & Lee's household?" in text(l) and 'swaps you over' in text(l) and 'Stay in mine' in text(l), 'an invite opened after starting your own asks whether to swap: ' + text(l)[:200].replace('\n', ' | '))
+        narrow(l, 'swap households')
+        act(l, 'gateback', wait=700)
+        check('Hello, you two' in text(l) and db(l)['users/uid-lee']['hid'] == lhid, 'Stay in mine keeps your own')
+        l.goto(BASE + '?join=' + kcode); l.wait_for_timeout(1200); act(l, 'gateconfirm', wait=1400)
+        d = db(l)
+        check(d['users/uid-lee']['hid'] == khid and len(d['households/%s' % khid]['members']) == 2 and not any(x.startswith('households/%s' % lhid) for x in d), 'Lee moves to Kit\'s, and the empty one is gone')
+        check('Welcome home, Lee' in text(l), 'and gets the welcome')
+        k2 = watch(ctx.new_page(), 'mo'); k2.goto(BASE); k2.wait_for_timeout(600); create_login(k2, 'mo@example.com'); act(k2, 'gatestart', wait=900)
+        k2.fill('#sna', 'Mo'); k2.fill('#snb', 'Ed'); act(k2, 'sme', 'a'); act(k2, 'snext'); act(k2, 'snext'); act(k2, 'sfinish', wait=700); act(k2, 'guideinvite', wait=600)
+        mcode = k2.locator('#invCode').inner_text().strip()
+        l.goto(BASE + '?join=' + mcode); l.wait_for_timeout(1200)
+        check(db(l)['users/uid-lee']['hid'] == khid and "wasn't used" in l.locator('.toast').inner_text(), 'already in with a partner: nothing moves, and it says why')
+        for pg, em in ((k2, 'mo'), (k, 'kit')):  # tidy away, so the owner's list below is as it was
+            pg.evaluate("(e) => { const d = JSON.parse(localStorage.getItem('__fbdb')); const h = d['users/uid-' + e].hid; Object.keys(d).forEach((x) => { if (x.indexOf('households/' + h) === 0 || (d[x] && d[x].hid === h)) delete d[x]; }); localStorage.setItem('__fbdb', JSON.stringify(d)); }", em)
+            pg.close()
+        l.close()
+        a.reload(); a.wait_for_timeout(1200); r.reload(); r.wait_for_timeout(1200)
+
+        # signing up: a short password stays put, Show works, Hotmail gets a warning, and confirming carries on by itself
+        z = watch(ctx.new_page(), 'zoe'); z.goto(BASE); z.wait_for_timeout(600); z.evaluate("localStorage.removeItem('hh.xmas')"); z.reload(); z.wait_for_timeout(600)
+        check(z.locator('.garland').count() == 0, 'a new phone signs up in the everyday look, the one its Home will have')
+        act(z, 'aumode', 'create')
+        z.fill('#auemail', 'zoe@hotmail.com'); z.fill('#aupw', 'short'); act(z, 'aucreate')
+        check('at least 8' in text(z) and z.input_value('#aupw') == 'short', 'a password that is too short stays in the box')
+        act(z, 'aushow'); check(z.get_attribute('#aupw', 'type') == 'text' and z.input_value('#aupw') == 'short', 'Show shows it')
+        z.fill('#aupw', 'correct horse 1'); narrow(z, 'create your login'); act(z, 'aucreate', wait=400)
+        check('Hotmail and Outlook often block' in text(z) and 'firebaseapp.com' in text(z), 'the email step warns Hotmail users')
+        shot(z, 'hh07-check-email'); narrow(z, 'check your email')
+        act(z, 'auother', wait=900); check('Create your login' in text(z), 'Use a different email goes straight to a new login')
+        z.fill('#auemail', 'zoe@example.com'); z.fill('#aupw', 'correct horse 1'); act(z, 'aucreate', wait=400)
+        check('spam or junk' in text(z), 'and anyone else is told to check spam')
+        z.evaluate("(e) => window.__fbVerify(e)", 'zoe@example.com'); z.wait_for_timeout(7000)
+        check('Welcome to Two of Us' in text(z), 'tapping the link is enough: the app moves on by itself')
+        check(z.title() == 'Two of Us', 'the tab says Two of Us')
+        z.close()
+
         # ---------- the owner's list ----------
         act(a, 'go', 'home'); act(a, 'go', 'settings'); act(a, 'go', 'admin', wait=900)
         t = text(a)

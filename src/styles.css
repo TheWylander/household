@@ -2077,3 +2077,12 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
 .deal-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--coral); vertical-align: 2px; }
 .scheme[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px var(--text); }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--card), 0 0 0 5.5px var(--text); }
+
+/* Sign-up: show the password, and where the email might be. */
+.field.pw { position: relative; }
+.field.pw .input { padding-right: 76px; }
+.pw-eye { position: absolute; right: 4px; bottom: 3px; min-width: 60px; min-height: 44px; border: 0; background: none; color: var(--text); font: 600 15px/1 var(--body, inherit); cursor: pointer; }
+.si-junk { margin: 0 0 18px; }
+/* A discount taken off the whole receipt. */
+.e-lines .ln-off .ln-n, .e-lines .ln-off .ln-a { font-weight: 700; color: var(--text); }
+.rcp-sum .btn { margin-top: 8px; }
