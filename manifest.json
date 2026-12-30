@@ -1,6 +1,6 @@
 {
-  "name": "Our household",
-  "short_name": "Household",
+  "name": "Two of Us",
+  "short_name": "Two of Us",
   "description": "Shared spending for the two of you.",
   "start_url": "./",
   "scope": "./",

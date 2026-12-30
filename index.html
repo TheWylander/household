@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-xmas.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Household">
+<meta name="apple-mobile-web-app-title" content="Two of Us">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Our household</title>
+<title>Two of Us</title>
 <style>
 :root {
   --ground: #F4F3F1; --card: #FFFFFF; --ink: #1F1B1E; --ink2: #5F585C;
@@ -2093,6 +2093,15 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
 .scheme[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px var(--text); }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--card), 0 0 0 5.5px var(--text); }
 
+/* Sign-up: show the password, and where the email might be. */
+.field.pw { position: relative; }
+.field.pw .input { padding-right: 76px; }
+.pw-eye { position: absolute; right: 4px; bottom: 3px; min-width: 60px; min-height: 44px; border: 0; background: none; color: var(--text); font: 600 15px/1 var(--body, inherit); cursor: pointer; }
+.si-junk { margin: 0 0 18px; }
+/* A discount taken off the whole receipt. */
+.e-lines .ln-off .ln-n, .e-lines .ln-off .ln-a { font-weight: 700; color: var(--text); }
+.rcp-sum .btn { margin-top: 8px; }
+
 </style>
 </head>
 <body>
@@ -2807,6 +2816,11 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
      decides when the other person gets it; edits live in hh/news. The other person sees the newest shown note once,
      or as a few things to try straight after the welcome. */
   const RELEASES_ALL = [
+    { id: '2026-12-30', date: '2026-12-30', title: 'Discounts and Boost cards', items: [
+      ['tag', 'Money off at the end counts.', 'When a receipt takes a discount off the whole bill, the app now shows it: each item at its price, then the discount on its own line. If it was missed, type it in the Discount box and the total drops.'],
+      ['duo', 'Shared out fairly.', 'If some things are just one person\'s, the discount is shared across everything, so they get their part of it too.'],
+      ['check', 'Boost cards scan.', 'A Boost card\'s barcode holds more than the number under it. Ours now matches, so the till finds your card.']
+    ] },
     { id: '2026-12-24', date: '2026-12-24', title: 'A new look', items: [
       ['home', 'The month at a glance.', 'Home shows a column for each day in our two colours, with bills still to come hatched. Press and slide along it to read any day. The top is in your own colour on your phone.'],
       ['plus', 'Quicker to add.', 'The + opens straight on the keypad. Type the amount, what it was and who paid, then Save. The camera button reads a receipt.'],
@@ -3103,9 +3117,10 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     if (tripLook()) return false;
     if (S.view === 'custom' && S.draft && S.settings && S.me) return S.draft.festive !== false;
     if (S.settings) return cfg().festive;
-    /* Before the data is in: what this phone last showed, and on for a phone that hasn't opened the app yet. */
+    /* Before the data is in: what this phone last showed, and the everyday look on a phone that
+       hasn't opened the app yet, as a new household starts with Christmas off. */
     const seen = lsGet('hh.xmas');
-    return seen === null || seen === '1';
+    return seen === '1';
   }
   function schemeKey() {
     const tl = tripLook();
@@ -3353,6 +3368,14 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     if (!(bill > 0 && face > 0 && face <= bill && off > 0 && off < 100)) return null;
     return { bill, face, off: Math.round(off * 10) / 10, saved: Math.round(face * off / 100) };
   }
+  /* A discount taken off the whole receipt: how much, what the receipt calls it, and each line's price before it. The
+     spend and its lines are what was really paid, after it. */
+  function discOk(d, amount, items) {
+    const c = Math.round(Number(d && d.c));
+    if (!d || typeof d !== 'object' || !(c > 0) || !(amount > 0)) return null;
+    const was = Array.isArray(d.was) && items && d.was.length === items.length && d.was.every((x) => x > 0) && d.was.reduce((a, x) => a + x, 0) === amount + c ? d.was.slice() : null;
+    return { c, name: String(d.name || '').trim().replace(/\s+/g, ' ').slice(0, 40) || 'Discount', was };
+  }
   function makeEntry(o) {
     const C = cfg();
     const amount = Math.round(o.amount);
@@ -3376,7 +3399,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
       parts: o.parts && o.parts.length ? o.parts : null,
       payer: o.kind === 'settlement' || o.kind === 'rent' ? o.from : (o.payer || null), splitA, paid, owed, onCard: !!o.onCard, offBudget: !!o.offBudget,
       category: o.kind === 'settlement' ? null : o.kind === 'rent' ? 'Rent' : (o.category || 'Other'), dupOf: o.dupOf || null, orig: o.orig || null,
-      gift: giftOk(o.gift),
+      gift: giftOk(o.gift), disc: discOk(o.disc, amount, o.items),
       trip: o.trip && o.kind !== 'settlement' && o.kind !== 'rent' ? String(o.trip).slice(0, 24) : null,
       createdAt: o.createdAt || Date.now(), updatedAt: Date.now(), by: o.by || S.me || null
     };
@@ -3449,6 +3472,8 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine either way */ }
       if (!S.signin) S.signin = { mode: 'create', email: '', password: '', error: null, note: null, busy: false };
     }
+    /* Back from "Use a different email": straight to making the new login. */
+    if (lsGet('hh.create') === '1') { lsSet('hh.create', ''); if (!S.signin) S.signin = { mode: 'create', email: '', password: '', error: null, note: null, busy: false }; }
     /* The home screen's My cards shortcut: ?open=cards opens Deals with a card ready to scan (cardsPending). Taken off
        the address so a reload doesn't open it again. */
     if (/(?:^|[?&])open=cards(?:&|$)/.test(location.search || '')) {
@@ -3510,7 +3535,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
   function findHousehold() {
     S.root.doc('/users/' + S.myId).get().then((snap) => {
       const d = snap.exists ? snap.data() : null;
-      if (d && typeof d.hid === 'string' && d.hid) openHousehold(d.hid);
+      if (d && typeof d.hid === 'string' && d.hid) (lsGet('hh.join') ? inviteWhileIn(d.hid) : openHousehold(d.hid));
       else noHousehold();
     }, (e) => {
       if (e && e.denied) { S.legacyRules = true; startLegacy(); return; }
@@ -3519,6 +3544,31 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
       if (last) { openHousehold(last); return; }
       subError('hh', e, findHousehold);
     });
+  }
+  /* An invite opened by someone who already has a household. On their own in it (they tapped Start before the link
+     came), they're asked whether to swap; otherwise they carry on in theirs, and are told why. */
+  function inviteWhileIn(hid) {
+    const code = lsGet('hh.join'), stay = (say) => { lsSet('hh.join', ''); openHousehold(hid); if (say) toast(say); };
+    Promise.all([S.root.doc('/invites/' + code).get(), S.root.doc(HOUSE(hid)).get()]).then((r) => {
+      const inv = r[0].exists ? r[0].data() : null, h = r[1].exists ? r[1].data() : null;
+      if (!inv || typeof inv.hid !== 'string' || inv.hid === hid) return stay();
+      if (h && (h.legacy || (h.members || []).length > 1)) return stay('You\'re already in a household with your partner, so that invite wasn\'t used.');
+      if (inv.usedBy || !(Date.now() - Number(inv.at) < INVITE_DAYS * 864e5)) return stay('That invite has been used or has run out. Ask for a new one.');
+      const go = (n) => { S.gate = { step: 'confirm', code, hid: inv.hid, label: String(inv.label || '').slice(0, 60), from: h ? hid : null, spends: n, busy: false, error: null }; safeRender(); };
+      if (!h) return go(0);
+      return S.root.collection(HOUSE(hid) + '/months').get().then((q) => {
+        let n = 0;
+        q.docs.forEach((m) => { const en = (m.exists && m.data().entries) || {}; Object.keys(en).forEach((k) => { if (en[k]) n++; }); });
+        go(n);
+      });
+    }).catch(() => openHousehold(hid));
+  }
+  /* The empty household someone started by mistake goes once they've joined their partner's. One with spends in it is
+     left alone. */
+  function dropEmpty(hid) {
+    const base = HOUSE(hid);
+    return Promise.all(['hh', 'months'].map((c) => S.root.collection(base + '/' + c).get().then((q) => q.docs.filter((d) => d.exists).map((d) => ['delete', base + '/' + c + '/' + d.id]))))
+      .then((r) => eachWrite(r[0].concat(r[1]))).then(() => S.root.doc(base).delete()).catch(noop);
   }
   function startLegacy() {
     S.db = S.root;
@@ -3601,7 +3651,10 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
       ['set', '/users/' + S.myId, { hid: G.hid, via: G.code, at: Date.now() }],
       ['merge', HOUSE(G.hid), { members: { union: [S.myId] }, emails: { union: [myEmail()] } }],
       ['merge', '/invites/' + G.code, { usedBy: S.myId }]
-    ]).then(() => { lsSet('hh.join', ''); openHousehold(G.hid); }, () => {
+    ]).then(() => {
+      lsSet('hh.join', '');
+      (G.from && !G.spends ? dropEmpty(G.from) : Promise.resolve()).then(() => openHousehold(G.hid));
+    }, () => {
       G.busy = false; G.step = 'join';
       G.error = 'That code didn\'t work. It may have been used, or the household already has two people. Ask your partner for a new one.';
       safeRender();
@@ -4535,7 +4588,8 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
   }
   /* A spend's lines with their notes: typed lines, or a day tab's items with who paid when you both did. */
   function entryLines(e) {
-    if (e.notes && e.items && e.notes.length === e.items.length) return e.items.map((a, i) => ({ amount: a, note: e.notes[i] }));
+    const was = (discOk(e.disc, e.amount, e.items) || {}).was;
+    if (e.notes && e.items && e.notes.length === e.items.length) return (was || e.items).map((a, i) => ({ amount: a, note: e.notes[i] }));
     if (e.parts && e.parts.length > 1 && e.parts.some((x) => x.label)) return e.parts.map((x) => ({ amount: x.amount, note: (x.label || '') + (e.payer === 'mixed' ? ' · ' + nm(x.payer) : '') }));
     return null;
   }
@@ -4554,10 +4608,12 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     }
     const src = e.source === 'import' ? 'From ' + poss(nm(e.payer === 'a' || e.payer === 'b' ? e.payer : H)) + ' card' : e.source === 'splitwise' ? 'From Splitwise' : e.source === 'tab' ? 'Day tab' : 'Added by ' + (e.by === 'a' || e.by === 'b' ? nm(e.by) : 'one of you');
     let sub = '';
-    const lines = entryLines(e);
-    if (lines) sub = '<ul class="e-lines">' + lines.map((l) => '<li><span class="ln-n' + (l.note ? '' : ' muted') + '">' + esc(l.note || 'No note') + '</span><span class="ln-a">' + L.fmt(l.amount) + '</span></li>').join('') + '</ul>';
+    const lines = entryLines(e), dc = discOk(e.disc, e.amount, e.items);
+    if (lines) sub = '<ul class="e-lines">' + lines.map((l) => '<li><span class="ln-n' + (l.note ? '' : ' muted') + '">' + esc(l.note || 'No note') + '</span><span class="ln-a">' + L.fmt(l.amount) + '</span></li>').join('') +
+      (dc && dc.was ? '<li class="ln-off"><span class="ln-n">' + esc(dc.name) + '</span><span class="ln-a">\u2212' + L.fmt(dc.c) + '</span></li>' : '') + '</ul>';
     else if (e.parts && e.parts.length) sub = '<p class="e-sub">' + esc(e.parts.map((x) => (x.label ? x.label + ' ' : '') + L.fmt(x.amount)).join(', ')) + '</p>';
     else if (e.items && e.items.length > 1) sub = '<p class="e-sub">' + e.items.map(L.fmt).join(' + ') + '</p>';
+    if (dc && !(lines && dc.was)) sub += '<p class="e-sub gift-tag">' + icon('tag') + esc(dc.name) + ' \u2212' + L.fmt(dc.c) + ', from ' + L.fmt(e.amount + dc.c) + '</p>';
     const gc = giftOk(e.gift);
     if (gc) sub += '<p class="e-sub gift-tag">' + icon('star') + 'Bill ' + L.fmt(gc.bill) + ' · ' + L.fmt(gc.saved) + ' saved with a gift card</p>';
     if (e.source === 'import' && e.raw) sub += '<p class="e-sub">' + esc(e.raw) + '</p>';
@@ -5273,7 +5329,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
       e = makeEntry({
         id: A.id || uid('m'), kind: 'expense', source: base.source || 'manual', status: base.status || 'shared',
         date: A.date, title, raw: base.raw, key: base.key, amount: g ? g.cost : r.total, items: g ? null : r.items, notes: g ? null : notes,
-        gift: g ? { bill: g.bill, face: g.face, off: g.off } : null,
+        gift: g ? { bill: g.bill, face: g.face, off: g.off } : null, disc: !g && base.amount === r.total ? base.disc : null,
         parts: base.parts && base.amount === r.total ? base.parts : null, payer: A.payer, onCard: A.onCard, offBudget: A.budget === false, splitA,
         category: A.category || 'Other', dupOf: base.dupOf, orig: base.orig && base.amount === r.total ? base.orig : null, createdAt: base.createdAt, by: base.by,
         trip: tripById(A.trip) ? A.trip : null
@@ -5384,18 +5440,21 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     }, (e) => { aiLoad = null; throw e; });
     return aiLoad.then((x) => x.AI.getGenerativeModel(x.ai, { model: name, generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, temperature: 0 } }));
   }
-  const RECEIPT_PROMPT = 'This is a photo of a shop receipt from Australia. Read it. Give the shop, the date, the total paid, the best category from the list, and every item bought with what it finally cost. ' +
-    'Leave out subtotals, GST, savings, payment, card and change lines. If it is not a receipt, give a total of 0 and no items.';
+  const RECEIPT_PROMPT = 'This is a photo of a shop receipt from Australia. Read it. Give the shop, the date, the total paid, the best category from the list, and every item bought with its price. ' +
+    'Look right to the end of the receipt: a discount, voucher, reward or member saving taken off the whole bill goes in discount, and the total is what was paid after it. ' +
+    'Leave subtotals, GST, savings, payment, card and change lines out of the items. If it is not a receipt, give a total of 0 and no items.';
   function receiptSchema() {
     const C = cfg(), cats = C.categories.concat(C.categories.indexOf('Other') >= 0 ? [] : ['Other']);
     return { type: 'object', properties: {
       shop: { type: 'string', description: 'The shop, as on the receipt, with the suburb if it is printed. For example: Coles Artarmon.' },
       date: { type: 'string', description: 'The date of the purchase as YYYY-MM-DD, or empty if it is not printed.' },
-      total: { type: 'number', description: 'The total paid, in dollars.' },
+      total: { type: 'number', description: 'The amount actually paid, in dollars, after every discount, voucher and reward. Not the subtotal before them.' },
+      discount: { type: 'number', description: 'What was taken off the whole receipt after the items, in dollars, as a positive number: a percentage off, voucher, reward, member or multi-buy discount. Add them up if there are several. 0 if there is none. Leave out a discount already taken off an item\'s own price, a line that only says how much you saved, and a gift card used to pay.' },
+      discountName: { type: 'string', description: 'What the receipt calls that discount, in a few words, or empty. For example: Member 10% off.' },
       category: { type: 'string', enum: cats },
       items: { type: 'array', items: { type: 'object', properties: {
         name: { type: 'string', description: 'What it is, shortened the way a person would say it.' },
-        price: { type: 'number', description: 'What this line cost in dollars, after any discount printed under it.' } }, required: ['name', 'price'] } }
+        price: { type: 'number', description: 'What this line cost in dollars, after a discount printed right under that item. Do not take a discount at the end of the receipt off here.' } }, required: ['name', 'price'] } }
     }, required: ['shop', 'date', 'total', 'category', 'items'] };
   }
   function readReceipt(data) { return aiRead(RECEIPT_PROMPT, receiptSchema(), data, 'image/jpeg'); }
@@ -5467,12 +5526,16 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
   function receiptForm(j) {
     const C = cfg(), t = today(), cents = (v) => Math.round((typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/[^0-9.-]/g, ''))) * 100) || 0;
     const items = (Array.isArray(j && j.items) ? j.items : []).slice(0, 60).map((x) => ({ name: String((x && x.name) || '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'Item', c: cents(x && x.price), who: 'shared' })).filter((x) => x.c > 0);
-    const total = cents(j && j.total) || items.reduce((a, x) => a + x.c, 0);
+    /* Items that come to more than was paid had something taken off at the end. When they don't, but the receipt shows
+       a discount, the total may be from before it, so the panel asks (offer). */
+    const sum = items.reduce((a, x) => a + x.c, 0), said = Math.abs(cents(j && j.discount)), total = cents(j && j.total) || (said < sum ? sum - said : sum);
     if (total <= 0) return null;
+    const disc = Math.max(0, sum - total), offer = !disc && said > 0 && said < total ? said : 0;
     const d = String((j && j.date) || ''), cats = C.categories.concat(C.categories.indexOf('Other') >= 0 ? [] : ['Other']);
     const cat = cats.indexOf(j && j.category) >= 0 ? j.category : cats.indexOf('Groceries') >= 0 ? 'Groceries' : 'Other';
     return { shop: String((j && j.shop) || '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'Receipt', date: ISO_DAY.test(d) && d <= t && d >= L.addDays(t, -400) ? d : t,
-      total: (total / 100).toFixed(2), category: cat, payer: S.me === 'b' ? 'b' : 'a', onCard: hasCard() && (S.me === 'b' ? 'b' : 'a') === holder(), budget: true, items };
+      total: (total / 100).toFixed(2), disc: disc ? (disc / 100).toFixed(2) : '', discWas: disc, offer,
+      dname: String((j && j.discountName) || '').trim().replace(/\s+/g, ' ').slice(0, 40) || 'Discount', category: cat, payer: S.me === 'b' ? 'b' : 'a', onCard: hasCard() && (S.me === 'b' ? 'b' : 'a') === holder(), budget: true, items };
   }
   function startReceipt(file) {
     if (!file) return;
@@ -5515,11 +5578,13 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     }
     return lines.length > 1 && lines.reduce((a, x) => a + x.c, 0) === amount ? lines : null;
   }
+  /* A discount at the end comes off everything, so each person's own things get their part of it too. */
   function receiptSums(f) {
-    const total = Math.round(parseFloat(String(f.total || '').replace(/[^0-9.]/g, '')) * 100) || 0, payer = f.payer, other = payer === 'a' ? 'b' : 'a';
-    const sum = (who) => f.items.filter((x) => x.who === who).reduce((a, x) => a + x.c, 0);
-    const mine = sum(payer), theirs = sum(other);
-    return { total, payer, other, mine, theirs, shared: total - mine - theirs };
+    const cents = (v) => Math.round(parseFloat(String(v || '').replace(/[^0-9.]/g, '')) * 100) || 0;
+    const total = cents(f.total), disc = total > 0 ? cents(f.disc) : 0, payer = f.payer, other = payer === 'a' ? 'b' : 'a', gross = total + disc;
+    const sum = (who) => f.items.filter((x) => x.who === who).reduce((a, x) => a + x.c, 0), part = (c) => (disc ? Math.round(disc * c / gross) : 0);
+    const mineG = sum(payer), theirsG = sum(other), sharedG = gross - mineG - theirsG, offT = part(theirsG), offM = part(mineG), offS = disc - offT - offM;
+    return { total, disc, gross, payer, other, mine: mineG - offM, theirs: theirsG - offT, shared: sharedG - (sharedG > 0 ? offS : 0), offS, offT };
   }
   function receiptSumHtml(f) {
     const s = receiptSums(f), C = cfg();
@@ -5531,11 +5596,18 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     if (s.mine) parts.push('Just ' + nm(s.payer) + ' ' + L.fmt(s.mine) + ', left out');
     const owes = (s.shared ? L.splitOwed(s.shared, C.splitA, 'r')[s.other] : 0) + s.theirs;
     /* Saying up front what happens when the items and the total don't match, so the list on the day isn't a surprise. */
-    const items = f.items.reduce((a, x) => a + x.c, 0), gap = s.total - items;
+    const items = f.items.reduce((a, x) => a + x.c, 0), gap = s.gross - items;
     const note = !f.items.length || !gap ? '' : gap > 0 ? 'The items add up to ' + L.fmt(items) + ', so the other ' + L.fmt(gap) + ' (a surcharge, bags or rounding) goes on as one more line.'
       : 'The items add up to ' + L.fmt(items) + ', so the ' + L.fmt(-gap) + ' saved comes off them in proportion.';
+    const off = s.disc ? '<p class="muted">' + L.fmt(s.gross) + ' less ' + esc(f.dname) + ' ' + L.fmt(s.disc) + (s.mine || s.theirs ? ', shared out across everything' : '') + '</p>' : '';
+    const ask = f.offer && !s.disc ? '<p class="hint rcp-gap">The receipt also shows ' + L.fmt(f.offer) + ' off. If ' + L.fmt(s.total) + ' is from before that, take it off.</p><button class="btn btn-small btn-secondary" data-act="rcpoff">Take ' + L.fmt(f.offer) + ' off</button>' : '';
     return '<p class="rcp-sum-t">' + esc(parts.join(' · ')) + '</p>' + (owes ? '<p class="muted">So ' + esc(nm(s.other)) + ' owes ' + esc(nm(s.payer)) + ' ' + L.fmt(owes) + ' for this one</p>' : '') +
-      (note ? '<p class="hint rcp-gap">' + esc(note) + '</p>' : '');
+      off + (note ? '<p class="hint rcp-gap">' + esc(note) + '</p>' : '') + ask;
+  }
+  function rcpOff(f) {
+    const n = (v) => Math.round(parseFloat(String(v || '').replace(/[^0-9.]/g, '')) * 100) || 0, before = n(f.total) + (f.discWas || 0), d = n(f.disc);
+    if (d >= before) return;
+    f.discWas = d; f.total = ((before - d) / 100).toFixed(2);
   }
   const RECEIPT_SLIP = '<svg class="rcp-slip" viewBox="0 0 62 84" aria-hidden="true"><path d="M4 2h54v76l-6.75-4-6.75 4-6.75-4-6.75 4-6.75-4-6.75 4-6.75-4L4 78z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
     '<path d="M12 14h30M12 24h38M12 32h24M12 40h34M12 48h20M12 60h38" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".35"/></svg>';
@@ -5567,8 +5639,9 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     return head + '<div class="rcp-top">' + RECEIPT_SLIP + '<div><p class="k">Read from your photo</p><p class="rcp-total">' + L.fmt(s.total) + '</p><p class="k">' + f.items.length + (f.items.length === 1 ? ' item' : ' items') + '</p></div></div>' +
       '<div class="row2"><label class="field"><span>Shop</span><input class="input" id="rcpShop" maxlength="60" autocomplete="off" data-bind="dialog.form.shop" value="' + esc(f.shop) + '"></label>' +
       '<label class="field"><span>Date</span><input class="input" id="rcpDate" type="date" data-bind="dialog.form.date" data-change="rcpdate" value="' + esc(f.date) + '"></label></div>' +
-      '<div class="row2"><label class="field"><span>Total</span><input class="input" id="rcpTotal" inputmode="decimal" autocomplete="off" data-bind="dialog.form.total" data-input="rcpsum" value="' + esc(f.total) + '"></label>' +
-      '<label class="field"><span>Category</span><select class="input" id="rcpCat" data-bind="dialog.form.category">' + cats.map((c) => '<option' + (c === f.category ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label></div>' +
+      '<div class="row2"><label class="field"><span>Total paid</span><input class="input" id="rcpTotal" inputmode="decimal" autocomplete="off" data-bind="dialog.form.total" data-input="rcpsum" value="' + esc(f.total) + '"></label>' +
+      '<label class="field"><span>Discount</span><input class="input" id="rcpDisc" inputmode="decimal" autocomplete="off" placeholder="None" data-bind="dialog.form.disc" data-input="rcpdisc" value="' + esc(f.disc) + '"></label></div>' +
+      '<label class="field"><span>Category</span><select class="input" id="rcpCat" data-bind="dialog.form.category">' + cats.map((c) => '<option' + (c === f.category ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
       '<div class="seg" role="group" aria-label="Who paid">' + segBtn('rcppaid', 'a', f.payer === 'a', nm('a') + ' paid', 'a') + segBtn('rcppaid', 'b', f.payer === 'b', nm('b') + ' paid', 'b') + '</div>' +
       '<label class="check-row"><input type="checkbox" id="rcpCard" data-bind="dialog.form.onCard"' + (f.onCard ? ' checked' : '') + '> On ' + esc(poss(nm(H))) + ' ' + esc(cardLabel()) + '</label>' +
       rcpTrip(f) +
@@ -5588,13 +5661,14 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     if (s.shared < 0) return stop('The things marked as one person\'s add up to more than the total.');
     if (s.shared <= 0 && s.theirs <= 0) return stop('Everything here is just ' + poss(nm(s.payer)) + ', so there\'s nothing to share.');
     const tPick = f.tripAuto === false ? (tripById(f.trip) ? f.trip : null) : autoTrip(f.date);
-    const made = [], mk = (amount, list, title, splitA) => {
-      const lines = receiptLines(list, amount);
+    const made = [], mk = (amount, off, list, title, splitA) => {
+      const full = off ? receiptLines(list, amount + off) : null, cut = full && receiptLines(full, amount), kept = cut && cut.length === full.length;
+      const lines = kept ? cut : receiptLines(list, amount);
       made.push(makeEntry({ id: uid('m'), kind: 'expense', source: 'manual', status: 'shared', date: f.date, title, amount, items: lines ? lines.map((x) => x.c) : null,
-        notes: lines ? lines.map((x) => x.name) : null, payer: s.payer, onCard: !!f.onCard, offBudget: f.budget === false, splitA, category: f.category || 'Other', trip: tPick }));
+        notes: lines ? lines.map((x) => x.name) : null, disc: off ? { c: off, name: f.dname, was: kept ? full.map((x) => x.c) : null } : null, payer: s.payer, onCard: !!f.onCard, offBudget: f.budget === false, splitA, category: f.category || 'Other', trip: tPick }));
     };
-    if (s.shared > 0) mk(s.shared, f.items.filter((x) => x.who === 'shared'), shop, C.splitA);
-    if (s.theirs > 0) mk(s.theirs, f.items.filter((x) => x.who === s.other), (shop + ', just ' + nm(s.other)).slice(0, 80), s.other === 'a' ? 100 : 0);
+    if (s.shared > 0) mk(s.shared, s.offS, f.items.filter((x) => x.who === 'shared'), shop, C.splitA);
+    if (s.theirs > 0) mk(s.theirs, s.offT, f.items.filter((x) => x.who === s.other), (shop + ', just ' + nm(s.other)).slice(0, 80), s.other === 'a' ? 100 : 0);
     const map = {};
     made.forEach((e) => { map[e.id] = e; });
     putEntries(f.date.slice(0, 7), map).then((ok) => {
@@ -7714,6 +7788,12 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     return b + '101';
   }
   const walletFmt = (c) => (c.fmt === 'auto' ? (ean13Ok(c.num) ? 'ean13' : 'code128') : c.fmt);
+  /* What the barcode holds, where that isn't just the number under it. Boost's has a # before and a ? after, which its
+     tills look for (read from a real card, Dec 2026); a Boost number typed without its BJB gets that too. */
+  function walletCode(c) {
+    if (/^BJB\d{4,}$/.test(c.num)) return '#' + c.num + '?';
+    return /\bboost\b/i.test(c.name || '') && /^\d{6,8}$/.test(c.num) ? '#BJB' + c.num + '?' : c.num;
+  }
   /* The barcode as black bars on white, with the quiet space either side that scanners need. */
   function barcodeSvg(num, fmt) {
     const runs = [];
@@ -7773,7 +7853,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
   function walletDialog(d) {
     const C = cfg(), order = walletDeck(C), c = order.filter((x) => x.id === d.id)[0];
     if (!c) return '<h2 id="dlgT">That card\'s gone</h2><p class="muted">It may have been removed on the other phone.</p><div class="dialog-actions"><button class="btn btn-primary" data-act="dlgclose">OK</button></div>';
-    const svg = barcodeSvg(c.num, walletFmt(c)), col = walletCol(c);
+    const svg = barcodeSvg(walletCode(c), walletFmt(c)), col = walletCol(c);
     /* The other cards stay behind it, a tab each, so changing card is one tap as well (or a swipe). */
     const tabs = order.length > 1 ? '<div class="lc-idx hscroll" role="group" aria-label="Our cards">' + order.map((x) => { const k = walletCol(x); return '<button type="button" class="lc-ix' + (x.id === c.id ? ' on' : '') + '" style="--lc:' + k + ';color:' + inkOn(k) + '" data-act="walletpick" data-arg="' + esc(x.id) + '" aria-pressed="' + (x.id === c.id) + '">' + esc(walletName(x)) + '</button>'; }).join('') + '</div>' : '';
     return '<div class="lc-sheet" data-swipe="walletstep">' + tabs + '<div class="lc-pulled" style="--lc:' + col + ';color:' + inkOn(col) + '"><div class="lc-ph"><h2 id="dlgT">' + esc(walletName(c)) + '</h2><p>' + esc(walletWho(C, c)) + '</p></div>' +
@@ -7794,7 +7874,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
   /* Scan mode: the barcode as big as it goes on a white screen, which reads best on a checkout scanner. A web app can't
      turn the brightness up, so it says how, and keeps the screen from dimming or locking while it's open. */
   function walletScan(d) {
-    const C = cfg(), c = C.wallet.filter((x) => x.id === d.id)[0], svg = c ? barcodeSvg(c.num, walletFmt(c)) : '';
+    const C = cfg(), c = C.wallet.filter((x) => x.id === d.id)[0], svg = c ? barcodeSvg(walletCode(c), walletFmt(c)) : '';
     if (!c || !svg) return '<div class="scan-in"><h2 id="dlgT">That card\'s gone</h2><button class="btn btn-primary btn-block" data-act="dlgclose">Done</button></div>';
     return '<div class="scan-in"><h2 id="dlgT" class="scan-name">' + esc(walletName(c)) + '</h2><p class="scan-who">' + esc(c.who === 'both' ? 'Both of us' : poss(walletOwner(C, c.who))) + '</p>' +
       '<div class="scan-code">' + svg + '</div><p class="scan-num">' + esc(walletGroups(c.num)) + '</p>' +
@@ -8308,7 +8388,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
         '<li>Open Firestore Database, then Rules. Paste in that firestore.rules, which lets the bot in, and tap Publish.</li>' +
         '<li>On GitHub, open your household repo, then Settings, Secrets and variables, Actions. Add two repository secrets, BOT_EMAIL and BOT_PASSWORD, with that email and password.</li></ol>' +
         '<p class="hint">To test it, open Actions on GitHub, then Phone notifications, then Run workflow.</p></div>';
-    } else out += '<p class="hint">' + esc(nm(editorOf())) + ' is finishing the setup for these.</p>';
+    } else if (!inHouse() || (S.house && S.house.legacy)) out += '<p class="hint">' + esc(nm(editorOf())) + ' is finishing the setup for these.</p>';
     return out + '</section>';
   }
 
@@ -8871,11 +8951,11 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     const nA = U.names.a.trim() || 'Person one', nB = U.names.b.trim() || 'Person two';
     let body;
     if (U.step === 1) {
-      body = '<h1>Hello, you two</h1><p class="lead">Set this up once. When ' + esc(nB) + ' opens it too, you\'ll both see the same spends.</p>' +
-        '<fieldset><legend>Pick a colour scheme</legend>' + schemePicker('sscheme', U.scheme) + '<p class="hint">You can change it any time in Customise.</p></fieldset>' +
-        ['a', 'b'].map((p) => '<div class="person"><label class="field"><span>' + (p === 'a' ? 'First name' : 'Second name') + '</span><input class="input" id="sn' + p + '" maxlength="24" autocomplete="off" data-bind="setup.names.' + p + '" data-input="snames" value="' + esc(U.names[p]) + '"></label>' +
+      body = '<h1>Hello, you two</h1><p class="lead">Set this up once. When ' + esc(U.names.b.trim() || 'your partner') + ' joins, you\'ll both see the same spends.</p>' +
+        ['a', 'b'].map((p) => '<div class="person"><label class="field"><span>' + (p === 'a' ? 'One of you' : 'The other one') + '</span><input class="input" id="sn' + p + '" maxlength="24" autocomplete="off" data-bind="setup.names.' + p + '" data-input="snames" value="' + esc(U.names[p]) + '"></label>' +
           '<fieldset><legend>Colour</legend>' + colourPicker('scolour', p, U.colours[p]) + '</fieldset></div>').join('') +
         '<fieldset><legend>Which one are you?</legend><div class="seg">' + segBtnSetup('a', nA) + segBtnSetup('b', nB) + '</div><p class="hint">So this phone shows "you owe" the right way round.</p></fieldset>' +
+        '<fieldset><legend>Pick a colour scheme</legend>' + schemePicker('sscheme', U.scheme) + '<p class="hint">You can change it any time in Customise.</p></fieldset>' +
         err + '<div class="setup-actions"><button class="btn btn-primary" data-act="snext">Next</button></div>';
     } else if (U.step === 2) {
       const days = []; for (let i = 1; i <= 28; i++) days.push('<option value="' + i + '"' + (String(i) === String(U.resetDay) ? ' selected' : '') + '>' + ordinal(i) + ' of the month</option>');
@@ -9079,15 +9159,16 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
         '<button class="btn btn-primary btn-block" data-act="gateretry">Try again</button>' + out;
     }
     if (G.step === 'confirm') {
-      return signinHead('Join ' + (G.label ? esc(G.label) + '\'s' : 'your partner\'s') + ' household?', 'You\'ll both see the same spends, deals and balance.') + err +
+      return signinHead('Join ' + (G.label ? esc(G.label) + '\'s' : 'your partner\'s') + ' household?', 'You\'ll both see the same spends, deals and balance.' + (!G.from ? '' : ' You\'d started a household of your own, so this swaps you over to theirs.' +
+        (G.spends ? ' The ' + (G.spends === 1 ? 'spend' : G.spends + ' spends') + ' you\'ve added won\'t come with you.' : ''))) + err +
         '<button class="btn btn-primary btn-block" data-act="gateconfirm"' + (G.busy ? ' disabled' : '') + '>Join</button>' +
-        '<button class="btn btn-secondary btn-block" style="margin-top:10px" data-act="gateback">Not now</button>' + out;
+        '<button class="btn btn-secondary btn-block" style="margin-top:10px" data-act="gateback">' + (G.from ? 'Stay in mine' : 'Not now') + '</button>' + out;
     }
     const codeField = '<label class="field"><span>Invite code</span><input class="input" id="gatecode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" data-bind="gate.code" data-enter="gatejoin" value="' + esc(G.code) + '"></label>';
     if (G.step === 'join') {
       return signinHead('Join your partner', 'Type the code from the link your partner sent you.') + codeField + err +
         '<button class="btn btn-primary btn-block" data-act="gatejoin"' + (G.busy ? ' disabled' : '') + '>Join</button>' +
-        '<p class="si-links"><button class="link sm" data-act="gateback">Start our own household instead</button><button class="link sm" data-act="auout">Sign out</button></p></div>';
+        '<p class="si-links"><button class="link sm" data-act="gateback">' + (G.from ? 'Stay in my household' : 'Start our own household instead') + '</button><button class="link sm" data-act="auout">Sign out</button></p></div>';
     }
     return signinHead('Welcome to Two of Us', 'Your own little place for shared spends, for the two of you.') + err +
       '<button class="btn btn-primary btn-block" id="gateStart" data-act="gatestart"' + (G.busy ? ' disabled' : '') + '>Start our household</button>' +
@@ -9111,15 +9192,17 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     const u = S.authUser;
     if (u && !u.emailVerified) {
       return signinHead('Check your email', 'We sent a link to <strong>' + esc(u.email) + '</strong>. Tap it to confirm it\'s you, then come back here.') + msg +
+        '<p class="hint si-junk">' + (/@(hotmail|outlook|live|msn)\./i.test(u.email || '') ? '<strong>Hotmail and Outlook often block this email.</strong> Check Junk for one from firebaseapp.com. If it\'s not there in a few minutes, use a different email, like a Gmail.'
+          : 'Can\'t see it? Check your spam or junk folder for one from firebaseapp.com.') + '</p>' +
         '<button class="btn btn-primary btn-block" data-act="auverified"' + (A.busy ? ' disabled' : '') + '>I\'ve confirmed it</button>' +
-        '<p class="si-links"><button class="link sm" data-act="auresend">Send the link again</button><button class="link sm" data-act="auout">Use a different email</button></p></div>';
+        '<p class="si-links"><button class="link sm" data-act="auresend">Send the link again</button><button class="link sm" data-act="auother">Use a different email</button></p></div>';
     }
     const create = A.mode === 'create', act = create ? 'aucreate' : 'auin';
     const invited = !!lsGet('hh.join');
     return signinHead(create ? (invited ? 'You\'re invited' : 'Create your login') : 'Two of Us',
       create ? (invited ? 'Make a login to join your partner\'s household. You\'ll get a link to confirm your email.' : 'Use your own email. You\'ll get a link to confirm it.') : 'Sign in to see your shared spends.') +
       '<label class="field"><span>Email</span><input class="input" id="auemail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" data-bind="signin.email" data-enter="' + act + '" value="' + esc(A.email) + '"></label>' +
-      '<label class="field"><span>Password</span><input class="input" id="aupw" type="password" autocomplete="' + (create ? 'new-password' : 'current-password') + '" data-bind="signin.password" data-enter="' + act + '"></label>' +
+      '<label class="field pw"><span>Password</span><input class="input" id="aupw" type="' + (A.show ? 'text' : 'password') + '" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="' + (create ? 'new-password' : 'current-password') + '" data-bind="signin.password" data-enter="' + act + '" value="' + esc(A.password) + '"><button type="button" class="pw-eye" data-act="aushow" aria-pressed="' + !!A.show + '">' + (A.show ? 'Hide' : 'Show') + '<span class="sr"> password</span></button></label>' +
       (create ? '<p class="hint" style="margin:-10px 0 16px">At least 8 characters.</p>' : '') + msg +
       '<button class="btn btn-primary btn-block" data-act="' + act + '"' + (A.busy ? ' disabled' : '') + '>' + (create ? 'Create login' : 'Sign in') + '</button>' +
       '<p class="si-links">' + (create ? '<button class="link sm" data-act="aumode" data-arg="in">I already have a login</button>'
@@ -9154,8 +9237,23 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     const p = kind === 'create'
       ? S.auth.createUserWithEmailAndPassword(em, pw).then((cred) => cred.user.sendEmailVerification())
       : S.auth.signInWithEmailAndPassword(em, pw);
-    p.then(() => { A.busy = false; A.password = ''; render(); }, (e) => { A.busy = false; A.password = ''; A.error = authMsg(e); render(); });
+    p.then(() => { A.busy = false; A.password = ''; render(); }, (e) => { A.busy = false; if (kind !== 'create') A.password = ''; A.error = authMsg(e); render(); });
   }
+  /* While "Check your email" is up, the app looks for itself: when you come back to it, and every few seconds for a
+     while, so nobody has to find the button. */
+  let verifyBusy = false, verifyN = 0;
+  function verifyLook() {
+    const u = S.auth && S.auth.currentUser;
+    if (!u || u.emailVerified || verifyBusy || document.visibilityState === 'hidden') return;
+    verifyBusy = true;
+    u.reload().then(() => {
+      verifyBusy = false;
+      const cur = S.auth.currentUser;
+      if (cur && cur.emailVerified) return cur.getIdToken(true).then(() => location.reload());
+    }).catch(() => { verifyBusy = false; });
+  }
+  document.addEventListener('visibilitychange', () => { verifyN = 0; verifyLook(); });
+  setInterval(() => { if (S.auth && S.auth.currentUser && !S.auth.currentUser.emailVerified && verifyN < 60) { verifyN++; verifyLook(); } }, 5000);
   function authCheckVerified() {
     const A = S.signin || (S.signin = { mode: 'in', email: '', password: '', error: null, note: null, busy: false }), u = S.auth && S.auth.currentUser;
     if (!u) return;
@@ -9545,6 +9643,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     },
     claim: (slot) => claim(slot),
     crentfrom: (p) => { S.draft.rent.from = p === 'a' ? 'a' : 'b'; S.draftSaved = false; render(); },
+    aushow: () => { S.signin.show = !S.signin.show; render(); const el = document.getElementById('aupw'); if (el) el.focus(); },
     aumode: (m) => { S.signin.mode = m === 'create' ? 'create' : 'in'; S.signin.error = null; S.signin.note = null; render(); },
     auin: () => authDo('in'),
     aucreate: () => authDo('create'),
@@ -9562,7 +9661,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     gatehave: () => { S.gate.step = 'join'; S.gate.error = null; render(); },
     gatejoin: () => lookInvite(),
     gateconfirm: () => joinHousehold(),
-    gateback: () => { lsSet('hh.join', ''); S.gate.step = 'start'; S.gate.error = null; S.gate.code = ''; render(); },
+    gateback: () => { lsSet('hh.join', ''); if (S.gate.from) { openHousehold(S.gate.from); render(); return; } S.gate.step = 'start'; S.gate.error = null; S.gate.code = ''; render(); },
     gateretry: () => { S.gate = null; render(); noHousehold(); },
     gonestart: () => { S.root.doc('/users/' + S.myId).delete().catch(noop).then(() => { lsSet('hh.hid', ''); lsSet('hh.pilot', ''); location.reload(); }); },
     invmake: () => makeInvite(),
@@ -9580,6 +9679,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     lockcheck: () => lockCheck(),
     hhdelete: () => openDialog({ type: 'hhdelete' }),
     dlghhdelete: () => deleteHousehold(),
+    auother: () => { lsSet('hh.create', '1'); ACT.auout(); },
     auout: () => { splashSet(null); lsSet(FACES, ''); if (S.auth) S.auth.signOut().then(() => location.reload(), () => location.reload()); },
     reload: () => location.reload(),
     welcomein: () => welcomeIn(),
@@ -9710,6 +9810,7 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     },
     rcppaid: (p) => { const f = S.dialog && S.dialog.form; if (!f) return; f.payer = p === 'b' ? 'b' : 'a'; S.dialog.error = null; render(); },
     rcpsave: () => saveReceipt(),
+    rcpoff: () => { const f = S.dialog && S.dialog.form; if (f && f.offer) { f.disc = (f.offer / 100).toFixed(2); rcpOff(f); render(); } },
     snapsave: () => saveSnaps(),
     snapdel: (id) => {
       if (S.readOnly) return;
@@ -9978,6 +10079,8 @@ html:not(.xmas) .main:is(.v-home, .v-cal, .v-out) { padding-bottom: calc(var(--n
     spsearch: () => { S.spAll = false; const el = document.getElementById('spList'); if (el) el.innerHTML = spListHtml(); },
     tcnsearch: () => { const el = document.getElementById('tcnList'); if (el) el.innerHTML = tcnListHtml(); },
     tcncalc: () => { const el = document.getElementById('tcnCalcOut'); if (el) el.innerHTML = tcnCalcHtml(); },
+    /* Typing a discount takes it off the total. */
+    rcpdisc: () => { const f = S.dialog && S.dialog.form; if (f) { rcpOff(f); const t = document.getElementById('rcpTotal'); if (t) t.value = f.total; INPUT.rcpsum(); } },
     rcpsum: () => { const el = document.getElementById('rcpSum'); if (el && S.dialog && S.dialog.form) el.innerHTML = receiptSumHtml(S.dialog.form); }
   };
 
